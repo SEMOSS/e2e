@@ -22,6 +22,9 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
     private static final String CLICK_ON_NEXT_BUTTON_FOR_UPLOAD_FILE_XPATH = "//button[text()='Next']";
     private static final String CLICK_ON_UPLOAD_BUTTON_FOR_UPLOAD_FILE_XPATH = "//div[@data-slot='dialog-footer']//button[text()='Upload']";
     private static final String SELECT_FOLDER_TYPE_XPATH = "//label[text()='Folder Type']/parent::div//button";
+    // test ids are prefixed per catalog (database-, model-, ...)
+    private static final String ZIP_UPLOAD_MODAL_SELECTOR = "[data-testid$='zip-upload-modal']";
+    private static final String ZIP_UPLOAD_SUBMIT_SELECTOR = "button[data-testid$='upload-submit-button']";
 
     public static void openCatalog(Page page, String catalogName) {
         logger.info("Starting: openCatalog");
@@ -119,7 +122,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         Waits.waitForElementVisible(icon, 30000);
         Waits.waitAndClick(icon);
 
-        Locator modal = page.getByTestId("database-zip-upload-modal");
+        Locator modal = page.locator(ZIP_UPLOAD_MODAL_SELECTOR);
         Waits.waitForElementVisible(modal, 15000);
 
         logger.info("File upload icon clicked and modal displayed");
@@ -131,7 +134,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         logger.info("Starting: uploadFile");
         logger.info("STEP: Upload File: {}", fileName);
 
-        Locator modal = page.getByTestId("database-zip-upload-modal");
+        Locator modal = page.locator(ZIP_UPLOAD_MODAL_SELECTOR);
         Waits.waitForElementVisible(modal, 15000);
 
         String relativePath = "src/test/resources/data/";
@@ -149,7 +152,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
 
         page.waitForTimeout(1500);
 
-        Locator uploadButton = page.locator("button[data-testid='database-upload-submit-button']");
+        Locator uploadButton = page.locator(ZIP_UPLOAD_SUBMIT_SELECTOR);
         Waits.waitForCondition(
                 page,
                 p -> {
@@ -178,7 +181,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
 
         Waits.waitForPageLoad(page);
 
-        Locator uploadButton = page.locator("button[data-testid='database-upload-submit-button']");
+        Locator uploadButton = page.locator(ZIP_UPLOAD_SUBMIT_SELECTOR);
         Waits.waitForCondition(
                 page,
                 p -> {
@@ -193,7 +196,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         Waits.waitForElementVisible(uploadButton, 5000);
         Waits.waitAndClick(uploadButton);
 
-        Locator modal = page.getByTestId("database-zip-upload-modal");
+        Locator modal = page.locator(ZIP_UPLOAD_MODAL_SELECTOR);
         Waits.waitForElementHidden(modal, 30000);
 
         logger.info("Upload button clicked and modal closed");
