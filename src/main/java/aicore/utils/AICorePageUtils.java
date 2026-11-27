@@ -1,10 +1,14 @@
 package aicore.utils;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -20,6 +24,8 @@ import io.qameta.allure.Allure;
  * Main AI Core Home page utils
  */
 public class AICorePageUtils {
+	private static final Logger logger = LogManager.getLogger(AICorePageUtils.class);
+
 	public static final String TOAST_CLOSE_XPATH = "//div[@data-testid='notification-success-alert']//button[@aria-label='Close']";
 
 	public static String verifySuccessToastMessage(Page page, Locator locator) {
@@ -90,6 +96,28 @@ public class AICorePageUtils {
 				throw new RuntimeException("Failed to save screenshot", e);
 			}
 		});
+	}
+
+	public static void attachScreenshot(Page page, String name) {
+		if (page == null || page.isClosed()) {
+			return;
+		}
+		try {
+			Allure.addAttachment(name, "image/png", new ByteArrayInputStream(page.screenshot()), ".png");
+		} catch (RuntimeException e) {
+			logger.warn("Could not attach screenshot '{}': {}", name, e.getMessage());
+		}
+	}
+
+	/** Runs the assertion and attaches a PASSED or FAILED screenshot to the current Allure step. */
+	public static void assertWithScreenshot(Page page, String name, Runnable assertion) {
+		try {
+			assertion.run();
+		} catch (AssertionError | RuntimeException e) {
+			attachScreenshot(page, "FAILED - " + name);
+			throw e;
+		}
+		attachScreenshot(page, "PASSED - " + name);
 	}
 
 	public static String getPageUrl(Page page) {
