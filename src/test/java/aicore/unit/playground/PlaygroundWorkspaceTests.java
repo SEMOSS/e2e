@@ -21,6 +21,7 @@ import aicore.utils.TestResources;
 import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
+import io.qameta.allure.Step;
 
 public class PlaygroundWorkspaceTests extends AbstractPlaywrightTestBase {
 
@@ -62,6 +63,7 @@ public class PlaygroundWorkspaceTests extends AbstractPlaywrightTestBase {
 		return base + CommonUtils.getTimeStampName();
 	}
 
+	@Step("Create workspace '{name}'")
 	private void createWorkspace(Page page, String name) {
 		logger.info("Creating workspace '{}'", name);
 		PlaygroundTestUtils.createWorkspace(page, name, WORKSPACE_DESCRIPTION);
