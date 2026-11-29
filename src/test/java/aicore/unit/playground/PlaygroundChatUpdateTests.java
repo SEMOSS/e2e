@@ -17,6 +17,7 @@ import aicore.utils.TestResources;
 import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
+import io.qameta.allure.Step;
 
 public class PlaygroundChatUpdateTests extends AbstractPlaygroundChatTests {
 
@@ -40,6 +41,7 @@ public class PlaygroundChatUpdateTests extends AbstractPlaygroundChatTests {
 		verifyChatCanBeUpdated(page, ChatKind.AGENT);
 	}
 
+	@Step("Verify chat can be updated")
 	private void verifyChatCanBeUpdated(Page page, ChatKind kind) {
 		String chatId = newChat();
 		uploadExtraModel(page, TestResources.PERPLEXITY_NAME, TestResources.PERPLEXITY_ZIP);
