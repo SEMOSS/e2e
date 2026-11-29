@@ -14,6 +14,7 @@ import aicore.utils.TestResources;
 import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
+import io.qameta.allure.Step;
 
 public class PlaygroundChatSmokeTests extends AbstractPlaygroundChatTests {
 
@@ -40,6 +41,7 @@ public class PlaygroundChatSmokeTests extends AbstractPlaygroundChatTests {
 		verifyChatLifecycle(page, ChatKind.FILES);
 	}
 
+	@Step("Verify chat lifecycle")
 	private void verifyChatLifecycle(Page page, ChatKind kind) {
 		String chatId = newChat();
 		logger.info("Starting a {} chat '{}'", kind, chatId);
