@@ -23,6 +23,7 @@ import aicore.utils.PlaygroundTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
+import io.qameta.allure.Step;
 
 
 public abstract class AbstractPlaygroundChatTests extends AbstractPlaywrightTestBase {
@@ -85,12 +86,14 @@ public abstract class AbstractPlaygroundChatTests extends AbstractPlaywrightTest
 		chatIds.remove(chatId);
 	}
 
+	@Step("Create agent")
 	protected void createAgent(Page page) {
 		agentName = "PlaygroundChatAgent" + CommonUtils.getTimeStampName();
 		logger.info("Creating agent '{}'", agentName);
 		PlaygroundTestUtils.createWorkspace(page, agentName, AGENT_DESCRIPTION);
 	}
 
+	@Step("Upload extra model '{name}' '{zip}'")
 	protected void uploadExtraModel(Page page, String name, String zip) {
 		logger.info("Uploading extra model {}", name);
 		ModelTestUtils.uploadModelZip(page, name, zip);
@@ -101,10 +104,12 @@ public abstract class AbstractPlaygroundChatTests extends AbstractPlaywrightTest
 		extraModelNames.add(name);
 	}
 
+	@Step("Open new chat")
 	protected void openNewChat(Page page, ChatKind kind) {
 		openNewChat(page, kind, modelName);
 	}
 
+	@Step("Open new chat '{chatModelName}'")
 	protected void openNewChat(Page page, ChatKind kind, String chatModelName) {
 		if (kind == ChatKind.AGENT && agentName == null) {
 			createAgent(page);
@@ -112,16 +117,19 @@ public abstract class AbstractPlaygroundChatTests extends AbstractPlaywrightTest
 		PlaygroundChatTestUtils.openNewChat(page, kind, chatModelName, agentName);
 	}
 
+	@Step("Switch user")
 	protected void switchUser(Page page, Consumer<Page> login) {
 		HomePageUtils.navigateToHomePage(page);
 		logout(page);
 		login.accept(page);
 	}
 
+	@Step("Sign in as author")
 	protected void signInAsAuthor(Page page) {
 		switchUser(page, this::loginAuthor);
 	}
 
+	@Step("Sign in as native admin")
 	protected void signInAsNativeAdmin(Page page) {
 		switchUser(page, this::loginNativeAdmin);
 	}
