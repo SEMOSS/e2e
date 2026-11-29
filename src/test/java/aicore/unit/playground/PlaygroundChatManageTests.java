@@ -17,6 +17,7 @@ import aicore.utils.TestResources;
 import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
+import io.qameta.allure.Step;
 
 public class PlaygroundChatManageTests extends AbstractPlaygroundChatTests {
 
@@ -37,6 +38,7 @@ public class PlaygroundChatManageTests extends AbstractPlaygroundChatTests {
 		verifyChatsCanBeManaged(page, ChatKind.FILES);
 	}
 
+	@Step("Verify chats can be managed")
 	private void verifyChatsCanBeManaged(Page page, ChatKind kind) {
 		String olderChatId = newChat();
 		String newerChatId = newChat();
@@ -98,6 +100,7 @@ public class PlaygroundChatManageTests extends AbstractPlaygroundChatTests {
 		deleteAndVerify(page, newerChatId);
 	}
 
+	@Step("Delete and verify '{chatId}'")
 	private void deleteAndVerify(Page page, String chatId) {
 		PlaygroundChatTestUtils.deleteChat(page, chatId);
 		forgetChat(chatId);
