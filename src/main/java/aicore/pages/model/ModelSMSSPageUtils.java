@@ -9,7 +9,7 @@ import aicore.utils.AICorePageUtils;
 public class ModelSMSSPageUtils {
 	
 	// SMSS field
-	private static final String NAME_SMSS_PROPERTIES_XPATH = "//div[@class='view-line']//span[@class='mtk1'][starts-with(text(), 'NAME')]";
+	private static final String NAME_SMSS_PROPERTIES_XPATH = "//div[@class='view-line'][.//span[@class='mtk1'][starts-with(text(), 'ENGINE_DISPLAY_NAME')]]";
 	private static final String VAR_NAME_SMSS_PROPERTIES_XPATH = "//div[@class='view-line']//span[@class='mtk1'][starts-with(text(), 'VAR_NAME')]";
 	private static final String SMSS_PROPERTIES_FIELDS_COMMON_XPATH = "//div[@class='view-line']//span[@class='mtk1'] [starts-with(normalize-space(string(.)), '{fieldName}')]";
 	private static final String ENDPOINT_SMSSPROPERTIES_XPATH = "//div[@class='view-line']//span[@class='mtk1'] [starts-with(normalize-space(string(.)), 'ENDPOINT')]/parent::*";
@@ -58,11 +58,13 @@ public class ModelSMSSPageUtils {
 		}
 		AICorePageUtils.waitFor(locator);
 		locator.scrollIntoViewIfNeeded();
+		// read the whole editor line: the editor can split a long value across several spans
+		Locator line = locator.locator("xpath=ancestor::div[@class='view-line'][1]");
 		String value = null;
 		try {
-			value = locator.innerText().trim();
+			value = line.innerText().trim();
 		} catch (PlaywrightException e) {
-			value = locator.textContent().trim();
+			value = line.textContent().trim();
 		}
 		return value;
 	}

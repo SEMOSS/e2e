@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
+import aicore.utils.TestEnvironment;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
@@ -39,17 +39,15 @@ public class DeleteDiabetesRecordTemplate extends AbstractPlaywrightTestBase{
 		Assertions.assertFalse(databaseId.isBlank());
 		AddDatabasePageUtils.clickOnMetadataTab(page);
 		
+		TestEnvironment.assumeTemplateAvailable(page, TEMPLATE_NAME);
 		appName = TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
 		verifyAppCreated(page);
 
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
-		CommonUtils.navigateAndDeleteCatalog(
-		        page,
-		        TestResourceTrackerHelper.CATALOG_TYPE_DATABASE,
-		        TestResources.TEST_DATABASE_NAME
+		CommonUtils.deleteAppForCleanup(page, appName);
+		CommonUtils.deleteCatalogForCleanup(page, TestResources.TEST_DATABASE_NAME
 		    );
 	    logout(page);
 	}

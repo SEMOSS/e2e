@@ -5,13 +5,13 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
-import aicore.base.GenericSetupUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.SettingsModelPageUtils;
+import aicore.pages.app.AppSettingsPageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -33,10 +33,10 @@ public class CreateAppEditorPermission extends AbstractPlaywrightTestBase{
 		appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
 		verifyAppCreated(page);
 		verifyWelcomePage(page);
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, Editor, GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, Editor);
 	    logout(page);
 		loginEditor(page);
 		openAppLibrary(page);
@@ -47,7 +47,7 @@ public class CreateAppEditorPermission extends AbstractPlaywrightTestBase{
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -82,7 +82,7 @@ public class CreateAppEditorPermission extends AbstractPlaywrightTestBase{
 	
 	private void verifyPrivateToggleDisabled(Page page, String role) {
 	    boolean privateToggleVisible =
-	            CatlogAccessPageUtility.userCanSeeAndEnablePrivateToggle(page);
+	            CatalogAccessPageUtility.userCanSeeAndEnablePrivateToggle(page);
 
 	    Assertions.assertFalse(
 	            privateToggleVisible,
@@ -92,7 +92,7 @@ public class CreateAppEditorPermission extends AbstractPlaywrightTestBase{
 	
 	private void verifyNonDiscoverableToggleDisabled(Page page, String role) {
 	    boolean nonDiscoverableToggleVisible =
-	            CatlogAccessPageUtility.userCanSeeAndEnableNonDiscoverableToggle(page);
+	            CatalogAccessPageUtility.userCanSeeAndEnableNonDiscoverableToggle(page);
 
 	    Assertions.assertFalse(
 	            nonDiscoverableToggleVisible,
@@ -102,7 +102,7 @@ public class CreateAppEditorPermission extends AbstractPlaywrightTestBase{
 	
 	private void verifyDeleteCatalogOptionNotVisible(Page page, String role) {
 	    boolean deleteCatalogOptionVisible =
-	            CatlogAccessPageUtility.userCanSeeDeleteCatalog(page);
+	            AppSettingsPageUtils.canSeeDeleteApp(page); // deleting moved to Settings -> Dangerous
 
 	    Assertions.assertFalse(
 	            deleteCatalogOptionVisible,
@@ -113,7 +113,7 @@ public class CreateAppEditorPermission extends AbstractPlaywrightTestBase{
 	@Test
     public void NonDiscoverableAndDeleteToggleEditorUser_test (@PWPage Page page) {
 		DragAndDropBlocksPageUtils.clickOnEditButton(page);
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		verifyPrivateToggleDisabled(page, Editor);
 		verifyNonDiscoverableToggleDisabled(page, Editor);
@@ -126,11 +126,11 @@ public class CreateAppEditorPermission extends AbstractPlaywrightTestBase{
     public void AddAndDeleteEditorAndReadUser_test (@PWPage Page page) {
 		
 		DragAndDropBlocksPageUtils.clickOnEditButton(page);
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, Read, GenericSetupUtils.useDocker());
-		CatlogAccessPageUtility.searchUserBasedOnRole(page, "Viewer");
+		SettingsModelPageUtils.addMember(page, Read);
+		CatalogAccessPageUtility.searchUserBasedOnRole(page, "Viewer");
 		SettingsModelPageUtils.deleteAddedMember(page, "Viewer");
 		logout(page);
 		loginAuthor(page);
@@ -143,7 +143,7 @@ public class CreateAppEditorPermission extends AbstractPlaywrightTestBase{
 	@Test
     public void DeleteModel_test (@PWPage Page page) {
 		DragAndDropBlocksPageUtils.clickOnEditButton(page);
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		verifyDeleteCatalogOptionNotVisible(page, Editor);
 		logout(page);

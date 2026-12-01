@@ -4,11 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
-import aicore.base.GenericSetupUtils;
-import aicore.hooks.SetupHooks;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.AddModelFormUtils;
@@ -16,9 +12,8 @@ import aicore.pages.model.EditModelPageUtils;
 import aicore.pages.model.SettingsModelPageUtils;
 import aicore.pages.model.settings.ModelAccessSettingsUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
 
@@ -30,9 +25,9 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 	@BeforeEach
 	void setup(@PWPage Page page) {
 		
-		loginNativeAdmin(page);	
+		loginAuthor(page);	
 		openModelPage(page);
-	    clickAddModelButton(page);
+	    ModelPageUtils.clickAddModelButton(page);
 	    AddModelFormUtils.selectModelType(page, "OpenAI");
 	    AddModelFormUtils.selectModel(page, "GPT-4.1");	
 		modelCatalogName = "Catalog" + CommonUtils.getTimeStampName();
@@ -40,7 +35,7 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 		AddModelFormUtils.enterOpenAIKey(page, "Test@1234");
 		AddModelFormUtils.clickOnCreateModelButton(page);
 		ModelPageUtils.verifyModelTitle(page, modelCatalogName + "");
-		clickOnCopyCatalogId(page);
+		ModelPageUtils.clickCopyModelId(page);
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		addMember(page, "Editor");
@@ -50,30 +45,20 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		EditModelPageUtils.selectModelFromSearchOptions(page, modelCatalogName);
 		verifyModelTitle(page, modelCatalogName);
-		CatlogAccessPageUtility.canViewOverview(page);  
+		CatalogAccessPageUtility.canViewOverview(page);  
 
 	}
 	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-	    CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelCatalogName);
+	    CommonUtils.deleteCatalogForCleanup(page, modelCatalogName);
 	    logout(page);
 	}
 	
 	
-    private void clickOnCopyCatalogId(Page page) {
-        Locator copyCatalogIdButton = page.getByTestId("engineHeader-copy-Model-id-btn");
-        copyCatalogIdButton.waitFor(
-                new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-        copyCatalogIdButton.click();
-    }
 
     private void addMember(Page page, String role) {
-        try {
-            SettingsModelPageUtils.addMember(page, role, GenericSetupUtils.useDocker());
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
+        SettingsModelPageUtils.addMember(page, role);
     }
 
 	
@@ -87,12 +72,6 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 	            "Model title does not match");
 	}
     
-	private void clickAddModelButton(Page page) {
-	    Locator addModelButton = page.getByTestId("engineIndex-add-Model-btn");
-	    addModelButton.waitFor(
-	            new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-	    addModelButton.click();
-	}
 
 	
 	private void openModelPage(Page page) {
@@ -106,18 +85,18 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 	@Test
     public void ModelCatalogEditorViewUsage_test(@PWPage Page page){
 		
-		CatlogAccessPageUtility.canViewUsage(page);
+		CatalogAccessPageUtility.canViewUsage(page);
 		logout(page);
-		loginNativeAdmin(page);	
+		loginAuthor(page);	
 		
 	}
 
 	@Test
     public void ModelCatalogEditorSmsDeltails_test(@PWPage Page page){
 		
-		CatlogAccessPageUtility.canViewSMSSDetails(page);
+		CatalogAccessPageUtility.canViewSMSSDetails(page);
 	    logout(page);
-		loginNativeAdmin(page);	
+		loginAuthor(page);	
 		
 	}
 		
@@ -125,9 +104,9 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 	@Test
     public void ModelCatalogEditorAccessControl_test(@PWPage Page page){
 		
-		CatlogAccessPageUtility.canViewAccessControl(page);
+		CatalogAccessPageUtility.canViewAccessControl(page);
 	    logout(page);
-		loginNativeAdmin(page);	
+		loginAuthor(page);	
 		
 	}
 	
@@ -138,7 +117,7 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.isAddMemberButtonVisible(page);
 	    logout(page);
-		loginNativeAdmin(page);	
+		loginAuthor(page);	
 	}
 	
 
@@ -152,7 +131,7 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		EditModelPageUtils.selectModelFromSearchOptions(page, modelCatalogName);
 	    logout(page);
-		loginNativeAdmin(page);
+		loginAuthor(page);
 	}
 	
 
@@ -162,10 +141,10 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		addMember(page, "Read");
-		CatlogAccessPageUtility.searchUserBasedOnRole(page, "Read");
+		CatalogAccessPageUtility.searchUserBasedOnRole(page, "Read");
 		SettingsModelPageUtils.deleteAddedMember(page, "Read");
 	    logout(page);
-		loginNativeAdmin(page);
+		loginAuthor(page);
 	}
 	
 
@@ -178,7 +157,7 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		EditModelPageUtils.selectModelFromSearchOptions(page, modelCatalogName);
 		SettingsModelPageUtils.clickOnAccessControl(page);
-		ModelAccessSettingsUtils.clickOnDeleteButton(SetupHooks.getPage());
+		ModelAccessSettingsUtils.clickOnDeleteButton(page);
 	}
 		
 		

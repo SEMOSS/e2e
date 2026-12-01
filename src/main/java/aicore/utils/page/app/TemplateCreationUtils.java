@@ -17,35 +17,13 @@ public class TemplateCreationUtils {
     	
         String appName = "Test app " + CommonUtils.getTimeStampName();
         HomePageUtils.navigateToHomePage(page);
-        MainMenuUtils.openMainMenu(page);
-        MainMenuUtils.clickOnOpenAppLibrary(page);
-        // duplicating main menu utils method calls to prevent occasional instance of getting stuck on "App Clone" page
-        MainMenuUtils.openMainMenu(page);
-        MainMenuUtils.clickOnOpenAppLibrary(page);
-        AppPageUtils.clickOnCreateNewAppButton(page);
-
+        AppTemplatePageUtils.openTemplateCatalog(page);
         AppTemplatePageUtils.selectTemplateFromList(templateName, page);
 
-        CreateAppPopupUtils.enterAppName(page, appName);
-        CreateAppPopupUtils.enterAppDescription(page, "Created by automation script");
-        CreateAppPopupUtils.enterTags(page, "Test1, Test2");
-        CreateAppPopupUtils.clickOnCreateButton(page);
-        
-        return appName;
-    }
-}
-
-        String appName = "Test app " + CommonUtils.getTimeStampName();
-
-        HomePageUtils.navigateToHomePage(page);
-        MainMenuUtils.openMainMenu(page);
-        MainMenuUtils.clickOnOpenAppLibrary(page);
-
-        AppPageUtils.clickOnCreateNewAppButton(page);
-
-        AppTemplatePageUtils.selectTemplateFromList(templateName, page);
-
-        completeAppCreation(page, appName);
+        // "Use Template" clones the template into a new app and opens it in the editor
+        AppPageUtils.enterCloneAppName(page, appName, "");
+        AppPageUtils.enterCloneAppDescription(page, "Created by automation script");
+        AppPageUtils.clickOnButton(page, "Clone");
 
         return appName;
     }

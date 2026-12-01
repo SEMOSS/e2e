@@ -8,18 +8,19 @@ import org.apache.logging.log4j.Logger;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.utils.AICorePageUtils;
+import aicore.utils.CatalogPageUtils;
 import io.qameta.allure.Step;
 
 public class AddDatabaseFormUtils {
 	private static final Logger logger = LogManager.getLogger(AddDatabaseFormUtils.class);
 
-	private static final String ADD_DATABASE_BUTTON = "Navigate to import Database";
 	private static final String DATABASE_TYPE_CSS_TAG = "{DATABASE_TYPE_TAG}";
 	private static final String DATABASE_CONNECTION_XPATH = "database-card-" + DATABASE_TYPE_CSS_TAG;
-	private static final String CATALOG_NAME_XPATH = "//input[@data-testid='database-form-input-NAME']";
+	private static final String CATALOG_NAME_XPATH = "//input[@data-testid='database-form-input-CATALOG_NAME']";
 	private static final String HOST_NAME_XPATH = "//input[@data-testid='database-form-input-hostname']";
 	private static final String PORT_NUMBER_XPATH = "//input[@data-testid='database-form-input-port']";
 	private static final String SCHEMA_NAME_XPATH = "//input[@data-testid='database-form-input-schema']";
@@ -32,17 +33,14 @@ public class AddDatabaseFormUtils {
 	@Step("Click on Add Database button")
 	public static void clickAddDatabaseButton(Page page) {
 		logger.info("CLICK ON ADD DATABASE BUTTON");
-		page.getByLabel(ADD_DATABASE_BUTTON).isVisible();
-		page.getByLabel(ADD_DATABASE_BUTTON).click();
+		CatalogPageUtils.clickAddCatalogButton(page, "Database");
 	}
 
 	@Step("Select database type as: {dbType}")
 	public static void selectDatabaseFromConnectionTypes(Page page, String dbType) {
 		logger.info("SELECT " + dbType + " AS DATABASE TYPE");
 		Locator option = page.getByTestId(DATABASE_CONNECTION_XPATH.replace(DATABASE_TYPE_CSS_TAG, dbType));
-		if (!option.isVisible()) {
-			throw new AssertionError("Database connection type '" + dbType + "' is not visible.");
-		}
+		AICorePageUtils.waitFor(option);
 		option.click();
 	}
 
@@ -129,11 +127,9 @@ public class AddDatabaseFormUtils {
 
 	public static boolean isDBFieldMandatory(Page page, String fieldName) {
 		Locator mandatoryField = page.locator(MANDATORY_FIELD_XPATH.replace("{fieldName}", fieldName));
-		if (!mandatoryField.textContent().contains("*")) {
-			throw new AssertionError(
-					"Database connection type '" + fieldName + "' is not showing with * symbol of required field.");
-		}
-		return mandatoryField.isVisible();
+		PlaywrightAssertions.assertThat(mandatoryField).containsText("*");
+		PlaywrightAssertions.assertThat(mandatoryField).isVisible();
+		return true;
 	}
 
 }

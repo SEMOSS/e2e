@@ -10,7 +10,6 @@ import com.microsoft.playwright.Page;
 
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
-import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CommonUtils;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
@@ -38,11 +37,8 @@ public class CreateAppUsingUploadZip extends AbstractPlaywrightTestBase {
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		AppPageUtils.clickOnCreateNewAppButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIconForAPP(page);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
-		CatalogCreationFromZipUtil.clickOnNextButton(page);
-		CatalogCreationFromZipUtil.clickOnNextButton(page);
-		CatalogCreationFromZipUtil.clickOnUploadButton(page);
+		CreateAppPopupUtils.clickOnUploadButton(page);
+		CreateAppPopupUtils.uploadAppZip(page, fileName);
 		boolean isPage1Visible = DragAndDropBlocksPageUtils.verifyPage1IsVisible(page);
 		Assertions.assertTrue(isPage1Visible, "Page is not visible so App creation failed");
 		CreateAppPopupUtils.userFetchAppName(page);

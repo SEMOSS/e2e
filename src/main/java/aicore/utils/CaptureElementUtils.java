@@ -14,20 +14,20 @@ public abstract class CaptureElementUtils {
 	private static final String LIST_ITEM_ELEMENT_XPATH = "//li[contains(normalize-space(),'{Element}')] | //p[contains(normalize-space(),'{Element}')]/..";
 	private static final String SEARCH_ELEMENT_XPATH = "//label[contains(normalize-space(),'{ButtonName}')]";
 	private static final String COPY_ELEMENT_XPATH = "(//span[contains(normalize-space(),'{ButtonName}')]/..) | (//button[contains(normalize-space(),'{ButtonName}')]) ";
-	private static final String COPY_ID_TEXT_XPATH = "//*[contains(@aria-label,'{copyid}')]/../p";
+	private static final String COPY_ID_TEXT_XPATH = "//button[contains(@aria-label,'{copyid}')]/preceding-sibling::span[1]";
 	private static final String BLOCK_ELEMENT_XPATH = "//*[contains(@data-block,'{blockName}')]/..";
 	private static final String BUTTON_TYPE_XPATH = "//button[@type='{buttonType}']";
-	private static final String APP_TYPE_TAB_XPATH = "//p[text()='{appTypeName}']/../../../../../../.. | //h6[text()='{appTypeName}']/../..";
+	private static final String APP_TYPE_TAB_XPATH = "//div[@data-slot='card'][.//*[@data-slot='card-title'][normalize-space()='{appTypeName}']]";
 	private static final String USE_TEMPLATE_TAB_XPATH = "//p[text()='{templateName}']/../../../../../following-sibling::div//button";
 	private static final String DATATESTID_NAME = "{dataTestIdName}";
 	private static final String DATATESTID_LAYER_NAME = "//*[contains(@data-id, '{layerName}')]/..";
 	private static final String ELEMENT_TEXT_NAME = "//*[text()='{elementText}']";
 	private static final String BLOCK_TITLE_NAME = "//*[@title='{blockTitle}']";
 	private static final String PROMPT_CONTEXT_NAME = "(//*[text()='{elementName}']//../..)[1]";
-	private static final String BLOCK_SETTING_ELEMENT_XPATH = "//p[text()='{blockName}']/../../../..";
-	private static final String SECTION_XPATH = "//h6[normalize-space()='{sectionName}']/ancestor::div[contains(@class,'MuiGrid-item')]//ul[@role='tree']";
-	private static final String BLOCK_SECTION_XPATH = "//div[normalize-space()='{blockSection}']/ancestor::div[contains(@class,'MuiGrid-item')]";
-	private static final String CARD_SECTION_XPATH = "//h3[text()='{elementName}']/ancestor::div[@data-slot='card']";
+	private static final String BLOCK_SETTING_ELEMENT_XPATH = "//h4[normalize-space()='{blockName}']/..";
+	private static final String SECTION_XPATH = "//*[self::h3 or self::h6][normalize-space()='{sectionName}']/ancestor::div[.//*[@role='tree']][1]//*[@role='tree']";
+	private static final String BLOCK_SECTION_XPATH = "//div[normalize-space()='{blockSection}'][following-sibling::div[.//*[starts-with(@data-testid,'blockMenuCardContent-card-')]]]/parent::div";
+	private static final String CARD_SECTION_XPATH = "//*[self::h3 or @data-slot='card-title'][normalize-space()='{elementName}']/ancestor::div[@data-slot='card'][1]";
 	private static final String TILE_XPATH = "//span[contains(normalize-space(),'{tileName}')]/../../.. | //h3[contains(normalize-space(),'{tileName}')]/../../..";
 	private static final String FULL_SECTION_XPATH = "//div[@class='{sectionName}']";
 	private static final String BUTTON_TEXT_XPATH = "//span[normalize-space()='{elementName}']/..";
@@ -129,6 +129,10 @@ public abstract class CaptureElementUtils {
 		// Fallback logic for special cases
 		if ("button".equals(elementType.toLowerCase()) && locators.isEmpty()) {
 			Locator alt = page.locator("//*[contains(@aria-label,'" + elementName + "')]");
+			locators.addAll(collectAllLocators(alt));
+		} else if ("copycta".equals(elementType.toLowerCase()) && locators.isEmpty()) {
+			// icon-only copy buttons are named by their aria-label (e.g. "Copy link")
+			Locator alt = page.locator("//button[contains(@aria-label,'Copy')]");
 			locators.addAll(collectAllLocators(alt));
 		} else if ("tile".equals(elementType.toLowerCase()) && locators.isEmpty()) {
 			Locator alt = page.locator("//p[contains(normalize-space(),'" + elementName + "')]");

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
-import aicore.pages.function.AddSpecificFunctionPage;
+import aicore.pages.function.AddSpecificFunctionPageUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
@@ -18,7 +18,6 @@ import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
 import aicore.utils.ModelTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
-import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.CreateAppPopupUtils;
 
@@ -80,7 +79,7 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 		String functionName = "Test function " + timestamp;
 
 		try {
-			String functionId = AddSpecificFunctionPage.addFunction(page, functionName);
+			String functionId = AddSpecificFunctionPageUtils.addFunction(page, functionName);
 			
 			searchTests(page, functionId);
 		} finally {
@@ -105,15 +104,16 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 	void testDatabase(@PWPage Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String dbName = "CSV db" + timestamp;
-		String fileName = TestResources.DIABETES_CSV;
-		String dbType = "h2";
-		String metaModelType = "asFlatTable";
 		String dbID = null;
 		try {
-			dbID = DatabaseTestUtils.addFlatCsv(page, dbName, fileName, dbType, metaModelType);
+			// a precondition of the search, so through the API (the import page is tested by the database tests;
+			// it currently creates the database but then fails on its metadata step and stays on the form)
+			dbID = DatabaseTestUtils.createDiabetesCsvDatabase(page, dbName);
 			searchTests(page, dbID);
 		} finally {
-			CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
+			if (dbID != null) {
+				CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
+			}
 		}
 	}
 	
@@ -123,11 +123,10 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 
 		// search
 		HomePageUtils.searchCatalog(page, catalogName);
-		HomePageUtils.selectSearchResultFilterOption(page, catalogName);
 		boolean isCardVisible = HomePageUtils.verifySearchResultIsVisible(page, catalogName);
 		Assertions.assertTrue(isCardVisible, "Searched data is not visible in search result list");
+		// selecting a result opens it (and closes the search popup)
 		HomePageUtils.selectSearchResultFilterOption(page, catalogName);
-		HomePageUtils.closeSearchPopup(page);
 	}
 
 }

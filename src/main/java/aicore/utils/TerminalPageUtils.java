@@ -1,95 +1,73 @@
 package aicore.utils;
 
+import java.util.regex.Pattern;
+
+import java.util.regex.Pattern;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
+import io.qameta.allure.Step;
+
+/**
+ * Terminal system app (packages/terminal): a Monaco REPL editor, a context switcher (Pixel, R,
+ * Python, Shell) with a Run button, and a transcript of executed commands below.
+ */
 public class TerminalPageUtils {
 
-	private static final String OUTPUT_XPATH = "(//div[contains(@class, 'ace_layer')]//div[contains(@class, 'ace_line')][last()-2]//span[contains(@class, '{type}')])";
-	private static final String LOADING_SCREEN_XPATH = "//h5[contains(text(),'Loading')]";
-	private static final String FILESIZE_XPATH = "//div[contains(@class, 'ace_layer')]//div[contains(@class, 'ace_line')][last()-2]//span[contains(@class,'ace_constant')]";
-	private static final String FILENAME_XPATH = "//div[contains(@class, 'ace_layer')]//div[contains(@class, 'ace_line')][last()-2]//span[contains(@class,'ace_string')][2]";
-	private static final String FILEDATE_XPATH = "//div[contains(@class, 'ace_layer')]//div[contains(@class, 'ace_line')][last()-2]//span[contains(@class,'ace_string')][last()]";
+	private static final Logger logger = LogManager.getLogger(TerminalPageUtils.class);
 
+	private static final String TERMINAL_URL_PART = "/terminal/";
+	private static final String REPL_EDITOR_XPATH = "//div[contains(@class,'terminal-repl-editor')]//div[contains(@class,'monaco-editor')]";
+	private static final String RUN_BUTTON_XPATH = "//span[@role='tooltip' and normalize-space()='Run (Enter)']/preceding-sibling::button";
+	/** Context switcher button; replace {language} (Pixel, R, Python, Shell) */
+	private static final String CONTEXT_BUTTON_XPATH = "//span[@role='tooltip' and normalize-space()='Switch to {language}']/preceding-sibling::button";
+	private static final String LAST_TRANSCRIPT_ROW_XPATH = "(//div[@data-section='transcript']/div)[last()]";
+	/** Body of the "Result" panel of the last executed command */
+	private static final String LAST_RESULT_XPATH = LAST_TRANSCRIPT_ROW_XPATH
+			+ "//button[@aria-label='Result']/parent::div/following-sibling::div";
+
+	@Step("Run terminal command {pixelCommand}")
 	public static void runCommand(Page page, String pixelCommand) {
-		Locator editor = page.locator("#terminal-console__content__editor");
-		Locator input = editor.locator("textarea.ace_text-input");
 		if (pixelCommand.contains("{VECTOR_ID}")) {
 			String copiedId = (String) page.evaluate("()=>navigator.clipboard.readText()");
 			pixelCommand = pixelCommand.replace("{VECTOR_ID}", copiedId);
 		}
-		input.fill(pixelCommand);
-		page.keyboard().press("Enter");
+		Locator editor = page.locator(REPL_EDITOR_XPATH).first();
+		editor.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		editor.click();
+		page.keyboard().insertText(pixelCommand);
+		page.keyboard().press("Escape"); // close the autocomplete popup, if any
+		page.locator(RUN_BUTTON_XPATH).first().click();
+		logger.info("Ran terminal command: {}", pixelCommand);
 	}
 
 	public static void verifyUserIsOnTerminalPage(Page page) {
 		String currentUrl = page.url();
-		if (!currentUrl.contains("embed-terminal")) {
+		if (!currentUrl.contains(TERMINAL_URL_PART)) {
 			throw new IllegalStateException("Not on the Terminal page. Current URL: " + currentUrl);
 		}
 	}
 
+	/** Output (Result panel) of the last executed command, without surrounding quotes. */
 	public static String getActualPixelOutput(Page page, String language) {
-		String actualOutput = switch (language) {
-		case "Pixel" -> {
-			page.locator(OUTPUT_XPATH.replace("{type}", "ace_string"))
-					.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-			yield page.locator(OUTPUT_XPATH.replace("{type}", "ace_string")).textContent().trim().replace("\"", "");
-		}
-		case "Python" -> {
-			page.locator(OUTPUT_XPATH.replace("{type}", "ace_constant"))
-					.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-			yield page.locator(OUTPUT_XPATH.replace("{type}", "ace_constant")).textContent().trim();
-		}
-		default -> throw new IllegalArgumentException("Unsupported language: " + language);
-		};
-		return actualOutput;
+		Locator result = page.locator(LAST_RESULT_XPATH);
+		result.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		return result.innerText().trim().replace("\"", "");
 	}
 
-	public static void waitForLoadingScreennToDisappear(Page page) {
-		page.locator(LOADING_SCREEN_XPATH).waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
-	}
-
-	public static double getActualFileSize(Page page) {
-		page.locator(FILESIZE_XPATH).waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-		String fileSize = page.locator(FILESIZE_XPATH).textContent();
-		double sizeOfFile = Double.parseDouble(fileSize);
-		int actualFileSize = (int) Math.round(sizeOfFile);
-		return actualFileSize;
-	}
-
-	public static String getActualFileName(Page page) {
-		page.locator(FILENAME_XPATH).isVisible();
-		String fileName = page.locator(FILENAME_XPATH).textContent();
-		String nameOfFile = fileName.replace("\"", "");
-		return nameOfFile;
-	}
-
-	public static String getActualFileDate(Page page) {
-		page.locator(FILEDATE_XPATH).isVisible();
-		String fileDate = page.locator(FILEDATE_XPATH).textContent();
-		String dateOfFile = fileDate.replace("\"", "");
-		String[] actualFileDate = CommonUtils.splitStringBySpace(dateOfFile, 0);
-		return actualFileDate[0];
-	}
-
+	@Step("Switch terminal to {language}")
 	public static void changeToLanguage(Page page, String language) {
-		// Handle intermittent popup with "Accept" CTAs if present
-		boolean cookiePopupFlag = page.locator(".cookie-banner").isVisible();
-		if (cookiePopupFlag) {
-			Locator popupAccept = page.locator("button:has-text('Accept')");
-			popupAccept.scrollIntoViewIfNeeded();
-			AICorePageUtils.waitFor(popupAccept);
-			popupAccept.click();
-		}
-		// Change the language by clicking on the language logo
-		try {
-			Locator languageLocator = page.getByTitle(language);
-			AICorePageUtils.waitFor(languageLocator);
-			languageLocator.click();
-		} catch (Exception e) {
-			throw new RuntimeException("Failed to change language to: " + language, e);
-		}
+		Locator languageButton = page.locator(CONTEXT_BUTTON_XPATH.replace("{language}", language)).first();
+		AICorePageUtils.waitFor(languageButton);
+		languageButton.click();
+		// the selected context's button is highlighted with the text-primary class
+		PlaywrightAssertions.assertThat(languageButton).hasClass(Pattern.compile("(^|\\s)text-primary(\\s|$)"));
 	}
 }

@@ -5,6 +5,7 @@ import org.apache.logging.log4j.Logger;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitForSelectorState;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import aicore.pages.base.AbstractBasePage;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.waitLayer.Waits;
@@ -15,7 +16,9 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
     private static final Logger logger = LogManager.getLogger(CatalogCreationFromZipUtil.class);
 
     private static final String CATALOG_MENU_BUTTON_DATA_TESTID = "sidebar-{catalogName}-btn";
-    private static final String ADD_CATALOG_BUTTON_DATA_TESTID = "engineIndex-add-{catalog}-btn";
+    /** Zip upload dialog of any catalog's add page ({catalog}-zip-upload-modal, e.g. model-, database-) */
+    private static final String ZIP_UPLOAD_MODAL_CSS = "[data-testid$='-zip-upload-modal']";
+    private static final String ZIP_UPLOAD_SUBMIT_BUTTON_CSS = "button[data-testid$='-upload-submit-button']";
     private static final String UPLOAD_FILE_BUTTON_XPATH = "//button[contains(@data-testid,'upload-submit-button')]";
     private static final String ZIP_UPLOAD_ICON_XPATH = "//button[contains(@data-testid,'-upload-file-button')]";
     private static final String APP_UPLOAD_BUTTON_DATATESTID = "createAppSection-upload-btn";
@@ -32,8 +35,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
 
     public static void clickOnAddCatalogButton(Page page, String catalogName) {
         logger.info("Starting: clickOnAddCatalogButton");
-        Locator locator = page.getByTestId(ADD_CATALOG_BUTTON_DATA_TESTID.replace("{catalog}", catalogName));
-        locator.click();
+        CatalogPageUtils.clickAddCatalogButton(page, catalogName);
         logger.info("Completed: clickOnAddCatalogButton");
     }
 
@@ -71,9 +73,9 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
     public static boolean userSeesItemInFilesList(Page page, String itemIdentifier) {
         logger.info("Starting: userSeesItemInFilesList");
         Locator listItem = page.getByTitle(itemIdentifier);
-        boolean visible = listItem.isVisible();
-        logger.info("Completed: userSeesItemInFilesList - visible: {}", visible);
-        return visible;
+        PlaywrightAssertions.assertThat(listItem).isVisible();
+        logger.info("Completed: userSeesItemInFilesList - visible: {}", true);
+        return true;
     }
 
     // alternative to CodeAppPAgeUtils.userSelectTheFolder
@@ -119,7 +121,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         Waits.waitForElementVisible(icon, 30000);
         Waits.waitAndClick(icon);
 
-        Locator modal = page.getByTestId("database-zip-upload-modal");
+        Locator modal = page.locator(ZIP_UPLOAD_MODAL_CSS);
         Waits.waitForElementVisible(modal, 15000);
 
         logger.info("File upload icon clicked and modal displayed");
@@ -131,7 +133,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         logger.info("Starting: uploadFile");
         logger.info("STEP: Upload File: {}", fileName);
 
-        Locator modal = page.getByTestId("database-zip-upload-modal");
+        Locator modal = page.locator(ZIP_UPLOAD_MODAL_CSS);
         Waits.waitForElementVisible(modal, 15000);
 
         String relativePath = "src/test/resources/data/";
@@ -147,9 +149,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
                 "}" +
                 "}");
 
-        page.waitForTimeout(1500);
-
-        Locator uploadButton = page.locator("button[data-testid='database-upload-submit-button']");
+        Locator uploadButton = page.locator(ZIP_UPLOAD_MODAL_CSS).locator(ZIP_UPLOAD_SUBMIT_BUTTON_CSS);
         Waits.waitForCondition(
                 page,
                 p -> {
@@ -178,7 +178,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
 
         Waits.waitForPageLoad(page);
 
-        Locator uploadButton = page.locator("button[data-testid='database-upload-submit-button']");
+        Locator uploadButton = page.locator(ZIP_UPLOAD_MODAL_CSS).locator(ZIP_UPLOAD_SUBMIT_BUTTON_CSS);
         Waits.waitForCondition(
                 page,
                 p -> {
@@ -193,7 +193,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         Waits.waitForElementVisible(uploadButton, 5000);
         Waits.waitAndClick(uploadButton);
 
-        Locator modal = page.getByTestId("database-zip-upload-modal");
+        Locator modal = page.locator(ZIP_UPLOAD_MODAL_CSS);
         Waits.waitForElementHidden(modal, 30000);
 
         logger.info("Upload button clicked and modal closed");

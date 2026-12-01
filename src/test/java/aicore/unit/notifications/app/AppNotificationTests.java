@@ -1,5 +1,6 @@
 package aicore.unit.notifications.app;
 
+import aicore.utils.page.app.AppLibrarySectionsPageUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
-import aicore.base.GenericSetupUtils;
 import aicore.framework.ConfigUtils;
 import aicore.pages.function.FunctionAccessSettingsUtils;
 import aicore.pages.home.MainMenuUtils;
@@ -17,7 +17,7 @@ import aicore.pages.model.SettingsModelPageUtils;
 import aicore.pages.notifications.NotificationsUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.RequestAccessPopupUtils;
 import aicore.utils.annotations.PWPage;
@@ -27,7 +27,7 @@ import aicore.utils.page.app.DragAndDropBlocksPageUtils;
 import aicore.utils.page.model.ModelPageUtils;
 
 public class AppNotificationTests extends AbstractPlaywrightTestBase {
-	private static String appName = null;
+	private String appName = null;
 	String timestamp = CommonUtils.getTimeStampName();
 
 	@BeforeEach
@@ -49,12 +49,12 @@ public class AppNotificationTests extends AbstractPlaywrightTestBase {
 	@DisplayName("Validate newly added member in app received notification")
 	public void verifyNewlyAddedMemberInAppReceivesNotification(@PWPage Page page) throws InterruptedException {
 		String accessProvided = "Editor";
-		String accessProvidedByUser = ConfigUtils.getValue("Admin".toUpperCase() + "_USERNAME").split("@")[0];
+		String accessProvidedByUser = ConfigUtils.getValue("NATIVE_USERNAME").split("@")[0];
 		// Open access control tab and add a new member
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, accessProvided, GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, accessProvided);
 		// Logout and login with the newly added member
 		logout(page);
 		loginEditor(page);
@@ -78,15 +78,15 @@ public class AppNotificationTests extends AbstractPlaywrightTestBase {
 	@Test
 	@DisplayName("Validate Notification message for Accept the request")
 	public void testAcceptRequestAndValidateMemberList(@PWPage Page page) {
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, appName + timestamp);
 		logout(page);
 		loginEditor(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
-		DragAndDropBlocksPageUtils.clickOnDiscovrableApps(page);
-		AppPageUtils.searchApp(page, appName, timestamp);
+		AppLibrarySectionsPageUtils.clickOnDiscovrableApps(page);
+		AppPageUtils.searchApp(page, appName + timestamp, "");
 		AppPageUtils.clickOnAppCard(page, appName, timestamp);
 		EditModelPageUtils.clickOnRequestAccessButtonOfDiscoverableCatalog(page);
 		RequestAccessPopupUtils.selectAccessType(page, "author");
@@ -96,10 +96,10 @@ public class AppNotificationTests extends AbstractPlaywrightTestBase {
 		loginNativeAdmin(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.searchApp(page, appName, timestamp);
+		AppPageUtils.searchApp(page, appName + timestamp, "");
 		AppPageUtils.clickOnAppCard(page, appName, timestamp);
 		DragAndDropBlocksPageUtils.clickOnEditButton(page);
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		String actualCountWithText = SettingsModelPageUtils.getPendingRequestCountText(page);
 		Assertions.assertEquals("1 pending request", actualCountWithText, "Pending request text not correct");
@@ -111,7 +111,7 @@ public class AppNotificationTests extends AbstractPlaywrightTestBase {
 		logout(page);
 		loginEditor(page);
 		NotificationsUtils.clickOnNotificationBellIcon(page);
-		String byUser = ConfigUtils.getValue("Admin".toUpperCase() + "_USERNAME").split("@")[0];
+		String byUser = ConfigUtils.getValue("NATIVE_USERNAME").split("@")[0];
 		String actualNotificationMessage = NotificationsUtils.validateActionPerformOnRequestAccessNotificationMessage(
 				page, "Author", appName + timestamp, "approved", byUser);
 		Assertions.assertEquals(actualNotificationMessage, "Your request for Author permission on " + appName
@@ -123,7 +123,10 @@ public class AppNotificationTests extends AbstractPlaywrightTestBase {
 
 	@AfterEach
 	void tearDownEachTest(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName + timestamp);
+		// a failed test may have stopped while logged in as the editor, who can't delete the admin's app
+		logout(page);
+		loginNativeAdmin(page);
+		CommonUtils.deleteAppForCleanup(page, appName + timestamp);
 		logout(page);
 	}
 

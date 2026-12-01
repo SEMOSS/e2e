@@ -89,7 +89,7 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 				Arguments.of("Clickhouse",
 						sections(
 								section("General", "Catalog Name", "Database Description", "Tags"), section("Settings",
-										"Host Name", "Port", "Database", "Schema", "Additional Parameters", "JDBC Url"),
+										"Host Name", "Port", "Database", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
@@ -205,7 +205,7 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
-						new String[] { "Catalog Name", "Host Name", "Schema" }),
+						new String[] { "Catalog Name", "Host Name" }),
 				Arguments.of("SEMOSS",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Project Id", "Insight Id", "Endpoint",
@@ -255,11 +255,11 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 				Arguments.of("Trino",
 						sections(
 								section("General", "Catalog Name", "Database Description", "Tags"), section("Settings",
-										"Host Name", "Port", "Catalog", "Schema", "Additional Parameters", "JDBC Url"),
+										"Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
-						new String[] { "Catalog Name", "Host Name", "Port", "Catalog", "Schema" }));
+						new String[] { "Catalog Name", "Host Name" }));
 	}
 
 	private static Map<String, String[]> sections(@SuppressWarnings("unchecked") Map.Entry<String, String[]>... entries) {

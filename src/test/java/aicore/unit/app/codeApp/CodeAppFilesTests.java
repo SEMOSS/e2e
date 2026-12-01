@@ -8,9 +8,9 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
+import aicore.framework.SemossApi;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CommonUtils;
 import aicore.utils.TestResources;
 import aicore.utils.UploadCatalogUtils;
@@ -30,7 +30,7 @@ public class CodeAppFilesTests extends AbstractPlaywrightTestBase {
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, testAppName);
+		CommonUtils.deleteAppForCleanup(page, testAppName);
 		logout(page);
 	}
 
@@ -43,9 +43,10 @@ public class CodeAppFilesTests extends AbstractPlaywrightTestBase {
 		openFilesCreateMenu(page);
 		UploadCatalogUtils.selectAction(page, "Upload Files");
 
-		String uploadedFileName = CatalogCreationFromZipUtil.uploadFile(page, fileToUpload);
+		UploadCatalogUtils.selectFileToUpload(page, fileToUpload);
 		String expectedFileName = fileToUpload.substring(fileToUpload.lastIndexOf('/') + 1);
-		Assertions.assertEquals(expectedFileName, uploadedFileName, "file is not uploaded successfully");
+		Assertions.assertTrue(UploadCatalogUtils.isFileSelectedForUpload(page, expectedFileName),
+				"file is not selected for upload");
 
 		UploadCatalogUtils.clickOnUploadButtonToCreateCodeApp(page, "Upload");
 
@@ -70,7 +71,7 @@ public class CodeAppFilesTests extends AbstractPlaywrightTestBase {
 	@ResourceUploadLock(TestResources.MCP_ZIP)
 	void testUploadFileAndPublishCodeApp(@PWPage Page page) {
 		uploadZipFile(page, TestResources.MCP_ZIP);
-		publishAndAssertToast(page, "Successfully compiled and published");
+		publishAndAssertToast(page, "Successfully published");
 	}
 
 	@Test
@@ -111,14 +112,15 @@ public class CodeAppFilesTests extends AbstractPlaywrightTestBase {
 
 		UploadCatalogUtils.userSelectTheFolder(page, "TestFolder");
 
-		UploadCatalogUtils.clickOnCreateAtIconOnFileSection(page);
-		UploadCatalogUtils.selectAction(page, "New Directory");
+		// "New" creates at the explorer's current path; a folder's own menu creates inside it
+		UploadCatalogUtils.clickOnThreeDotIcon(page, "TestFolder");
+		UploadCatalogUtils.userSelectTheOptionFromThreeDotIcon(page, "New Folder");
 		UploadCatalogUtils.enterFolderName(page, "SubFolder");
 		UploadCatalogUtils.clickOnCreateButton(page);
 		UploadCatalogUtils.userCanSeeFolderUnderParentFolder(page, "SubFolder", "TestFolder");
 
-		UploadCatalogUtils.clickOnCreateAtIconOnFileSection(page);
-		UploadCatalogUtils.selectAction(page, "New File");
+		UploadCatalogUtils.clickOnThreeDotIcon(page, "TestFolder");
+		UploadCatalogUtils.userSelectTheOptionFromThreeDotIcon(page, "New File");
 		UploadCatalogUtils.enterFileName(page, "SubFile");
 		UploadCatalogUtils.clickOnCreateButton(page);
 		UploadCatalogUtils.userCanSeeFileUnderParentFolder(page, "SubFile", "TestFolder");
@@ -138,11 +140,11 @@ public class CodeAppFilesTests extends AbstractPlaywrightTestBase {
 	@ResourceUploadLock(TestResources.MCP_ZIP)
 	void testPublishCodeAppAndVerifyAccessUsingSharedUrl(@PWPage Page page) {
 		uploadZipFile(page, TestResources.MCP_ZIP);
-		publishAndAssertToast(page, "Successfully compiled and published");
+		publishAndAssertToast(page, "Successfully published");
 
 		UploadCatalogUtils.clickOnShareAppLink(page);
 		UploadCatalogUtils.clickOnCopyButtonForUrl(page);
-		assertToastMessage(page, "Successfully copied to clipboard");
+		assertToastMessage(page, "Copied the link");
 
 		UploadCatalogUtils.openNewTab(page);
 		UploadCatalogUtils.pasteTheUrlOnNewTab(page);
@@ -157,6 +159,11 @@ public class CodeAppFilesTests extends AbstractPlaywrightTestBase {
 	@ResourceUploadLock(TestResources.MCP_ZIP)
 	void testEditUploadedFileAndVerifyChangesInSharedUrlLink(@PWPage Page page) {
 		uploadZipFile(page, TestResources.MCP_ZIP);
+		// unzipping keeps existing files (a clash gets a copy such as "portals (2)"), so remove the app's default
+		// portal first: the zip's portals/index.html is the page edited and served below
+		String appId = page.url().replaceAll(".*#/app/([^/?]+).*", "$1");
+		SemossApi.runPixel(page, "DeleteAsset(filePath=[\"version/assets/portals\"], space=[\"" + appId + "\"]);");
+		UploadCatalogUtils.isRefreshFilesOptionClickable(page);
 
 		UploadCatalogUtils.clickOnThreeDotIcon(page, "mcp.zip");
 		UploadCatalogUtils.userSelectTheOptionFromThreeDotIcon(page, "Unzip");
@@ -169,11 +176,11 @@ public class CodeAppFilesTests extends AbstractPlaywrightTestBase {
 		UploadCatalogUtils.userEditFileForTitleAsUpdatedContent(page, "Get New Stock Updated");
 		UploadCatalogUtils.userSaveTheFile(page);
 
-		publishAndAssertToast(page, "Successfully compiled and published");
+		publishAndAssertToast(page, "Successfully published");
 
 		UploadCatalogUtils.clickOnShareAppLink(page);
 		UploadCatalogUtils.clickOnCopyButtonForUrl(page);
-		assertToastMessage(page, "Copied to clipboard");
+		assertToastMessage(page, "Copied the link");
 
 		UploadCatalogUtils.openNewTab(page);
 		UploadCatalogUtils.pasteTheUrlOnNewTab(page);

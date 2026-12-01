@@ -1,5 +1,6 @@
 package aicore.unit.DragAndDrop;
 
+import aicore.utils.page.app.AppLibrarySectionsPageUtils;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -18,7 +19,7 @@ import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -45,7 +46,7 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 
 		
 		logger.info("BEFORE ALL: setting ");
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AppPageUtils.clickOnEditButtoninSettings(page);
 		EditMetadataPageUtils.enterDetails(page, APP_NAME);
 		EditMetadataPageUtils.enterDescription(page, APP_NAME);
@@ -69,7 +70,7 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("After ALL: delete App");
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 		logout(page);
 	}
 
@@ -77,8 +78,9 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 		Map<String, String> filters = new LinkedHashMap<>();
 		filters.put("Tag", "embeddings, Test1");
 		filters.put("Domain", "SAP, AI");
-		filters.put("Data Classification", "IP, PHI, PII, PUBLIC");
-		filters.put("Data Restrictions", "IP ALLOWED, PHI ALLOWED, FOUO ALLOWED");
+		// the filter box lists classification / restriction values as entered (no longer upper-cased)
+		filters.put("Data Classification", "IP, PHI, PII, Public");
+		filters.put("Data Restrictions", "IP Allowed, PHI Allowed, FOUO Allowed");
 
 		for (Map.Entry<String, String> row : filters.entrySet()) {
 			String filterCategory = row.getKey();
@@ -129,8 +131,8 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		AppPageUtils.searchApp(page, appName, "");
-		DragAndDropBlocksPageUtils.clickBookmarkIcon(page, appName);
-		DragAndDropBlocksPageUtils.clickOnBookmarkedAppTab(page);
+		AppLibrarySectionsPageUtils.clickBookmarkIcon(page, appName);
+		AppLibrarySectionsPageUtils.clickOnBookmarkedAppTab(page);
 		applyEachFilterAndValidateAppIsVisible(page, appName);
 	}
 }

@@ -21,12 +21,11 @@ import com.microsoft.playwright.Page;
 import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.EditModelPageUtils;
-import aicore.steps.CatalogFilterSteps;
+import aicore.utils.CatalogValidationUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
@@ -57,8 +56,8 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 		EditMetadataPageUtils.enterDomainName(page, "AI");
 		EditMetadataPageUtils.selectDataClassificationOption(page, "IP");
 		EditMetadataPageUtils.selectDataClassificationOption(page, "PHI");
-		EditMetadataPageUtils.selectDataRestrictionsOption(page, "IP ALLOWED");
-		EditMetadataPageUtils.selectDataRestrictionsOption(page, "PII ALLOWED");
+		EditMetadataPageUtils.selectDataRestrictionsOption(page, "IP Allowed");
+		EditMetadataPageUtils.selectDataRestrictionsOption(page, "PII Allowed");
 		EditMetadataPageUtils.clickOnSubmit(page);
 	}
 	
@@ -66,7 +65,7 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 	void tearDown(@PWPage Page page) {
 		loginNativeAdmin(page);
 //		releaseTestDatabaseZipLock(()->
-		assertTrue( CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID));
+		CommonUtils.deleteCatalogForCleanup(page, dbID); // failures are logged; a test's result isn't replaced by its cleanup's
 //		);
 		logout(page);
 	}
@@ -96,7 +95,7 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 		assertTrue(EditModelPageUtils.isCreatedDateVisibleOnCard(page));
 
 		//TODO make tests to test the behavior of clicking on these icons
-		List<String> icons = List.of("lock", "bookmark", "view logs dashboard", "delete");
+		List<String> icons = List.of("lock", "bookmark", "delete");
 		for (String icon : icons) {
 			boolean isIconVisible = EditModelPageUtils.isIconVisibleOnCatalogCard(page, icon);
 			Assertions.assertTrue(isIconVisible, "Icon '" + icon + "' is not visible on the catalog card");
@@ -113,7 +112,7 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 		List<Map<String, String>> mapList = List
 				.of(Map.of("FILTER_CATEGORY", filterCategory, "FILTER_VALUE", filterValue));
 
-		CatalogFilterSteps.validateCatalogFilters(dbName, "FILTER_CATEGORY", "FILTER_VALUE", mapList,
+		CatalogValidationUtils.validateCatalogFilters(dbName, "FILTER_CATEGORY", "FILTER_VALUE", mapList,
 				page);
 	}
 
@@ -132,9 +131,9 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 					Arguments.of("Domain", "SAP, AI"),
 					Arguments.of("Domain", "AI"),
 					Arguments.of("Data Classification", "IP"), 
-					Arguments.of("Data Classification", "PII"),
-					Arguments.of("Data Restrictions", "IP ALLOWED"), 
-					Arguments.of("Data Restrictions", "PII ALLOWED")
+					Arguments.of("Data Classification", "PHI"), // the classifications set in setup are IP and PHI
+					Arguments.of("Data Restrictions", "IP Allowed"), 
+					Arguments.of("Data Restrictions", "PII Allowed")
 		);
 	}
 

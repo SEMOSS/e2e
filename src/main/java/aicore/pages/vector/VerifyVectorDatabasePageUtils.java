@@ -2,6 +2,7 @@ package aicore.pages.vector;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 
 import aicore.utils.AICorePageUtils;
 
@@ -15,6 +16,7 @@ public class VerifyVectorDatabasePageUtils {
 	public static void selectVectorDatabaseFromConnectionTypes(Page page, String dbType) {
 		String dbTypeFormatted = dbType.replace(" ", "-");
 		Locator option = page.getByTestId(VECTOR_CONNECTIONS_TESTID.replace("{vectorDB}", dbTypeFormatted));
+		AICorePageUtils.waitFor(option);
 		if (!option.isVisible()) {
 			throw new Error("Vector Database connection type '" + dbType + "' is not visible.");
 		}
@@ -42,15 +44,14 @@ public class VerifyVectorDatabasePageUtils {
 				.locator(SECTION_FIELD_XPATH.replace("{sectionName}", sectionName).replace("{fieldName}", fieldName));
 
 		fieldLocator.scrollIntoViewIfNeeded();
-		return fieldLocator.isVisible();
+		PlaywrightAssertions.assertThat(fieldLocator).isVisible();
+		return true;
 	}
 
 	public static boolean isVectorDatabaseFieldMandatory(Page page, String fieldName) {
 		Locator mandatoryField = page.locator(MANDATORY_FIELD_XPATH.replace("{fieldName}", fieldName));
-		if (!mandatoryField.textContent().contains("*")) {
-			throw new Error(
-					"Database connection type '" + fieldName + "' is not showing with * symbol of required field.");
-		}
-		return mandatoryField.isVisible();
+		PlaywrightAssertions.assertThat(mandatoryField).containsText("*");
+		PlaywrightAssertions.assertThat(mandatoryField).isVisible();
+		return true;
 	}
 }

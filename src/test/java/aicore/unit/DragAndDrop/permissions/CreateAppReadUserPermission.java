@@ -4,13 +4,12 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
-import aicore.base.GenericSetupUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.SettingsModelPageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -29,10 +28,10 @@ public class CreateAppReadUserPermission extends AbstractPlaywrightTestBase {
 		appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
 		verifyAppCreated(page);
 		verifyWelcomePage(page);
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, Read, GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, Read);
 	    logout(page);
 	    loginReadOnly(page);
 		openAppLibrary(page);
@@ -44,7 +43,7 @@ public class CreateAppReadUserPermission extends AbstractPlaywrightTestBase {
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-	    CommonUtils.navigateAndDeleteApp(page, appName);
+	    CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -78,7 +77,7 @@ public class CreateAppReadUserPermission extends AbstractPlaywrightTestBase {
 	
 	
 	private void verifySettingsVisibility(Page page, String role, String action) {
-	    boolean canSeeSettings = CatlogAccessPageUtility.canSeeSettingOption(page);
+	    boolean canSeeSettings = CatalogAccessPageUtility.canSeeSettingOption(page);
 
 	    if (action.equalsIgnoreCase("view")) {
 	        Assertions.assertTrue(
@@ -97,7 +96,7 @@ public class CreateAppReadUserPermission extends AbstractPlaywrightTestBase {
 	
 	private void verifyPrivateToggleNotVisible(Page page, String role) {
 	    Assertions.assertFalse(
-	    		CatlogAccessPageUtility.userCanSeeAndEnablePrivateToggle(page),
+	    		CatalogAccessPageUtility.userCanSeeAndEnablePrivateToggle(page),
 	            role + " user should not see Make Private Toggle"
 	    );
 	}
@@ -105,14 +104,14 @@ public class CreateAppReadUserPermission extends AbstractPlaywrightTestBase {
 	
 	private void verifyNonDiscoverableToggleNotVisible(Page page, String role) {
 	    Assertions.assertFalse(
-	    		CatlogAccessPageUtility.userCanSeeAndEnableNonDiscoverableToggle(page),
+	    		CatalogAccessPageUtility.userCanSeeAndEnableNonDiscoverableToggle(page),
 	            role + " user should not see Make Non-Discoverable Toggle"
 	    );
 	}
 	
 	private void verifyDeleteCatalogOptionNotVisible(Page page, String role) {
 	    Assertions.assertFalse(
-	    		CatlogAccessPageUtility.userCanSeeDeleteCatalog(page),
+	    		CatalogAccessPageUtility.userCanSeeDeleteCatalog(page),
 	            role + " user should not view Delete Catalog Option"
 	    );
 	}

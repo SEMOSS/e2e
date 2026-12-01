@@ -7,10 +7,10 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
 import aicore.utils.page.app.AppTemplatePageUtils;
@@ -41,11 +41,8 @@ public class CreateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
-		CommonUtils.navigateAndDeleteCatalog(
-		        page,
-		        TestResourceTrackerHelper.CATALOG_TYPE_DATABASE,
-		        TestResources.TEST_DATABASE_NAME
+		CommonUtils.deleteAppForCleanup(page, appName);
+		CommonUtils.deleteCatalogForCleanup(page, TestResources.TEST_DATABASE_NAME
 		    );
 	    logout(page);
 	}
@@ -73,6 +70,7 @@ public class CreateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	public void CreateDiabetesRecordTemplate_test (@PWPage Page page) {
 		
+		TestEnvironment.assumeTemplateAvailable(page, TEMPLATE_NAME);
 		appName = TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
 		verifyAppCreated(page);
 		BlockSettingsUtils.closeBlockSettings(page);
@@ -104,6 +102,7 @@ public class CreateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	public void ValidateupdatedDiabetesRecord_test (@PWPage Page page) {
 		
+		TestEnvironment.assumeTemplateAvailable(page, TEMPLATE_NAME);
 		appName = TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
 
 		verifyAppCreated(page);
@@ -125,6 +124,7 @@ public class CreateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	public void CreateDiabetesRecordTemplateQueryValidation_test (@PWPage Page page) {
 		String query= "SELECT * from diabetes WHERE ID=16767 AND AGE=35 AND LOCATION='Pune' AND GENDER='Male'";
 		
+		TestEnvironment.assumeTemplateAvailable(page, TEMPLATE_NAME);
 		appName = TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
 
 		verifyAppCreated(page);

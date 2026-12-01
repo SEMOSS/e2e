@@ -23,18 +23,16 @@ import aicore.pages.storage.AddStorageFormUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogFilterPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.SearchAndSelectCatalogPageUtils;
 import aicore.utils.StoragePageUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 
 
 public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTestBase {
 
-	private static final String DELETE_TOAST_MESSAGE_XPATH = "//li[@data-type='success']";
-	private static String timestamp = CommonUtils.getTimeStampName();
+	private String timestamp = CommonUtils.getTimeStampName();
 	String catalogName = "Amazon S3 Storage" + timestamp;
 	
 	@BeforeEach
@@ -53,7 +51,7 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 		AddStorageFormUtils.enterAccessKey(page, "Test123");
 		AddStorageFormUtils.enterSecretKey(page, "Test123");
 		StoragePageUtils.clickOnConnectButton(page);
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		EditMetadataPageUtils.clickEditIcon(page);
 		
 		String tags = "embeddings, Test1";
@@ -68,13 +66,13 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 			EditMetadataPageUtils.enterDomainName(page, domainName);
 		}
 		
-		String dataClassificationOptions = "PUBLIC, RESTRICTED";
+		String dataClassificationOptions = "Public, Restricted";
 		String[] options = dataClassificationOptions.split(", ");
 		for (String option : options) {
 			EditMetadataPageUtils.selectDataClassificationOption(page, option);
 		}
 		
-		String dataRestrictionOptions = "FOUO ALLOWED, INTERNAL ALLOWED";
+		String dataRestrictionOptions = "FOUO Allowed, Internal Allowed";
 		options = dataRestrictionOptions.split(", ");
 		for (String option : options) {
 			EditMetadataPageUtils.selectDataRestrictionsOption(page, option);
@@ -87,7 +85,7 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		HomePageUtils.navigateToHomePage(page);
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_STORAGE, catalogName));
+		CommonUtils.deleteCatalogForCleanup(page, catalogName); // failures are logged; a test's result isn't replaced by its cleanup's
 		logout(page);
 	}
 	
@@ -109,8 +107,8 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 		List<Map<String, String>> rows = List.of(
 			    Map.of(FILTER_CATEGORY_NAME, "Tag", FILTER_VALUE_NAME, "embeddings, Test1"),
 			    Map.of(FILTER_CATEGORY_NAME, "Domain", FILTER_VALUE_NAME, "SAP, AI"),
-			    Map.of(FILTER_CATEGORY_NAME, "Data Classification", FILTER_VALUE_NAME, "PUBLIC"),
-			    Map.of(FILTER_CATEGORY_NAME, "Data Restrictions", FILTER_VALUE_NAME, "FOUO ALLOWED")
+			    Map.of(FILTER_CATEGORY_NAME, "Data Classification", FILTER_VALUE_NAME, "Public"),
+			    Map.of(FILTER_CATEGORY_NAME, "Data Restrictions", FILTER_VALUE_NAME, "FOUO Allowed")
 			);
 		
 		validateCatalogFilters(catalogName, FILTER_CATEGORY_NAME, FILTER_VALUE_NAME, rows, page);
@@ -146,8 +144,8 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 		final String FILTER_CATEGORY_NAME = "FILTER_CATEGORY";
 		final String FILTER_VALUE_NAME = "FILTER_VALUE";
 		List<Map<String, String>> rows = List.of(
-			    Map.of(FILTER_CATEGORY_NAME, "Data Classification", FILTER_VALUE_NAME, "RESTRICTED"),
-			    Map.of(FILTER_CATEGORY_NAME, "Data Restrictions", FILTER_VALUE_NAME, "INTERNAL ALLOWED")
+			    Map.of(FILTER_CATEGORY_NAME, "Data Classification", FILTER_VALUE_NAME, "Restricted"),
+			    Map.of(FILTER_CATEGORY_NAME, "Data Restrictions", FILTER_VALUE_NAME, "Internal Allowed")
 			);
 		
 		validateCatalogFilters(catalogName, FILTER_CATEGORY_NAME, FILTER_VALUE_NAME, rows, page);
@@ -206,7 +204,8 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 //	    | view logs dashboard |
 //	    | delete              |
 		
-		List<String> icons = List.of("lock", "bookmark", "view logs dashboard", "delete");
+		// the "View Logs Dashboard" card icon was removed from the UI
+		List<String> icons = List.of("lock", "bookmark", "delete");
 		for (String icon : icons) {
 			boolean isIconVisible = EditModelPageUtils.isIconVisibleOnCatalogCard(page, icon);
 			Assertions.assertTrue(isIconVisible, "Icon '" + icon + "' is not visible on the catalog card");
@@ -221,8 +220,8 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenStorage(page);
 		SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
-		EditModelPageUtils.clickOnCatalogCardOption(page, "Delete Engine");
-		String expectedMessage = "Are you sure you want to delete this engine?";
+		EditModelPageUtils.clickOnCatalogCardOption(page, "Delete");
+		String expectedMessage = "Are you sure you want to delete this storage? This action cannot be undone.";
 		String actualMessage = EditModelPageUtils.getDeleteConfirmationMessage(page);
 		Assertions.assertEquals(expectedMessage, actualMessage, "Incorrect confirmation message");
 	

@@ -2,6 +2,7 @@ package aicore.pages.model;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.AriaRole;
 
 import aicore.utils.AICorePageUtils;
@@ -14,7 +15,7 @@ public class AddModelFormUtils {
 	private static final String SELECT_TYPE_FOR_MODEL_DATA_TESTID = "importForm-MODEL_TYPE-select";
 	private static final String MODEL_TYPE_DATATESTID = "//*[@data-testid=\"connect-to-{modelType}-tab\"]";
 	private static final String SELECT_MODEL_XPATH = "//p[text()='{ModelName}']";
-	private static final String CATALOG_NAME_DATA_TESTID = "model-import-form-input-NAME";
+	private static final String CATALOG_NAME_DATA_TESTID = "model-import-form-input-CATALOG_NAME";
 	private static final String OPEN_AI_KEY_DATA_TESTID = "model-import-form-input-OPEN_AI_KEY";
 	private static final String CREATE_MODEL_BUTTON_XPATH = "//button[@type='submit']";
 
@@ -22,7 +23,6 @@ public class AddModelFormUtils {
 	private static final String MAX_INPUT_TOKENS_DATA_TESTID = "importForm-MAX_INPUT_TOKENS-textField";
 
 	private static final String ENTER_DEPLOYMENT_NAME_DATA_TESTID = "importForm-MODEL-textField";
-	private static final String ENTER_THE_VERSION_DATA_TESTID = "importForm-API_VERSION-textField";
 
 	// aws options
 	private static final String AWS_REGION_DATA_TESTID = "importForm-AWS_REGION-textField";
@@ -198,7 +198,7 @@ public class AddModelFormUtils {
 		String fieldNameForDataTestId;
 		switch (field) {
 		case "Catalog Name":
-			fieldNameForDataTestId = "Name";
+			fieldNameForDataTestId = "Catalog Name"; // the form field key is CATALOG_NAME
 			break;
 		case "Max Tokens (Max Completion Tokens)":
 			fieldNameForDataTestId = "Max Tokens";
@@ -299,7 +299,8 @@ public class AddModelFormUtils {
 			throw new IllegalArgumentException("Invalid field type: " + fieldType);
 		}
 		fieldLocator.scrollIntoViewIfNeeded();
-		return fieldLocator.isVisible();
+		PlaywrightAssertions.assertThat(fieldLocator).isVisible();
+		return true;
 	}
 
 	public static boolean isFieldMandatory(Page page, String field) {
@@ -316,7 +317,8 @@ public class AddModelFormUtils {
 			throw new IllegalArgumentException("Invalid field type: " + fieldType);
 		}
 		fieldLocator.first().scrollIntoViewIfNeeded();
-		return fieldLocator.first().isVisible();
+		PlaywrightAssertions.assertThat(fieldLocator.first()).isVisible();
+		return true;
 	}
 
 	public static void fillCatalogCreationForm(Page page, String field, String fieldValue, String timestamp) {
@@ -346,7 +348,8 @@ public class AddModelFormUtils {
 	public static boolean validateConnectButtonEnabled(Page page) {
 		Locator connectButton = page.getByTestId(CONNECT_BUTTON_DATA_TESTID);
 		connectButton.scrollIntoViewIfNeeded();
-		return connectButton.isEnabled();
+		PlaywrightAssertions.assertThat(connectButton).isEnabled();
+		return true;
 	}
 
 	public static void clickOnCreateModelButton(Page page, String buttonName) {
@@ -395,13 +398,6 @@ public class AddModelFormUtils {
 		}
 	}
 
-	public static void enterTheVersion(Page page, String version) {
-		Locator versionField = page.getByTestId(ENTER_THE_VERSION_DATA_TESTID);
-		String currentValue = versionField.inputValue().trim();
-		if (currentValue.isEmpty()) {
-			versionField.fill(version);
-		}
-	}
 
 	public static void selectChatOption(Page page, String option) {
 		Locator typeField = page.getByTestId(SELECT_CHAT_TYPE_FOR_MODEL_DATA_TESTID);

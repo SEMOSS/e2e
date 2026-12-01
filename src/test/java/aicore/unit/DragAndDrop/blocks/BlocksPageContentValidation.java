@@ -21,7 +21,7 @@ public class BlocksPageContentValidation extends AbstractPlaywrightTestBase{
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -46,7 +46,7 @@ public class BlocksPageContentValidation extends AbstractPlaywrightTestBase{
 	}
 	
 	private void verifyBlockSettingsPanelTitle(Page page) {
-	    String expectedTitle = "Add Blocks";
+	    String expectedTitle = "Blocks";
 	    String option = "Blocks";
 
 	    String actualTitle = DragAndDropBlocksPageUtils.getBlockSettingsPanelTitle(page, expectedTitle, option);

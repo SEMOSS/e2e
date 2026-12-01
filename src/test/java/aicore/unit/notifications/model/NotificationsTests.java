@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
-import aicore.base.GenericSetupUtils;
 import aicore.framework.ConfigUtils;
 import aicore.pages.function.FunctionAccessSettingsUtils;
 import aicore.pages.home.MainMenuUtils;
@@ -20,12 +19,11 @@ import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.RequestAccessPopupUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
 
 public class NotificationsTests extends AbstractPlaywrightTestBase {
-	private static String catalogName = null;
+	private String catalogName = null;
 
 	@BeforeEach
 	public void createModelCatalog(@PWPage Page page) {
@@ -52,11 +50,11 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 	@DisplayName("Validate newly added member received notification")
 	public void verifyNewlyAddedMemberReceivesNotification(@PWPage Page page) throws InterruptedException {
 		String accessProvided = "Editor";
-		String byUser = ConfigUtils.getValue("Admin".toUpperCase() + "_USERNAME").split("@")[0];
+		String byUser = displayName("Native"); // the native admin created the catalog and added the member
 		// Open access control tab and add a new member
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, accessProvided, GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, accessProvided);
 		// Logout and login with the newly added member
 		logout(page);
 		loginEditor(page);
@@ -83,7 +81,7 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		// Add a new member as Author
-		SettingsModelPageUtils.addMember(page, "Author", GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, "Author");
 		// Validate the notification message for the owner who added the new member
 		NotificationsUtils.clickOnNotificationBellIcon(page);
 		String actualUserAddedNotificationMessageForOwner = NotificationsUtils
@@ -97,7 +95,7 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		NotificationsUtils.closeNotificationPane(page);
 		// Now add another member as Editor
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Editor", GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, "Editor");
 		// Logout and login with the newly added member
 		logout(page);
 		loginAuthor(page);
@@ -105,7 +103,7 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenModel(page);
 		NotificationsUtils.clickOnNotificationBellIcon(page);
-		String byUser = ConfigUtils.getValue("Admin".toUpperCase() + "_USERNAME").split("@")[0];
+		String byUser = displayName("Native"); // the native admin created the catalog and added the members
 		String actualUserAddedNotificationMessageForOtherOwner = NotificationsUtils
 				.validateUserAddedNotificationMessageForOtherOwner(page, "Editor", catalogName, byUser);
 		String expectedUserAddedNotificationMessageForOtherOwner = String.format("has been added as %s to %s by %s.",
@@ -129,27 +127,27 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		// Add a new member as Author
-		SettingsModelPageUtils.addMember(page, "Author", GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, "Author");
 		// Validate the notification message for the owner who added the new member
 		NotificationsUtils.clickOnNotificationBellIcon(page);
 		String actualUserAddedNotificationMessageForOwner = NotificationsUtils
 				.validateUserAddedNotificationMessageForOtherOwner(page, "Author", "Author", catalogName);
 		String expectedUserAddedNotificationMessageForOwner = String.format("%s has been added as %s to %s by you.",
-				"Author User", "Author", catalogName);
+				displayName("Author"), "Author", catalogName);
 		Assertions.assertEquals(expectedUserAddedNotificationMessageForOwner,
 				actualUserAddedNotificationMessageForOwner, "The notification message is not as expected.");
-		// click on the notification message to move it to unread to read section and
-		// Unread section is blank
+		// click on the notification message to move it from the unread to the read section; the
+		// Unread section no longer lists it (other notifications of this shared user may stay there)
 		NotificationsUtils.clickOnUnreadTab(page);
 		NotificationsUtils.clickOnNotificationMessage(page, actualUserAddedNotificationMessageForOwner);
-		boolean isUnreadSectionBlank = NotificationsUtils.isUnreadSectionBlank(page);
-		Assertions.assertTrue(isUnreadSectionBlank,
-				"The Unread section is not blank after clicking on the notification message.");
+		Assertions.assertTrue(
+				NotificationsUtils.isNotificationMessageGone(page, actualUserAddedNotificationMessageForOwner),
+				"The notification message is still in the Unread section after clicking on it.");
 		// switching to read section and validate the notification message is present
 		// there
 		NotificationsUtils.clickOnReadTab(page);
 		boolean isNotificationMessagePresentInReadSection = NotificationsUtils
-				.isNotificationMessagePresentInReadSection(page, "You are added as");
+				.isNotificationMessagePresentInReadSection(page, actualUserAddedNotificationMessageForOwner);
 		Assertions.assertTrue(isNotificationMessagePresentInReadSection,
 				"The notification message is not present in the Read section after clicking on the notification message.");
 		// Clear all notifications
@@ -161,7 +159,7 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		NotificationsUtils.closeNotificationPane(page);
 		// Now add another member as Editor
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Editor", GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, "Editor");
 		// Logout and login with the newly added member
 		logout(page);
 		loginAuthor(page);
@@ -170,9 +168,9 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		MainMenuUtils.clickOnOpenModel(page);
 		NotificationsUtils.clickOnNotificationBellIcon(page);
 		String actualUserAddedNotificationMessageForOtherOwner = NotificationsUtils
-				.validateUserAddedNotificationMessageForOtherOwner(page, "Editor", catalogName, "Admin");
-		String expectedUserAddedNotificationMessageForOtherOwner = String
-				.format("has been added as %s to %s by %sUser.", "Editor", catalogName, "Admin");
+				.validateUserAddedNotificationMessageForOtherOwner(page, "Editor", catalogName, displayName("Native"));
+		String expectedUserAddedNotificationMessageForOtherOwner = String.format("%s has been added as %s to %s by %s.",
+				displayName("Editor"), "Editor", catalogName, displayName("Native"));
 		Assertions.assertEquals(expectedUserAddedNotificationMessageForOtherOwner,
 				actualUserAddedNotificationMessageForOtherOwner, "The notification message is not as expected.");
 		// Close the notification pane
@@ -199,7 +197,7 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		RequestAccessPopupUtils.enterComment(page, "Access Request");
 		RequestAccessPopupUtils.clickOnRequestButton(page);
 		logout(page);
-		loginAdmin(page);
+		loginNativeAdmin(page); // the owner (native admin) handles the access request
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenModel(page);
 		EditModelPageUtils.searchModelCatalog(page, catalogName);
@@ -215,14 +213,14 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		logout(page);
 		loginEditor(page);
 		NotificationsUtils.clickOnNotificationBellIcon(page);
-		String byUser = ConfigUtils.getValue("Admin".toUpperCase() + "_USERNAME").split("@")[0];
+		String byUser = displayName("Native");
 		String actualNotificationMessage = NotificationsUtils.validateActionPerformOnRequestAccessNotificationMessage(
 				page, "Author", catalogName, "approved", byUser);
 		Assertions.assertEquals(actualNotificationMessage,
 				"Your request for Author permission on " + catalogName + " has been approved by " + byUser + ".");
 		NotificationsUtils.closeNotificationPane(page);
 		logout(page);
-		loginAdmin(page);
+		loginNativeAdmin(page);
 	}
 
 	@Test
@@ -244,7 +242,7 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		RequestAccessPopupUtils.enterComment(page, "Access Request");
 		RequestAccessPopupUtils.clickOnRequestButton(page);
 		logout(page);
-		loginAdmin(page);
+		loginNativeAdmin(page); // the owner (native admin) handles the access request
 		// Perform action on access request
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenModel(page);
@@ -261,14 +259,14 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		loginEditor(page);
 		// validate request denied notification message
 		NotificationsUtils.clickOnNotificationBellIcon(page);
-		String byUser = ConfigUtils.getValue("Admin".toUpperCase() + "_USERNAME").split("@")[0];
+		String byUser = displayName("Native");
 		String actualNotificationMessage = NotificationsUtils
 				.validateActionPerformOnRequestAccessNotificationMessage(page, "Author", catalogName, "denied", byUser);
 		Assertions.assertEquals(actualNotificationMessage,
 				"Your request for Author permission on " + catalogName + " has been denied by " + byUser + ".");
 		NotificationsUtils.closeNotificationPane(page);
 		logout(page);
-		loginAdmin(page);
+		loginNativeAdmin(page);
 	}
 
 	@AfterEach
@@ -276,7 +274,7 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		// Clean up: delete the test model catalog
 		if (catalogName != null && page != null) {
 			try {
-				CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, catalogName);
+				CommonUtils.deleteCatalogForCleanup(page, catalogName);
 			} catch (Exception e) {
 				System.err.println("Failed to delete model catalog: " + e.getMessage());
 			}
@@ -284,4 +282,14 @@ public class NotificationsTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+
+	/**
+	 * Name a test user is shown with in notifications: the test users are registered with their
+	 * user name as first name and "lastname" as last name (see TestUsersSetup); the
+	 * native admin is shown by its user name
+	 */
+	private static String displayName(String role) {
+		String username = ConfigUtils.getValue(role.toUpperCase() + "_USERNAME").split("@")[0];
+		return "Native".equalsIgnoreCase(role) ? username : username + " lastname";
+	}
 }

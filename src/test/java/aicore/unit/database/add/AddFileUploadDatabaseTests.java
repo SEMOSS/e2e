@@ -16,7 +16,7 @@ import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabaseFileUploadUtils;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CatalogCreationFromZipUtil;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
@@ -37,8 +37,14 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.selectTab(page, tabName);
 	}	
 	
+	/** Databases this test created; deleted by name in teardown in case the test stopped before deleting them */
+	private final java.util.List<String> createdDbNames = new java.util.ArrayList<>();
+
 	@AfterEach
 	void tearDown(@PWPage Page page) {
+		for (String name : createdDbNames) {
+			CommonUtils.deleteCatalogForCleanup(page, name); // logs when there is nothing to delete
+		}
 		logout(page);
 	}
 	////////////////// UPLOAD as flat table
@@ -48,6 +54,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "Excel";
 		String dbName = "Excel db" + timestamp;
+		createdDbNames.add(dbName);
 		String dbType = "h2";
 		String metaModelType = "asFlatTable";
 		String fileName = "Database/Database.xlsx";
@@ -57,7 +64,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 		AddDatabaseFormUtils.clickOnConnectButton(page);
 
 		// validate the db created
@@ -65,7 +72,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AICorePageUtils.clickOnButton(page, "Import");
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -75,6 +82,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 	public void testAddCSVFlatTable(@PWPage Page page) throws IOException {
 		String timestamp = CommonUtils.getTimeStampName();
 		String dbName = "CSV db" + timestamp;
+		createdDbNames.add(dbName);
 		String fileName = TestResources.DIABETES_CSV;
 		String dbType = "h2";
 		String metaModelType = "asFlatTable";
@@ -89,7 +97,8 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "TSV";
 		String dbName = "TSV db" + timestamp;
-		String dbType = "rdf";
+		createdDbNames.add(dbName);
+		String dbType = "h2"; // RDF databases no longer offer the flat table metamodel
 		String metaModelType = "asFlatTable";
 		String fileName = "Database/Employee.tsv";
 
@@ -98,7 +107,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 		AddDatabaseFormUtils.clickOnConnectButton(page);
 
 		// validate the db created
@@ -106,7 +115,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AICorePageUtils.clickOnButton(page, "Import");
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -128,7 +137,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 //		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 //		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 //		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+//		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 //		AddDatabaseFormUtils.clickOnConnectButton(page);
 //
 //		// validate the db created
@@ -136,7 +145,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 //		AICorePageUtils.clickOnButton(page, "Import");
 //		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 //		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-//		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+//		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 //
 //		// delete db
 //		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -156,7 +165,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 //		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 //		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 //		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+//		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 //		AddDatabaseFormUtils.clickOnConnectButton(page);
 //
 //		// validate the db created
@@ -164,7 +173,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 //		AICorePageUtils.clickOnButton(page, "Import");
 //		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 //		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-//		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+//		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 //
 //		// delete db
 //		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -176,6 +185,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "TSV";
 		String dbName = "TSV db" + timestamp;
+		createdDbNames.add(dbName);
 		String dbType = "rdf";//"h2";
 		String metaModelType = "asSuggestedMetaModel";
 		String fileName = "Database/Employee.tsv";
@@ -185,7 +195,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 		AddDatabaseFormUtils.clickOnConnectButton(page);
 		// additional suggested metamodel steps
 		AddDatabaseFileUploadUtils.checkColumnsAreEditable(page);
@@ -194,7 +204,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		// validate the db created
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -205,6 +215,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "CSV";
 		String dbName = "CSV db" + timestamp;
+		createdDbNames.add(dbName);
 		String dbType = "rdf";//"h2";
 		String metaModelType = "asSuggestedMetaModel";
 		String fileName = "Database/diabetes.csv";
@@ -214,7 +225,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 		AddDatabaseFormUtils.clickOnConnectButton(page);
 		// additional suggested metamodel steps
 		// TODO need to have better validation on the column types and names in this
@@ -225,7 +236,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		// validate the db created
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -236,6 +247,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "TSV";
 		String dbName = "TSV db" + timestamp;
+		createdDbNames.add(dbName);
 		String dbType = "rdf";
 		String metaModelType = "asSuggestedMetaModel";
 		String fileName = "Database/Employee.tsv";
@@ -245,7 +257,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 		AddDatabaseFormUtils.clickOnConnectButton(page);
 
 		String tableName = "Employee";
@@ -266,7 +278,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		// validate the db created
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -289,7 +301,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 //		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 //		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 //		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+//		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 //		CatalogCreationFromZipUtil.uploadFile(page, fileName2);
 //		AddDatabaseFormUtils.clickOnConnectButton(page);
 //
@@ -307,7 +319,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 //		// validate the db created
 //		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 //		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-//		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+//		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 //
 //		// delete db
 //		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -328,7 +340,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 //		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 //		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 //		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+//		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 //		CatalogCreationFromZipUtil.uploadFile(page, fileName2);
 //		AddDatabaseFormUtils.clickOnConnectButton(page);
 //
@@ -341,7 +353,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 //		// validate the db created
 //		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 //		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-//		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+//		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 //
 //		// delete db
 //		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);

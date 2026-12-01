@@ -2,19 +2,20 @@ package aicore.utils;
 
 import java.io.IOException;
 
-import aicore.framework.AICoreTestConstants;
-import aicore.framework.ConfigUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import aicore.framework.UrlUtils;
+import aicore.pages.home.HomePageUtils;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Response;
+import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.LoadState;
 
 public class LoginPageUtils {
-	
-	private static final String INFO_POPUP_ACCEPT_BUTTON_XPATH = "//div[@class='MuiStack-root css-bcmwpg']//button";
-	private static final String MICROSOFT_LOGIN_XPATH = "(//button[@type='button'])[4]";
-	private static final String USERNAME_XPATH = "//input[@type='email']";
-	private static final String NEXT_BUTTON_XPATH = "#idSIButton9";
-	private static final String PASSWORD_XPATH = "//input[@type='password']";
-	private static final String SIGNIN_BUTTON_XPATH = "//input[@data-report-event='Signin_Submit']";
+	private static final Logger logger = LogManager.getLogger(LoginPageUtils.class);
+
 	private static final String USERNAME_DATA_TEST_ID = "loginPage-textField-username";
 	private static final String PASSWORD_DATA_TEST_ID = "loginPage-textField-password";
 	private static final String LOGIN_BUTTON_DATA_TEST_ID = "loginPage-button-login";
@@ -24,24 +25,33 @@ public class LoginPageUtils {
 		page.navigate(UrlUtils.getUrl("#/login"));
 	}
 
-	public static void closeCookiesPopup(Page page) throws InterruptedException {
-		if (Boolean.parseBoolean(ConfigUtils.getValue(AICoreTestConstants.ACCEPT_COOKIES_POPUP))) {
-			page.locator(INFO_POPUP_ACCEPT_BUTTON_XPATH).click();
-		}
-	}
 
-	public static void loginToApplication(Page page) throws InterruptedException, IOException {
-		Page page1 = page.waitForPopup(() -> {
-			page.locator(MICROSOFT_LOGIN_XPATH).click();
-		});
-		// optional test if the user adds in credentials
-		String userName = ConfigUtils.getValue(AICoreTestConstants.MS_USERNAME);
-		if (userName != null && !userName.isEmpty()) {
-			page1.fill(USERNAME_XPATH, userName);
-			page1.click(NEXT_BUTTON_XPATH);
-			page1.fill(PASSWORD_XPATH, ConfigUtils.getValue(AICoreTestConstants.MS_PASSWORD));
-			page1.click(SIGNIN_BUTTON_XPATH);
+
+	/**
+	 * Logs in through the native login form and lands on the home page
+	 */
+	public static void loginWithNativeUser(Page page, String user, String password) {
+		page.navigate(UrlUtils.getUrl("#/login"));
+		Locator acceptBtn = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Accept"));
+		if (acceptBtn.isVisible()) {
+			try {
+				acceptBtn.click();
+			} catch (Error | Exception e) {
+				logger.info("Failed to click Accept button: " + e.getMessage());
+			}
 		}
+		// reload because after adding a new user in app and logging in with that user, the page needs to be refreshed
+		page.reload();
+		page.waitForLoadState(LoadState.NETWORKIDLE);
+		enterUsernameAndPassword(page, user, password);
+		Response response = page.waitForResponse(
+				resp -> resp.url().contains("/api/auth/login") && resp.request().method().equals("POST"),
+				() -> clickLoginButton(page));
+		if (response.status() != 200) {
+			throw new IllegalStateException("Login as " + user + " failed with HTTP " + response.status());
+		}
+		page.waitForLoadState(LoadState.NETWORKIDLE);
+		HomePageUtils.navigateToHomePage(page);
 	}
 
 	public static void clickLoginButton(Page page) {

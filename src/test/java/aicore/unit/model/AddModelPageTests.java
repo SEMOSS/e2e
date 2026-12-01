@@ -25,7 +25,6 @@ import aicore.utils.AICorePageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.ModelTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
 
@@ -60,7 +59,7 @@ public class AddModelPageTests extends AbstractPlaywrightTestBase {
     public void tearDown(@PWPage Page page) {
         loginNativeAdmin(page);
 		// Clean up: delete the test model catalog
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelCatalogName));
+		CommonUtils.deleteCatalogForCleanup(page, modelCatalogName); // failures are logged; a test's result isn't replaced by its cleanup's
         logout(page);
     }
 	
@@ -69,7 +68,7 @@ public class AddModelPageTests extends AbstractPlaywrightTestBase {
 		ModelPageUtils.verifyModelTitle(page, modelCatalogName);
 		ModelPageUtils.clickOnSMSSTab(page);
 		String fullModelNameSmss = ModelSMSSPageUtils.verifyNameInSMSS(page);
-		String actualModelName = CommonUtils.splitTrimValue(fullModelNameSmss, "NAME");
+		String actualModelName = CommonUtils.splitTrimValue(fullModelNameSmss, "ENGINE_DISPLAY_NAME");
 		String expectedNameProps = ModelPageUtils.getExpectedCatalogTitle(modelCatalogName);
 		Assertions.assertEquals(actualModelName, expectedNameProps, "Model name is not matching");
 		String fullModelVarNameSmss = ModelSMSSPageUtils.verifyVarNameInSMSS(page);
@@ -191,9 +190,9 @@ public class AddModelPageTests extends AbstractPlaywrightTestBase {
 
 		// Create test data structure to replace DataTable
 		// Each entry: [section name, expected count]
-		Object[][] testData = { { "How to use in Pixel", 5 }, { "How to use in Python", 1 },
+		Object[][] testData = { { "How to use in REST via Pixel", 8 }, { "How to use in Python", 1 },
 				{ "How to use with LangChain API", 1 },
-				{ "How to use externally with OpenAI API (with or without our Python SDK)", 4 },
+				{ "How to use with the OpenAI API", 13 },
 				{ "How to use in Java", 1 } };
 
 		// Validate model catalog id occurences in each section
@@ -215,13 +214,13 @@ public class AddModelPageTests extends AbstractPlaywrightTestBase {
 		String toastMessage = "MCP generated";
 		ModelPageUtils.verifyModelTitle(page, modelCatalogName);
 		String modelId = SettingsModelPageUtils.copyModelID(page);
-		AICorePageUtils.clickOnTabButton(page, "MCP Usage");
+		AICorePageUtils.clickOnTabButton(page, "MCP");
 		EditModelPageUtils.clickOnGenerateMCPButtonFromMCPUsageTab(page);
 		String actualMessage = ModelPageUtils.modelCreationToastMessage(page, toastMessage);
 		Assertions.assertEquals(actualMessage, toastMessage, "Generate MCP creation failed");
 		Map<String, List<String>> toolData = new HashMap<>();
 		toolData.put("LLM",
-				Arrays.asList("useHistory", "paramValues", "image", "engine", "context", "command", "roomId", "url"));
+				Arrays.asList("useHistory", "paramValues", "media", "engine", "context", "command", "roomId", "url"));
 		toolData.forEach((toolName, parameters) -> {
 			boolean isToolPresent = EditModelPageUtils.verifyToolsInGeneratedMCP(page, toolName);
 			Assertions.assertTrue(isToolPresent, "Tool not displayed: " + toolName);

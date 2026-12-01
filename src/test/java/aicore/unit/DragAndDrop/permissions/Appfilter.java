@@ -3,7 +3,6 @@ package aicore.unit.DragAndDrop.permissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +12,7 @@ import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -36,7 +35,7 @@ public class Appfilter extends AbstractPlaywrightTestBase{
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		for (String createdAppName : multiApps) {
-			CommonUtils.navigateAndDeleteApp(page, createdAppName);
+			CommonUtils.deleteAppForCleanup(page, createdAppName);
 		}
 	    logout(page);
 	}
@@ -116,7 +115,7 @@ public class Appfilter extends AbstractPlaywrightTestBase{
 		appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
 		verifyAppCreated(page);
 		verifyWelcomePage(page);		
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		AppAccessControlPageUtils.clickOnMakeDiscoverableButtoninSettings(page, appName);
 	    logout(page);

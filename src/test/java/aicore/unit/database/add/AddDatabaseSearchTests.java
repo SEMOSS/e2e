@@ -18,7 +18,7 @@ import com.microsoft.playwright.Page;
 
 import aicore.pages.database.AddDatabaseFormUtils;
 import aicore.pages.home.MainMenuUtils;
-import aicore.steps.AbstractAddCatalogBase;
+import aicore.utils.CatalogValidationUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddCatalogPageBaseUtils;
 import aicore.utils.annotations.PWPage;
@@ -51,7 +51,7 @@ public class AddDatabaseSearchTests extends AbstractPlaywrightTestBase {
 		map.put(DATABASE_OPTION_NAMES, databaseOptions);
 		mapList.add(map);
 
-		AbstractAddCatalogBase.validateOptionsWithIcon("database", GROUP_NAME, DATABASE_OPTION_NAMES, mapList, page);
+		CatalogValidationUtils.validateOptionsWithIcon("database", GROUP_NAME, DATABASE_OPTION_NAMES, mapList, page);
 	}
 
 	@ParameterizedTest(name = "{index} => group={0}")
@@ -64,7 +64,7 @@ public class AddDatabaseSearchTests extends AbstractPlaywrightTestBase {
 		map.put(DATABASE_OPTION_NAMES, databaseOptions);
 		mapList.add(map);
 
-		AbstractAddCatalogBase.validateSearchOptions("database", GROUP_NAME, DATABASE_OPTION_NAMES, mapList, page);
+		CatalogValidationUtils.validateSearchOptions("database", GROUP_NAME, DATABASE_OPTION_NAMES, mapList, page);
 	}
 
 	private static Stream<Arguments> databaseSelectionData() {

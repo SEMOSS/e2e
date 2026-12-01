@@ -4,13 +4,21 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
+import aicore.utils.PageScoped;
+import aicore.pages.base.CommonSelectors;
+import aicore.pages.base.EditMetadataPageUtils;
 import aicore.utils.AICorePageUtils;
+import aicore.utils.CatalogPageUtils;
 import aicore.utils.CommonUtils;
 
 public class EditModelPageUtils {
@@ -20,28 +28,39 @@ public class EditModelPageUtils {
 	private static final String EDIT_BUTTON_XPATH = "//button[contains(@class, 'MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium ')]";
 	private static final String TAG_TEXTBOX = "Tag";
 	private static final String SUBMIT_BUTTON_XPATH = "//span[text()='Submit']";
-	private static final String EDIT_SUCCESS_TOAST_MESSAGE = "Successfully set the new metadata values for the engine";
+	private static final String EDIT_SUCCESS_TOAST_MESSAGE = EditMetadataPageUtils.METADATA_SAVED_TOAST;
 
-	private static final String DESCRIPTION_TEXT_DATA_TESTID = "Description";
-	private static final String MODEL_TAGS_XPATH = "//h4[text()='Tag']/parent::section//div//span";
-	private static final String DETAILS_UNDER_OVERVIEW_DATA_TESTID = "engine-overview-markdown";
-	private static final String TAGS_UNDER_OVERVIEW_XPATH = "//h4[contains(text(), 'Tag')]/parent::section/child::div";
-	private static final String DOMAIN_TEXTS_UNDER_OVERVIEW_XPATH = "//h4[contains(text(), 'Domain')]/parent::section//span";
-	private static final String DATA_CLASSIFICATION_OPTIONS_UNDER_OVERVIEW_XPATH = "//h4[contains(text(), 'Data Classification')]/parent::section//div";
-	private static final String DATA_RESTRICTIONS_OPTIONS_UNDER_OVERVIEW_XPATH = "//h4[contains(text(), 'Data Restrictions')]/parent::section//div";
+	// Overview tab: a model shows its description and a "Details" markdown write-up; other engines
+	// show the details markdown beside a panel of label/value fields
+	private static final String OVERVIEW_TAB_DATATESTID = "engineLayout-Overview-tab";
+	private static final String OVERVIEW_DESCRIPTION_XPATH = CommonSelectors.OVERVIEW_DESCRIPTION_XPATH
+			+ " | //div[contains(@class,'space-y-6')]/div/p[contains(@class,'text-lg')]";
+	private static final String OVERVIEW_DETAILS_MARKDOWN_XPATH = "//div[@data-slot='field'][not(./*[@data-slot='field-label'])]//*[@data-slot='markdown']"
+			+ " | //h3[text()='Details']/following-sibling::*[@data-slot='markdown']";
 	private static final String MODEL_CARD_XPATH = "//p[contains(text(),'{modelName}')]";
+	private static final String MODEL_CARD_EXACT_XPATH = "//p[normalize-space(text())='{modelName}']";
+	/** Catalog index card (list row or grid card); the name is the card's p[@title] */
+	private static final String CATALOG_CARD_XPATH = "//a[starts-with(@data-testid,'catalogGridItem-')]";
 
-	private static final String ENGINE_ACCESS_STATUS_ICON_XPATH = "button[title*='engine']:visible";
-	private static final String CATALOG_ID_ON_CARD_XPATH = "//p[contains(text(),'{modelId}')]";
+	/** Global/private toggle on a catalog card, labelled with the current status */
+	private static final String ENGINE_ACCESS_STATUS_ICON_XPATH = CATALOG_CARD_XPATH
+			+ "//button[@aria-label='Private' or @aria-label='Global']";
+	private static final String CATALOG_ID_ON_CARD_XPATH = CATALOG_CARD_XPATH + "//span[text()='{modelId}']";
 	private static final String CATALOG_ID_XPATH = "//span[contains(@data-testid,'engineHeader')]";
-	private static final String TAGS_DISPLAYED_ON_CARD_XPATH = "//div[contains(@data-testid,'genericEngineCards-{catalogName}')]//div[@class='flex items-center justify-center']/div/span";
-	private static final String DATE_DISPLAYED_ON_CARD_XPATH = "//span[text()='{date}']";
-	private static final String ICONS_DISPLAYED_ON_CARD_XPATH = "//button[contains(@title,'{iconName}')]";
+	private static final String TAGS_DISPLAYED_ON_CARD_XPATH = CATALOG_CARD_XPATH + "//span[@data-slot='badge'][@title]";
+	/** Created date in a catalog card's hover details */
+	private static final String CARD_CREATED_DATE_XPATH = "//span[text()='Created:']/following-sibling::span";
+	private static final String CARD_ACTIONS_MENU_BUTTON_XPATH = CATALOG_CARD_XPATH + "//button[starts-with(@aria-label,'Actions for ')]";
+	private static final String CARD_BOOKMARK_BUTTON_XPATH = CATALOG_CARD_XPATH + "//button[starts-with(@aria-label,'Bookmark ') or starts-with(@aria-label,'Unbookmark ')]";
+	/** Card actions menu item for deleting; was the "Delete Engine" icon button */
+	private static final String CARD_DELETE_MENU_ITEM = "Delete";
+	private static final String OLD_CARD_DELETE_OPTION = "Delete Engine";
 	private static final String ACCESS_STATUS_TOOLTIP_XPATH = "//div[@data-slot='tooltip-content']";
-	private static String catalogID;
-	private static final String DELETE_CONFIRMATION_MESSAGE_XPATH = "//div[@role='dialog']//p[text()='Are you sure you want to delete this engine?']";
-	private static final String DELETE_CONFIRMATION_POPUP_ENAGINE_NAME_XAPTH = "//span[text()='Engine Name:']/following-sibling::span";
-	private static final String DELETE_CONFIRMATION_POPUP_ENAGINE_ID_XAPTH = "//span[text()='Engine ID:']/following-sibling::span";
+	/** Catalog id read by getCatalogID, per test page */
+	private static final PageScoped<String> CATALOG_ID = new PageScoped<>();
+	private static final String DELETE_CONFIRMATION_MESSAGE_XPATH = "//div[@role='dialog']//*[@data-slot='dialog-description']";
+	private static final String DELETE_CONFIRMATION_POPUP_ENAGINE_NAME_XAPTH = "//div[@role='dialog']//span[text()='Name:']/following-sibling::span[1]";
+	private static final String DELETE_CONFIRMATION_POPUP_ENAGINE_ID_XAPTH = "//div[@role='dialog']//span[text()='ID:']/following-sibling::span[1]";
 	private static final String VIEW_INPUT_PARAMETERS_XPATH = "//code[text()='{parameters}']";
 	private static final String VIEW_INPUT_PARAMETER_XPATH = "//h4[text()='{toolName}']/ancestor::div/following::summary[contains(text(),'View input parameters')]";
 	private static final String GENRATE_MCP_CONFIRAMTION_BUTTON_XPATH = "//button[text()='Yes']";
@@ -52,14 +71,17 @@ public class EditModelPageUtils {
 		Locator searchInput = page.getByTestId("search-bar");
 		AICorePageUtils.waitFor(searchInput);
 		searchInput.click();
-		searchInput.fill(modelName);
-		page.waitForTimeout(300);
+		// waits for the list request with this search (the box is debounced)
+		CatalogPageUtils.fillCatalogSearch(page, searchInput, modelName);
 	}
 
 	public static void selectModelFromSearchOptions(Page page, String modelName) {
 		Locator modelCard = page.locator(MODEL_CARD_XPATH.replace("{modelName}", modelName)).first();
 		AICorePageUtils.waitFor(modelCard);
-		modelCard.click();
+		// prefer the card named exactly so: tests running in parallel create names that contain each other
+		// (e.g. "Model19173512" and "GPT Model19173512" in the same second)
+		Locator exactCard = page.locator(MODEL_CARD_EXACT_XPATH.replace("{modelName}", modelName));
+		(exactCard.count() > 0 ? exactCard.first() : modelCard).click();
 	}
 
 	public static void addedModelCard(Page page, String modelName) {
@@ -71,19 +93,18 @@ public class EditModelPageUtils {
 		Locator modelCard = page.locator(MODEL_CARD_XPATH.replace("{modelName}", modelName));
 		try {
 			AICorePageUtils.waitFor(modelCard);
-		} catch (Exception e) {
+		} catch (RuntimeException e) {
 			System.out.println("FAIL: Model card not found for '" + modelName + "' | current URL: " + page.url()
 					+ " | matching elements count: " + modelCard.count());
-			return false;
+			throw e;
 		}
-		boolean isDisplayed = modelCard.first().isVisible();
-		if (!isDisplayed) {
-			System.out.println("FAIL: Model card located but not visible for '" + modelName + "'");
-		}
-		return isDisplayed;
+		PlaywrightAssertions.assertThat(modelCard.first()).isVisible();
+		return true;
 	}
 	
 	public static boolean checkIfModelIsDisplayedOnCatalogPage(Page page, String modelName) {
+		// the card can only show once the list has loaded (it then shows items or "No results found")
+		CatalogPageUtils.waitForCatalogListShown(page);
 		Locator modelCard = page.locator(SEARCHED_MODEL_XPATH.replace("{modelName}", modelName));
 		return modelCard.isVisible();
 	}
@@ -113,53 +134,49 @@ public class EditModelPageUtils {
 				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
 	}
 
+	/** Description shown on the Overview tab */
 	public static String verifyDescriptionText(Page page) {
-		String descriptionText = page.getByTestId(DESCRIPTION_TEXT_DATA_TESTID).textContent().trim();
-		return descriptionText;
+		openOverview(page);
+		Locator description = page.locator(OVERVIEW_DESCRIPTION_XPATH).first();
+		AICorePageUtils.waitFor(description);
+		return description.innerText().trim();
 	}
 
+	/** Saved tags (shown on the Settings tab -> Tags section) */
 	public static List<String> verifyTagNames(Page page) {
-		List<String> tags = new ArrayList<String>();
-		List<String> tagsText = page.locator(MODEL_TAGS_XPATH).allInnerTexts();
-		CommonUtils.extractOverviewSectionValues(tags, tagsText);
-		return tags;
+		return EditMetadataPageUtils.getSavedTags(page);
 	}
 
+	/** Details (About markdown) shown on the Overview tab */
 	public static String verifyDetailsTextUnderOverview(Page page) {
-		Locator shadowElement = page.getByTestId(DETAILS_UNDER_OVERVIEW_DATA_TESTID);
-		shadowElement.waitFor();
-		String text = shadowElement.innerText().trim();
-		return text;
+		openOverview(page);
+		Locator details = page.locator(OVERVIEW_DETAILS_MARKDOWN_XPATH).first();
+		AICorePageUtils.waitFor(details);
+		return details.innerText().trim();
 	}
 
+	// the Overview no longer lists tags, domains or data classification/restrictions; they are
+	// read back from the Settings tab -> Tags section
 	public static List<String> verifyTagNamesUnderOverview(Page page) {
-		List<String> tags = new ArrayList<String>();
-		List<String> tagsText = page.locator(TAGS_UNDER_OVERVIEW_XPATH).allInnerTexts();
-		CommonUtils.extractOverviewSectionValues(tags, tagsText);
-		return tags;
+		return EditMetadataPageUtils.getSavedTags(page);
 	}
 
 	public static List<String> verifyDomainValuesUnderOverview(Page page) {
-		List<String> domains = new ArrayList<String>();
-		List<String> domainText = page.locator(DOMAIN_TEXTS_UNDER_OVERVIEW_XPATH).allInnerTexts();
-		CommonUtils.extractOverviewSectionValues(domains, domainText);
-		return domains;
+		return EditMetadataPageUtils.getSavedDomains(page);
 	}
 
 	public static List<String> verifyDataClassificationOptionsUnderOverview(Page page) {
-		List<String> dataClassificationOptions = new ArrayList<String>();
-		List<String> dataClassificationOptionsText = page.locator(DATA_CLASSIFICATION_OPTIONS_UNDER_OVERVIEW_XPATH)
-				.allInnerTexts();
-		CommonUtils.extractOverviewSectionValues(dataClassificationOptions, dataClassificationOptionsText);
-		return dataClassificationOptions;
+		return EditMetadataPageUtils.getSavedDataClassifications(page);
 	}
 
 	public static List<String> verifyDataRestrictionOptionsUnderOverview(Page page) {
-		List<String> dataRestrictionOptions = new ArrayList<String>();
-		List<String> dataRestrictionOptionsText = page.locator(DATA_RESTRICTIONS_OPTIONS_UNDER_OVERVIEW_XPATH)
-				.allInnerTexts();
-		CommonUtils.extractOverviewSectionValues(dataRestrictionOptions, dataRestrictionOptionsText);
-		return dataRestrictionOptions;
+		return EditMetadataPageUtils.getSavedDataRestrictions(page);
+	}
+
+	private static void openOverview(Page page) {
+		Locator overviewTab = page.getByTestId(OVERVIEW_TAB_DATATESTID);
+		AICorePageUtils.waitFor(overviewTab);
+		overviewTab.click();
 	}
 
 	public static void mouseHoverOnEngineAccessStatusIcon(Page page) {
@@ -177,68 +194,96 @@ public class EditModelPageUtils {
 	public static String getCatalogID(Page page) {
 		Locator id = page.locator(CATALOG_ID_XPATH);
 		id.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(60000));
-		catalogID = id.innerText();
+		String catalogID = id.innerText();
+		CATALOG_ID.set(page, catalogID);
 		return catalogID;
 	}
 
 	public static boolean validateIDisDisplayedOnCatalogCard(Page page) {
-		return validateIDisDisplayedOnCatalogCard(page, catalogID);
+		return validateIDisDisplayedOnCatalogCard(page, CATALOG_ID.get(page));
 	}
 
 	public static boolean validateIDisDisplayedOnCatalogCard(Page page, String catalogId) {
-		Locator modelID = page.locator(CATALOG_ID_ON_CARD_XPATH.replace("{modelId}", catalogId));
+		Locator modelID = page.locator(CATALOG_ID_ON_CARD_XPATH.replace("{modelId}", catalogId)).first();
+		AICorePageUtils.waitFor(modelID);
 		return modelID.isVisible();
 	}
 
+	/** Tags on the (first) catalog card shown, e.g. after searching for it */
 	public static List<String> verifyTagNamesDisplayedOnCard(Page page, String catalog) {
+		Locator tagsText = page.locator(TAGS_DISPLAYED_ON_CARD_XPATH);
+		AICorePageUtils.waitFor(tagsText.first());
 		List<String> tags = new ArrayList<String>();
-		Locator tagsText = page.locator(TAGS_DISPLAYED_ON_CARD_XPATH.replace("{catalogName}", catalog.toUpperCase()));
-		List<String> tagList = tagsText.allInnerTexts();
-		CommonUtils.extractOverviewSectionValues(tags, tagList);
+		for (Object tag : (List<?>) tagsText.evaluateAll("els => els.map(e => e.getAttribute('title'))")) {
+			tags.add(String.valueOf(tag).trim());
+		}
 		return tags;
 	}
 
+	/**
+	 * Whether the (first) catalog card shows today as its created date: the card itself shows a
+	 * relative date, the full "Created:" date is in the card's hover details ("Nov 4, 2026 at ...")
+	 */
 	public static boolean isCreatedDateVisibleOnCard(Page page) {
-		// Get today's date in 'Apr 14 2026' format
-		LocalDate today = java.time.LocalDate.now();
-		DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("MMM dd yyyy");
-		String formattedDate = today.format(formatter);
-		formattedDate = formattedDate.replace(" 0", " ");
-		Locator date = page.locator(DATE_DISPLAYED_ON_CARD_XPATH.replace("{date}", formattedDate)).nth(1);
-		AICorePageUtils.waitFor(date);
-		return date.isVisible();
+		String today = LocalDate.now().format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH));
+		Locator card = page.locator(CATALOG_CARD_XPATH).first();
+		AICorePageUtils.waitFor(card);
+		card.hover();
+		Locator createdDate = page.locator(CARD_CREATED_DATE_XPATH);
+		AICorePageUtils.waitFor(createdDate);
+		PlaywrightAssertions.assertThat(createdDate).hasText(Pattern.compile("^\\s*" + CommonUtils.escapeForJsRegex(today)),
+				new LocatorAssertions.HasTextOptions().setUseInnerText(true));
+		return true;
 	}
 
 	public static boolean isIconVisibleOnCatalogCard(Page page, String iconName) {
 		Locator iconLocator;
 		switch (iconName.toLowerCase()) {
 		case "lock":
-			iconLocator = page.locator(ICONS_DISPLAYED_ON_CARD_XPATH.replace("{iconName}", "Private engine")).nth(1);
+			iconLocator = page.locator(ENGINE_ACCESS_STATUS_ICON_XPATH).first();
 			break;
 		case "bookmark":
-			iconLocator = page.locator(ICONS_DISPLAYED_ON_CARD_XPATH.replace("{iconName}", "Bookmark")).nth(1);
-			break;
-		case "view logs dashboard":
-			iconLocator = page.locator(ICONS_DISPLAYED_ON_CARD_XPATH.replace("{iconName}", "View Logs Dashboard"))
-					.nth(1);
+			iconLocator = page.locator(CARD_BOOKMARK_BUTTON_XPATH).first();
 			break;
 		case "delete":
-			iconLocator = page.locator(ICONS_DISPLAYED_ON_CARD_XPATH.replace("{iconName}", "Delete Engine")).nth(1);
-			break;
+			// delete moved from an icon into the card's actions menu
+			openCardActionsMenu(page);
+			iconLocator = page.getByRole(AriaRole.MENUITEM,
+					new Page.GetByRoleOptions().setName(CARD_DELETE_MENU_ITEM).setExact(true));
+			AICorePageUtils.waitFor(iconLocator);
+			boolean visible = iconLocator.isVisible();
+			page.keyboard().press("Escape");
+			return visible;
 		default:
+			// "view logs dashboard" was removed from the catalog cards
 			throw new IllegalArgumentException("Invalid icon name: " + iconName);
 		}
 		AICorePageUtils.waitFor(iconLocator);
 		return iconLocator.isVisible();
 	}
 
+	private static void openCardActionsMenu(Page page) {
+		Locator menuButton = page.locator(CARD_ACTIONS_MENU_BUTTON_XPATH).first();
+		AICorePageUtils.waitFor(menuButton);
+		menuButton.click();
+	}
+
+	/**
+	 * Clicks an option of the (first) catalog card's actions menu, e.g. "Delete" (the old "Delete
+	 * Engine" icon button is accepted as an alias)
+	 */
 	public static void clickOnCatalogCardOption(Page page, String option) {
-		Locator optionLocator = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(option)).first();
+		String menuItem = OLD_CARD_DELETE_OPTION.equals(option) ? CARD_DELETE_MENU_ITEM : option;
+		openCardActionsMenu(page);
+		Locator optionLocator = page.getByRole(AriaRole.MENUITEM,
+				new Page.GetByRoleOptions().setName(menuItem).setExact(true));
+		AICorePageUtils.waitFor(optionLocator);
 		optionLocator.click();
 	}
 
 	public static String getDeleteConfirmationMessage(Page page) {
 		Locator deleteConfirmationMessage = page.locator(DELETE_CONFIRMATION_MESSAGE_XPATH);
+		AICorePageUtils.waitFor(deleteConfirmationMessage);
 		return deleteConfirmationMessage.textContent().trim();
 	}
 
@@ -249,16 +294,15 @@ public class EditModelPageUtils {
 
 	public static boolean isEngineIdVisibleOnDeleteConfirmation(Page page) {
 		Locator engineId = page.locator(DELETE_CONFIRMATION_POPUP_ENAGINE_ID_XAPTH);
-		if (!engineId.isVisible()) {
-			return false;
-		}
-		String actualEngineId = engineId.textContent().trim();
-		return actualEngineId.equals(catalogID);
+		PlaywrightAssertions.assertThat(engineId).isVisible();
+		PlaywrightAssertions.assertThat(engineId).hasText(CATALOG_ID.get(page));
+		return true;
 	}
 
 	public static boolean isButtonVisibleOnDeleteConfirmation(Page page, String buttonName) {
 		Locator buttonLocator = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(buttonName));
-		return buttonLocator.isVisible();
+		PlaywrightAssertions.assertThat(buttonLocator).isVisible();
+		return true;
 	}
 
 	public static void clickOnGenerateMCPButtonFromMCPUsageTab(Page page) {
@@ -290,9 +334,7 @@ public class EditModelPageUtils {
 			Locator parameterLocator = page.locator(VIEW_INPUT_PARAMETERS_XPATH.replace("{parameters}", inputParameter))
 					.first();
 
-			if (!parameterLocator.isVisible()) {
-				return false;
-			}
+			PlaywrightAssertions.assertThat(parameterLocator).isVisible();
 		}
 		return true;
 	}

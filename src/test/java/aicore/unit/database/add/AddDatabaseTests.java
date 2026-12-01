@@ -18,7 +18,7 @@ import aicore.utils.AICoreAllureLabels;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddCatalogPageBaseUtils;
 import aicore.utils.AddDatabasePageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
@@ -66,12 +66,14 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFormUtils.enterUserName(page, userName);
 		String url = AddDatabaseFormUtils.getJDBCUrl(jdbcUrl, dbType);
 		assertTrue(url.startsWith("jdbc:h2"));
-		assertTrue(url.endsWith("e2e/src/test/resources/data/Database/H2"));
+		assertTrue(url.endsWith("/src/test/resources/data/Database/H2"));
 		AddDatabaseFormUtils.enterJDBCUrl(page, url);
 
 		// create db
 		AddDatabaseFormUtils.clickOnConnectButton(page);
-		AddDatabasePageUtils.clickOnEmptyMetaModelButton(page);
+		// H2.mv.db has the DIABETES table, so the connection offers its tables, then the metamodel to import
+		AddDatabasePageUtils.clickOnApplyButton(page);
+		AddDatabasePageUtils.clickOnImportDatabaseButton(page);
 
 		// validation of the db created
 		MainMenuUtils.openMainMenu(page);
@@ -80,7 +82,7 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabasePageUtils.clickOnDatabaseNameInCatalog(page, dbName);
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -102,12 +104,14 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFormUtils.clearPortNumber(page);
 		String url = AddDatabaseFormUtils.getJDBCUrl("sqlite", jdbcUrl);
 		assertTrue(url.startsWith("jdbc:sqlite"));
-		assertTrue(url.endsWith("e2e/src/test/resources/data/Database/sqlite.db"));
+		assertTrue(url.endsWith("/src/test/resources/data/Database/sqlite.db"));
 		AddDatabaseFormUtils.enterJDBCUrl(page, url);
 
 		// create db
 		AddDatabaseFormUtils.clickOnConnectButton(page);
-		AddDatabasePageUtils.clickOnEmptyMetaModelButton(page);
+		// sqlite.db has a table, so the connection offers its tables, then the metamodel to import
+		AddDatabasePageUtils.clickOnApplyButton(page);
+		AddDatabasePageUtils.clickOnImportDatabaseButton(page);
 
 		// validation of the db created
 		MainMenuUtils.openMainMenu(page);
@@ -116,7 +120,7 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabasePageUtils.clickOnDatabaseNameInCatalog(page, dbName);
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -131,7 +135,7 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 
 		String fileName = TestResources.TEST_DATABASE_ZIP;
 //		acquireTestDatabaseZipLock(()-> 
-		String dbID = DatabaseTestUtils.uploadDatabaseZip(page, dbName, fileName);
+		String dbID = DatabaseTestUtils.uploadDatabaseZipThroughUi(page, dbName, fileName);
 		//);
 //		 DatabaseTestUtils.getDatabaseID(page, dbName);
 

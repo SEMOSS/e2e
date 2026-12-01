@@ -53,16 +53,11 @@ public class FunctionTestUtils {
 		}
 	}
 	
+	/** Chooses the file in the form's "Upload Service Account File" field and checks it is shown */
 	public static void verifyUploadedFunctionFile(Page page, String fileName){
-		String uploadedFileName = CatalogCreationFromZipUtil.uploadFile(page, fileName);
-		if (fileName.contains("/")) {
-			String[] ActualFileName = fileName.split("/");
-			int fileNameIndex = ActualFileName.length - 1;
-			Assertions.assertEquals(ActualFileName[fileNameIndex], uploadedFileName,
-					"file is not uploaded successfully");
-		} else {
-			Assertions.assertEquals(fileName, uploadedFileName, "file is not uploaded successfully");
-		}
+		String uploadedFileName = AddFunctionFormUtils.uploadServiceAccountFile(page, fileName);
+		String[] pathParts = fileName.split("/");
+		Assertions.assertEquals(pathParts[pathParts.length - 1], uploadedFileName, "file is not uploaded successfully");
 	}
 	
 	public static void verifyAsteriskOnRequiredFields(Page page, String requiredFields){

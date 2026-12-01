@@ -4,10 +4,10 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
@@ -34,11 +34,8 @@ public class ReadDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
-		CommonUtils.navigateAndDeleteCatalog(
-		        page,
-		        TestResourceTrackerHelper.CATALOG_TYPE_DATABASE,
-		        TestResources.TEST_DATABASE_NAME
+		CommonUtils.deleteAppForCleanup(page, appName);
+		CommonUtils.deleteCatalogForCleanup(page, TestResources.TEST_DATABASE_NAME
 		    );
 	    logout(page);
 	}
@@ -53,6 +50,7 @@ public class ReadDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	public void CreateAppUsingReadDiabetesRecordTemplate_test (@PWPage Page page) {
 		
+		TestEnvironment.assumeTemplateAvailable(page, "Read Diabetes Record");
 		appName = TemplateCreationUtils.createAppFromTemplate(page, "Read Diabetes Record");	
 		verifyAppCreated(page);
 		NotebookPageUtils.clickOnNotebooksOption(page);
@@ -67,6 +65,7 @@ public class ReadDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	public void CreateAppUsingReadDiabetesRecordTemplateExisting_test (@PWPage Page page) {
 		
+		TestEnvironment.assumeTemplateAvailable(page, "Read Diabetes Record");
 		appName = TemplateCreationUtils.createAppFromTemplate(page, "Read Diabetes Record");	
 		verifyAppCreated(page);
 		AppTemplatePageUtils.clickPreviewButton(page);

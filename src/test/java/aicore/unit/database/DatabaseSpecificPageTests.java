@@ -27,7 +27,6 @@ import aicore.utils.AddCatalogPageBaseUtils;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.TestTags;
 import aicore.utils.ViewUsagePageUtils;
@@ -48,7 +47,8 @@ public class DatabaseSpecificPageTests extends AbstractPlaywrightTestBase {
 		String fileName = TestResources.DIABETES_CSV;
 		String dbType = "h2";
 		String metaModelType = "asFlatTable";
-		dbID = DatabaseTestUtils.addFlatCsv(page, dbName, fileName, dbType, metaModelType);
+		// precondition, not under test: created through the API (AddFileUploadDatabaseTests covers the import page)
+		dbID = DatabaseTestUtils.createDiabetesCsvDatabase(page, dbName);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
 		AddDatabasePageUtils.searchDatabaseCatalog(page, dbName);
@@ -58,7 +58,7 @@ public class DatabaseSpecificPageTests extends AbstractPlaywrightTestBase {
 	@Test
 	public void testUsage(@PWPage Page page) throws IOException {
 		ViewUsagePageUtils.clickOnUsageTab(page);
-		assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Pixel"));
+		assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in REST via Pixel"));
 		assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Python"));
 		assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use with LangChain API"));
 		assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Java"));
@@ -79,7 +79,7 @@ public class DatabaseSpecificPageTests extends AbstractPlaywrightTestBase {
 	@Test
 	public void testOverview(@PWPage Page page) throws IOException {
 		AddDatabasePageUtils.clickOnOverview(page);
-		String catalogDescription = "No description available";
+		String catalogDescription = "None"; // shown for an empty description
 		assertTrue(AddCatalogPageBaseUtils.verifyCatalogDescription(page, catalogDescription));
 	}
 
@@ -114,13 +114,13 @@ public class DatabaseSpecificPageTests extends AbstractPlaywrightTestBase {
 	@DisplayName("Validate the available tool and their input parameter after MCP Generation for database")
 	public void testValidateToolsAfterMCPGeneration(@PWPage Page page) throws IOException {
 		String toastMessage = "MCP generated";
-		AICorePageUtils.clickOnTabButton(page, "MCP Usage");
+		AICorePageUtils.clickOnTabButton(page, "MCP");
 		EditModelPageUtils.clickOnGenerateMCPButtonFromMCPUsageTab(page);
 		String actualMessage = ModelPageUtils.modelCreationToastMessage(page, toastMessage);
 		Assertions.assertEquals(actualMessage, toastMessage, "Generate MCP creation failed");
 		Map<String, List<String>> toolData = new HashMap<>();
 		toolData.put("Get Database Table Structure", Arrays.asList("database"));
-		toolData.put("Sql Query Base64", Arrays.asList("database", "limit", "query", "commit"));
+		toolData.put("Sql Query", Arrays.asList("database", "limit", "query", "commit"));
 		toolData.forEach((toolName, parameters) -> {
 			boolean isToolPresent = EditModelPageUtils.verifyToolsInGeneratedMCP(page, toolName);
 			Assertions.assertTrue(isToolPresent, "Tool not displayed: " + toolName);
@@ -131,7 +131,7 @@ public class DatabaseSpecificPageTests extends AbstractPlaywrightTestBase {
 
 	@AfterEach
 	public void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
+		CommonUtils.deleteCatalogForCleanup(page, dbID);
 		logout(page);
 	}
 

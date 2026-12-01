@@ -3,6 +3,7 @@ package aicore.utils;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -41,7 +42,7 @@ public class ModelTestUtils {
 		MainMenuUtils.clickOnOpenModel(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		EditModelPageUtils.selectModelFromSearchOptions(page, modelCatalogName);
-		String modelId = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String modelId = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		return modelId;
 	}
 
@@ -57,29 +58,12 @@ public class ModelTestUtils {
 		AddModelFormUtils.clickOnCreateModelButton(page);
 	}
 	
-    public static String uploadModelZip(Page page, String modelName, String fileName) {
-		// delete model before
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenModel(page);
-		AddFunctionPageUtils.deleteCatalog(page, "Model", modelName);
-
-		// click on add model
-		HomePageUtils.navigateToHomePage(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenModel(page);
-		ModelPageUtils.clickAddModelButton(page);
-		assertTrue(AddCatalogPageBaseUtils.isSearchBarPresent(page));
-
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
-		CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
-
-        // Wait for page to stabilize
-		page.waitForLoadState();
-		page.waitForTimeout(500); // Small buffer for any animations
-
-		//return null;
-		return getModelID(page, modelName);
+	/**
+	 * Test setup: uploads the model zip through the API (deleting a model left by an earlier run, the zips have a
+	 * fixed id) and opens the new model's page. Returns its id.
+	 */
+	public static String uploadModelZip(Page page, String modelName, String fileName) {
+		return CatalogSetupUtils.uploadCatalogZip(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelName, fileName);
 	}
 
     public static String getModelID(Page page, String modelName) {
@@ -88,7 +72,7 @@ public class ModelTestUtils {
 		MainMenuUtils.clickOnOpenModel(page);
 		EditModelPageUtils.searchModelCatalog(page, modelName);
 		EditModelPageUtils.selectModelFromSearchOptions(page, modelName);
-		String modelId = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String modelId = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		return modelId;
 	}
 
@@ -127,14 +111,30 @@ public class ModelTestUtils {
 		}
 	}
 
+	/** Model token limits, kept as model metadata and shown on the Overview tab (no longer SMSS properties) */
+	private static final Map<String, String> OVERVIEW_STAT_BY_FIELD = Map.of("CONTEXT_WINDOW", "Context window",
+			"MAX_TOKENS", "Max output");
+
+	/**
+	 * Verifies the SMSS properties (SMSS tab must be open); CONTEXT_WINDOW and MAX_TOKENS are
+	 * verified on the Overview tab afterwards
+	 */
 	public static void verifySmssFields(Page page, String smssFields) {
+		Map<String, String> overviewStats = new LinkedHashMap<>();
 		for (String fieldAssignment : smssFields.split(", ")) {
 			if (!fieldAssignment.contains("=")) {
 				continue;
 			}
 			String[] keyValue = fieldAssignment.split("=", 2);
 			String fieldName = keyValue[0].trim();
+			if ("NAME".equals(fieldName)) {
+				fieldName = "ENGINE_DISPLAY_NAME"; // the SMSS keeps the catalog name here (it had a NAME line before)
+			}
 			String expectedValue = keyValue[1].trim();
+			if (OVERVIEW_STAT_BY_FIELD.containsKey(fieldName)) {
+				overviewStats.put(OVERVIEW_STAT_BY_FIELD.get(fieldName), expectedValue);
+				continue;
+			}
 			String fullText = ModelSMSSPageUtils.getAllFieldsInSMSSProperties(page, fieldName);
 			Assertions.assertNotNull(fullText, "No SMSS value found for field: " + fieldName);
 			String normalizedText = fullText.replace("\u00A0", " ").trim().replaceAll("\\s+", " ");
@@ -143,7 +143,7 @@ public class ModelTestUtils {
 				int firstSpaceIndex = normalizedText.indexOf(' ');
 				actualValue = firstSpaceIndex >= 0 ? normalizedText.substring(firstSpaceIndex + 1).trim() : "";
 			}
-			if ("NAME".equalsIgnoreCase(fieldName)) {
+			if ("ENGINE_DISPLAY_NAME".equalsIgnoreCase(fieldName)) {
 				actualValue = actualValue.replaceAll("\\d+$", "");
 			}
 			if ("INIT_MODEL_ENGINE".equalsIgnoreCase(fieldName)) {
@@ -154,6 +154,10 @@ public class ModelTestUtils {
 				Assertions.assertEquals(expectedValue, actualValue,
 						"Field validation failed for '" + fieldName + "'");
 			}
+		}
+		for (Map.Entry<String, String> stat : overviewStats.entrySet()) {
+			Assertions.assertEquals(stat.getValue(), ModelPageUtils.getOverviewStatValue(page, stat.getKey()),
+					"Overview validation failed for '" + stat.getKey() + "'");
 		}
 	}
 

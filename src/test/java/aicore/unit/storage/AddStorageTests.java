@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 
-import aicore.base.GenericSetupUtils;
 import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
@@ -23,12 +22,11 @@ import aicore.pages.storage.AddStorageFormUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddCatalogPageBaseUtils;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.RequestAccessPopupUtils;
 import aicore.utils.SearchAndSelectCatalogPageUtils;
 import aicore.utils.StoragePageUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.ViewUsagePageUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
@@ -38,9 +36,9 @@ import aicore.utils.page.model.ModelPageUtils;
 
 public class AddStorageTests extends AbstractPlaywrightTestBase {
 
-	private static String storageName = "Amazon S3";
-	private static String timestamp = CommonUtils.getTimeStampName();
-	private static String catalogName = "Amazon S3 Storage" + timestamp;
+	private static final String storageName = "Amazon S3";
+	private String timestamp = CommonUtils.getTimeStampName();
+	private String catalogName = "Amazon S3 Storage" + timestamp;
 	
 	private static final String CHANGE_ACCESS_XPATH = "//button[text()='Change Access']";
 
@@ -75,13 +73,13 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 			        .setOrigin("https://workshop.cfg.deloitte.com")
 			);
 		
-		String catalogAndCopyId = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String catalogAndCopyId = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		
 //		String expectedMessage = "Successfully added new storage to catalog";
 //		String actualMessage = StoragePageUtils.verifyStorageCreatedToastMessage(page, expectedMessage);
 //		Assertions.assertEquals(actualMessage, expectedMessage, "Storage creation is failed");
 		
-//		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+//		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		
 		System.out.println("finishing setup");
 	}	
@@ -89,7 +87,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 	void tearDown(@PWPage Page page) {
 		//HomePageUtils.navigateToHomePage(page);
 		// MainMenuUtils.openMainMenu(page);
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_STORAGE, catalogName));
+		CommonUtils.deleteCatalogForCleanup(page, catalogName); // failures are logged; a test's result isn't replaced by its cleanup's
 		logout(page);
 	}
 	
@@ -105,7 +103,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		// commenting out broken assert: the "How to use in Javascript" text verification from the cucumber script
 		// since it's not on the screen
 //		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Javascript"));
-		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Pixel"));
+		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in REST via Pixel"));
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Python"));
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use with LangChain API"));
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Java"));
@@ -120,7 +118,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		
 		ModelPageUtils.clickOnSMSSTab(page);
 		
-		String field = "NAME";
+		String field = "ENGINE_DISPLAY_NAME";
 		String name = "Amazon S3 Storage";
 		String fullText = StoragePageUtils.verifyNameFiledInSMSS(page);
 		String actualName = CommonUtils.splitTrimValue(fullText, field);
@@ -146,7 +144,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		
-		String catalogID = "copy Storage ID";
+		String catalogID = "Copy Storage ID";
 		boolean flag = AddCatalogPageBaseUtils.verifyCatalogID(page, catalogID);
 		Assertions.assertTrue(flag, "storage ID is not visible");
 		
@@ -167,7 +165,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		
 		EditMetadataPageUtils.clickOnSubmit(page);
 		
-		String expectedToastMessage = "Successfully set the new metadata values for the engine";
+		String expectedToastMessage = EditMetadataPageUtils.METADATA_SAVED_TOAST;
 		String actualToastMessage = AddCatalogPageBaseUtils.verifyEditSuccessfullToastMessage(page);
 		Assertions.assertEquals(actualToastMessage, expectedToastMessage);
 		// .waitforEditSuccessToastMessageToDisappear() is commented out in the cucumber methods
@@ -183,7 +181,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		
-		SettingsModelPageUtils.addMember(page, "Read", GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, "Read");
 		
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenStorage(page);
@@ -213,7 +211,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Editor", GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, "Editor");
 		logout(page);
 
 		loginEditor(page);
@@ -254,7 +252,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Editor", GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, "Editor");
 		
 		logout(page);
 		

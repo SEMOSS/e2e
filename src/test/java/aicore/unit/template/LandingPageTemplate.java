@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppTemplatePageUtils;
@@ -66,6 +67,7 @@ public class LandingPageTemplate extends AbstractPlaywrightTestBase {
 	@Test
     public void LandingPageTemplate_test(@PWPage Page page){
 		
+		TestEnvironment.assumeTemplateAvailable(page, TEMPLATE_NAME);
 		TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
 		
 		verifyAppCreated(page);		

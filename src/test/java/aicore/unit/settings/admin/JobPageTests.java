@@ -3,26 +3,30 @@ package aicore.unit.settings.admin;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
-
-import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.microsoft.playwright.Page;
+
 import aicore.pages.home.MainMenuUtils;
-import aicore.utils.AbstractE2ETest;
+import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
+import aicore.utils.annotations.PWPage;
 import aicore.utils.settings.JobPageUtils;
 import aicore.utils.settings.SettingsPageUtils;
-//TODO this is buggy and needs to be fixed
-public class JobPageTests extends AbstractE2ETest {
+
+/**
+ * Each test gets its own browser page, so the job is created before and deleted after every test.
+ */
+public class JobPageTests extends AbstractPlaywrightTestBase {
 
 	private String jobName = null;
 
-	@BeforeAll
-	public void addJob() throws IOException {
-		login(page, UserType.NATIVE);
+	@BeforeEach
+	void addJob(@PWPage Page page) {
+		loginNativeAdmin(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenSettings(page);
 		SettingsPageUtils.clickOnAdminButton(page);
@@ -42,7 +46,7 @@ public class JobPageTests extends AbstractE2ETest {
 	}
 
 	@Test
-	void testEditJob() {
+	void testEditJob(@PWPage Page page) {
 		// add tags
 		JobPageUtils.clickEditIcon(page, jobName);
 		JobPageUtils.editTags(page, 2);
@@ -52,28 +56,28 @@ public class JobPageTests extends AbstractE2ETest {
 		// validate tags
 		JobPageUtils.verifyAddedTag(page, "2", jobName);
 	}
-	
+
 	@Test
-	void testRunJob() {
+	void testRunJob(@PWPage Page page) {
 		JobPageUtils.clickCheckBox(page, jobName);
 	}
-	
+
 	@Test
-	void testPauseJob() {
+	void testPauseJob(@PWPage Page page) {
 		// start
 		JobPageUtils.clickCheckBox(page, jobName);
-		
+
 		// pause
 		JobPageUtils.clickPauseButton(page);
 		boolean isStopped = JobPageUtils.isJobStopped(page, jobName);
 		assertTrue(isStopped, "Test Job not stopped: " + jobName);
-		
+
 		boolean isSelected = JobPageUtils.isCheckboxSelected(page, jobName);
 		assertFalse(isSelected, "Checkbox is still selected: " + isSelected);
-		
+
 		boolean isReverted = JobPageUtils.isPauseButtonReverted(page);
 		assertTrue(isReverted, "The button is not reverted: " + isReverted);
-		
+
 		// resume
 		JobPageUtils.clickJobCheckBox(page, jobName);
 		JobPageUtils.clickResumeButton(page);
@@ -82,17 +86,19 @@ public class JobPageTests extends AbstractE2ETest {
 		assertFalse(isSelected, "Checkbox is still selected: " + isSelected);
 		isReverted = JobPageUtils.isResumeButtonReverted(page);
 		assertTrue(isReverted, "The button is not reverted: " + isReverted);
-
-
 	}
 
-	@AfterAll
-	void deleteJob() {
-		JobPageUtils.clickDeleteIcon(page, jobName);
-		JobPageUtils.verifyPauseButtonEnabled(page, jobName);
+	@AfterEach
+	void deleteJob(@PWPage Page page) {
+		try {
+			JobPageUtils.clickDeleteIcon(page, jobName);
+			JobPageUtils.verifyPauseButtonEnabled(page, jobName);
 
-		String actualMessage = JobPageUtils.jobDeletionToastMessage(page);
-		Assertions.assertEquals(actualMessage, "Successfully deleted all selected jobs", "Job deletion failed");
+			String actualMessage = JobPageUtils.jobDeletionToastMessage(page);
+			Assertions.assertEquals(actualMessage, "Successfully deleted all selected jobs", "Job deletion failed");
+		} finally {
+			logout(page);
+		}
 	}
 
 }

@@ -1,30 +1,39 @@
 package aicore.unit.app.system;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
-import aicore.utils.AbstractE2ETest;
+import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.annotations.PWPage;
+import com.microsoft.playwright.Page;
 import aicore.utils.TerminalPageUtils;
-import aicore.utils.page.app.DragAndDropBlocksPageUtils;
+import aicore.utils.page.app.AppPageUtils;
 
-public class TerminalTests extends AbstractE2ETest {
+public class TerminalTests extends AbstractPlaywrightTestBase {
 
-	@BeforeAll
-	public void createApp() {
-		login(page, UserType.NATIVE);
+	@BeforeEach
+	public void createApp(@PWPage Page page) {
+		loginNativeAdmin(page);
 		HomePageUtils.navigateToHomePage(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
-		HomePageUtils.clickOnSystemApp(page);
-		DragAndDropBlocksPageUtils.clickOnTerminalCard(page);
+		AppPageUtils.openSystemApp(page, "Terminal");
 		TerminalPageUtils.verifyUserIsOnTerminalPage(page);
 	}
 	
+	@AfterEach
+	void tearDown(@PWPage Page page) {
+		// the terminal is a separate app without the platform sidebar
+		HomePageUtils.navigateToHomePage(page);
+		logout(page);
+	}
+
 	@Test
-	void testPixel() {
+	void testPixel(@PWPage Page page) {
 		String language = "Pixel";
 		TerminalPageUtils.runCommand(page, "Hello");
 		String output = TerminalPageUtils.getActualPixelOutput(page, language);
@@ -33,7 +42,7 @@ public class TerminalTests extends AbstractE2ETest {
 	}
 	
 	@Test
-	void testPyton() {
+	void testPyton(@PWPage Page page) {
 		String language = "Python";
 		TerminalPageUtils.changeToLanguage(page, language);
 		TerminalPageUtils.runCommand(page, "1+1");

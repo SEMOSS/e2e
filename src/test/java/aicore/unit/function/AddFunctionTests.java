@@ -17,7 +17,7 @@ import aicore.pages.function.AddFunctionFormUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.FunctionTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
@@ -44,7 +44,7 @@ public class AddFunctionTests extends AbstractPlaywrightTestBase {
 										"lon of the location")),
 						List.of("lat", "lon"), "WeatherFunction", "a function to call weather based on lat and long",
 						"catalog_name", "Create function", "Successfully added function database to catalog",
-						"Function Type,Catalog Name,URL,Http Method,POST Message Body Type,Function Name (metadata),Function Description (metadata)")	    		);
+						"Catalog Name,URL,Http Method,POST Message Body Type,Function Name,Function Description")	    		);
 	}
 	
 	@ParameterizedTest
@@ -67,7 +67,7 @@ public class AddFunctionTests extends AbstractPlaywrightTestBase {
 		AddFunctionFormUtils.enterFunctionDescription(page, functionDescription);
 		AddFunctionFormUtils.checkCreateFunctionButton(page);
 		AddFunctionFormUtils.clickOnConnectButton(page);
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		FunctionTestUtils.verifyUserSeesSuccessToastMessage(page, toastMessage);
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION, catalogName.replace("{Timestamp}", " " + timestamp));
@@ -82,7 +82,7 @@ public class AddFunctionTests extends AbstractPlaywrightTestBase {
 										"lon of the location")),
 						List.of("lat", "lon"), "WeatherFunction", "a function to call weather based on lat and long",
 						"catalog_name", "Create function", "Successfully added function database to catalog",
-						"Function Type,Catalog Name,URL,Http Method,POST Message Body Type,Function Name (metadata),Function Description (metadata)")	    		);
+						"Catalog Name,URL,Http Method,POST Message Body Type,Function Name,Function Description")	    		);
 	}
 	
 	@ParameterizedTest	@MethodSource("provideIncompleteInputsForTestValidateFunctions")

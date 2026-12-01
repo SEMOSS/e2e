@@ -6,9 +6,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
-import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
+import aicore.pages.base.CommonSelectors;
 import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
@@ -20,7 +19,6 @@ import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogFilterPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.StoragePageUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
 
@@ -31,30 +29,24 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 	void setup(@PWPage Page page) {
 		loginNativeAdmin(page);	
 		openModelPage(page);
-	    clickAddModelButton(page);
+	    ModelPageUtils.clickAddModelButton(page);
 	    AddModelFormUtils.selectModelType(page, "OpenAI");
 	    AddModelFormUtils.selectModel(page, "GPT-4.1");	
 		modelCatalogName = "GPT Model" + CommonUtils.getTimeStampName();
 		AddModelFormUtils.enterCatalogName(page, modelCatalogName);
 		AddModelFormUtils.enterOpenAIKey(page, "Test@1234");
 		AddModelFormUtils.clickOnCreateModelButton(page);
-		clickOnCopyCatalogId(page);
+		ModelPageUtils.clickCopyModelId(page);
 		verifyModelTitle(page, modelCatalogName);
 
 		
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-	    CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelCatalogName);
+	    CommonUtils.deleteCatalogForCleanup(page, modelCatalogName);
 	    logout(page);
 	}
 	
-	private void clickAddModelButton(Page page) {
-	    Locator addModelButton = page.getByTestId("engineIndex-add-Model-btn");
-	    addModelButton.waitFor(
-	            new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-	    addModelButton.click();
-	}
 	
 	private void openModelPage(Page page) {
 		
@@ -63,12 +55,6 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 	    MainMenuUtils.clickOnOpenModel(page);
 	}
 	
-    private void clickOnCopyCatalogId(Page page) {
-	        Locator copyCatalogIdButton = page.getByTestId("engineHeader-copy-Model-id-btn");
-	        copyCatalogIdButton.waitFor(
-	                new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-	        copyCatalogIdButton.click();
-	    }
 	
 	
 	private void verifyModelTitle(Page page, String modelTitle) {
@@ -107,7 +93,7 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 	            Map.of("FILTER_CATEGORY", "Domain", "FILTER_VALUE", "SAP, AI"),
 	            Map.of("FILTER_CATEGORY", "Tag", "FILTER_VALUE", "embeddings, Test1"),
 	            Map.of("FILTER_CATEGORY", "Data Classification", "FILTER_VALUE", "IP"),
-	            Map.of("FILTER_CATEGORY", "Data Restrictions", "FILTER_VALUE", "IP ALLOWED"));
+	            Map.of("FILTER_CATEGORY", "Data Restrictions", "FILTER_VALUE", "IP Allowed"));
 
 	    for (Map<String, String> filter : filters) {
 	        String[] filterValues = filter.get("FILTER_VALUE").split(",\\s*");
@@ -178,7 +164,7 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 	}
 	
 	private void verifyDeleteToastMessage(Page page, String expectedToastMessage) {
-	    String actualMessage = page.locator("//li[@data-type='success']").first().textContent().trim();
+	    String actualMessage = page.locator(CommonSelectors.SUCCESS_TOAST_XPATH).first().textContent().trim();
 	    Assertions.assertEquals(expectedToastMessage, actualMessage, "Delete message doesn't match");
 	}
 	
@@ -189,7 +175,7 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		addTags(page, "embeddings, Test1");
 		enterDomains(page, "SAP, AI");
 		selectDataClassifications(page, "IP, PHI");
-		selectDataRestrictions(page, "IP ALLOWED, PHI ALLOWED");
+		selectDataRestrictions(page, "IP Allowed, PHI Allowed");
 		EditMetadataPageUtils.clickOnSubmit(page);
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
@@ -229,7 +215,8 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		EditModelPageUtils.validateIDisDisplayedOnCatalogCard(page);
 		verifyTagNamesDisplayedOnCard(page, "embeddings, Test1", "Model");
 		verifyTagNamesDisplayedOnCard(page, "embeddings, Test1", "Model");
-		verifyIconsVisibleOnCatalogCard(page, List.of("lock", "bookmark", "view logs dashboard", "delete"));	
+		// the "View Logs Dashboard" card icon was removed from the UI
+		verifyIconsVisibleOnCatalogCard(page, List.of("lock", "bookmark", "delete"));	
 	}
 	
 	
@@ -240,8 +227,9 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
-		EditModelPageUtils.clickOnCatalogCardOption(page, "Delete Engine");
-		EditModelPageUtils.getDeleteConfirmationMessage(page);
+		EditModelPageUtils.clickOnCatalogCardOption(page, "Delete");
+		Assertions.assertEquals("Are you sure you want to delete this model? This action cannot be undone.",
+				EditModelPageUtils.getDeleteConfirmationMessage(page), "Incorrect confirmation message");
 		verifyDeleteConfirmationEngineName(page, modelCatalogName);
 		EditModelPageUtils.isEngineIdVisibleOnDeleteConfirmation(page);
 		EditModelPageUtils.isButtonVisibleOnDeleteConfirmation(page, "Cancel");

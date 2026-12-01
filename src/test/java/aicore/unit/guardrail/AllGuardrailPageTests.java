@@ -18,19 +18,17 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.microsoft.playwright.Page;
 
-import aicore.pages.AddModelPage;
 import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.EditModelPageUtils;
 import aicore.pages.model.SettingsModelPageUtils;
-import aicore.steps.CatalogFilterSteps;
+import aicore.utils.CatalogValidationUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.GuardrailPageUtils;
 import aicore.utils.GuardrailTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
@@ -38,7 +36,6 @@ import aicore.utils.annotations.ResourceUploadLock;
 public class AllGuardrailPageTests extends AbstractPlaywrightTestBase {
 	private String GUARDRAIL_ID = null;
 	private String GUARDRAIL_NAME = null;
-	private AddModelPage openModelPage;
 
 	
 	@BeforeEach
@@ -68,10 +65,10 @@ public class AllGuardrailPageTests extends AbstractPlaywrightTestBase {
 		EditMetadataPageUtils.selectDataClassificationOption(page, "IP");
 		EditMetadataPageUtils.selectDataClassificationOption(page, "PHI");
 		EditMetadataPageUtils.selectDataClassificationOption(page, "PII");
-		EditMetadataPageUtils.selectDataClassificationOption(page, "PUBLIC");
-		EditMetadataPageUtils.selectDataRestrictionsOption(page, "IP ALLOWED");
-		EditMetadataPageUtils.selectDataRestrictionsOption(page, "PHI ALLOWED");
-		EditMetadataPageUtils.selectDataRestrictionsOption(page, "FOUO ALLOWED");
+		EditMetadataPageUtils.selectDataClassificationOption(page, "Public");
+		EditMetadataPageUtils.selectDataRestrictionsOption(page, "IP Allowed");
+		EditMetadataPageUtils.selectDataRestrictionsOption(page, "PHI Allowed");
+		EditMetadataPageUtils.selectDataRestrictionsOption(page, "FOUO Allowed");
 
 		EditMetadataPageUtils.clickOnSubmit(page);
 	}
@@ -82,7 +79,7 @@ public class AllGuardrailPageTests extends AbstractPlaywrightTestBase {
 		openGuardrailsAndValidateSearch(page);
 
 		// test id on card
-		boolean isIdVisible = EditModelPageUtils.validateIDisDisplayedOnCatalogCard(page, GUARDRAIL_NAME);
+		boolean isIdVisible = EditModelPageUtils.validateIDisDisplayedOnCatalogCard(page, GUARDRAIL_ID);
 		Assertions.assertTrue(isIdVisible, "Catalog ID is not visible on the catalog card");
 
 		// validate tags on card
@@ -95,7 +92,8 @@ public class AllGuardrailPageTests extends AbstractPlaywrightTestBase {
 
 		//TODO make tests to test the behavior of clicking on these icons
 		//Checks if contents of catalog card is correct
-		List<String> icons = List.of("lock", "bookmark", "view logs dashboard", "delete");
+		// the "View Logs Dashboard" card icon was removed from the UI
+		List<String> icons = List.of("lock", "bookmark", "delete");
 		for (String icon : icons) {
 			boolean isIconVisible = EditModelPageUtils.isIconVisibleOnCatalogCard(page, icon);
 			Assertions.assertTrue(isIconVisible, "Icon '" + icon + "' is not visible on the catalog card");
@@ -112,7 +110,7 @@ public class AllGuardrailPageTests extends AbstractPlaywrightTestBase {
 		List<Map<String, String>> mapList = List
 				.of(Map.of("FILTER_CATEGORY", filterCategory, "FILTER_VALUE", filterValue));
 
-		CatalogFilterSteps.validateCatalogFilters(GUARDRAIL_NAME, "FILTER_CATEGORY", "FILTER_VALUE", mapList,
+		CatalogValidationUtils.validateCatalogFilters(GUARDRAIL_NAME, "FILTER_CATEGORY", "FILTER_VALUE", mapList,
 				page);
 		
 	}
@@ -143,7 +141,7 @@ public class AllGuardrailPageTests extends AbstractPlaywrightTestBase {
 	@ResourceUploadLock(TestResources.GLINER_ZIP )
 	void cleanUp(@PWPage Page page) {
 		loginNativeAdmin(page);
-		boolean deleteDb = CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_GUARDRAIL, GUARDRAIL_ID);
+		boolean deleteDb = CommonUtils.deleteCatalogForCleanup(page, GUARDRAIL_ID);
 		assertTrue(deleteDb);
 		logout(page);
 	}
@@ -161,8 +159,8 @@ public class AllGuardrailPageTests extends AbstractPlaywrightTestBase {
 	private static Stream<Arguments> filterData() {
 		return Stream.of(Arguments.of("Tag", "embeddings, Test1"), 
 					Arguments.of("Domain", "SAP, AI"),
-					Arguments.of("Data Classification", "IP, PHI, PII, PUBLIC"), 
-					Arguments.of("Data Restrictions", "IP ALLOWED, PHI ALLOWED, FOUO ALLOWED")
+					Arguments.of("Data Classification", "IP, PHI, PII, Public"), 
+					Arguments.of("Data Restrictions", "IP Allowed, PHI Allowed, FOUO Allowed")
 		);
 	}
 

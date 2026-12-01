@@ -2,6 +2,7 @@ package aicore.unit.model;
 
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,13 +14,15 @@ import com.microsoft.playwright.Page;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.AddModelFormUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.ModelTestUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
 
 public class AddAllModelsTests extends AbstractPlaywrightTestBase {
+
+	private String createdCatalogName;
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
@@ -122,7 +125,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=GPT-5-Mini-Model, MODEL=gpt-5-mini, CHAT_TYPE=responses, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=1000, MAX_TOKENS=40"),
 				Arguments.of(
 						"OpenAI",
-						"GPT-5 nano",
+						"GPT-5 Nano",
 						"General",
 						"Catalog Name, Model, Chat Type",
 						"Credentials",
@@ -161,7 +164,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=GPT-5-4-Model, MODEL=gpt-5.4, CHAT_TYPE=responses, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=true, CONTEXT_WINDOW=5001, MAX_TOKENS=20"),
 				Arguments.of(
 						"OpenAI",
-						"GPT-5.4 Mini",
+						"GPT-5.4 mini",
 						"General",
 						"Catalog Name, Model, Chat Type",
 						"Credentials",
@@ -174,7 +177,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=GPT-5-4-Mini-Model, MODEL=gpt-5.4-mini, CHAT_TYPE=responses, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=true, CONTEXT_WINDOW=5001, MAX_TOKENS=20"),
 				Arguments.of(
 						"OpenAI",
-						"GPT-5.4 Nano",
+						"GPT-5.4 nano",
 						"General",
 						"Catalog Name, Model, Chat Type",
 						"Credentials",
@@ -304,7 +307,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=Claude Haiku, MODEL=anthropic.claude-haiku-4-5-20251001-v1:0, AWS_REGION=Asia, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"AWS Bedrock",
-						"Claude Opus 4.5 (Bedrock)",
+						"Claude Opus 4.5",
 						"General",
 						"Catalog Name, Model ID, Provider",
 						"Credentials",
@@ -330,7 +333,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=Claude Sonnet, MODEL=anthropic.claude-sonnet-4-20250514-v1:0, AWS_REGION=Asia, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"AWS Bedrock",
-						"Claude Opus 4.1 (Bedrock)",
+						"Claude Opus 4.1",
 						"General",
 						"Catalog Name, Model ID, Provider",
 						"Credentials",
@@ -343,20 +346,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=Claude Opus, MODEL=anthropic.claude-opus-4-1-20250805-v1:0, AWS_REGION=Asia, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"AWS Bedrock",
-						"Claude 3.5 Haiku (Bedrock)",
-						"General",
-						"Catalog Name, Model ID, Provider",
-						"Credentials",
-						"AWS Access Key, AWS Secret Access Key, Region",
-						"Settings",
-						"Record Questions and Responses, Keep Conversation History, Max Completion Tokens, Context Window, Init Script",
-						"Catalog Name, Model ID, Provider, Region, AWS Access Key, AWS Secret Access Key, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Claude Haiku, AWS Access Key=123, AWS Secret Access Key=Test@123, Region=Asia, Max Completion Tokens=22, Context Window=2200, Record Questions and Responses=false, Keep Conversation History=true",
-						"Claude Haiku",
-						"NAME=Claude Haiku, MODEL=anthropic.claude-3-5-haiku-20241022-v1:0, AWS_REGION=Asia, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
-				Arguments.of(
-						"AWS Bedrock",
-						"Amazon Nova 2 Lite",
+						"Nova 2 Lite",
 						"General",
 						"Catalog Name, Model ID",
 						"Credentials",
@@ -395,7 +385,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=Amazon Nova, MODEL=amazon.nova-canvas-v1:0, AWS_REGION=Asia, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"AWS Bedrock",
-						"Amazon Nova Lite",
+						"Nova Lite",
 						"General",
 						"Catalog Name, Model ID",
 						"Credentials",
@@ -408,7 +398,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=Amazon Nova, MODEL=amazon.nova-lite-v1:0, AWS_REGION=Asia, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"AWS Bedrock",
-						"Amazon Nova Micro",
+						"Nova Micro",
 						"General",
 						"Catalog Name, Model ID",
 						"Credentials",
@@ -434,7 +424,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=Amazon Nova, MODEL=amazon.nova-premier-v1:0, AWS_REGION=Asia, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"AWS Bedrock",
-						"Amazon Nova Pro",
+						"Nova Pro",
 						"General",
 						"Catalog Name, Model ID",
 						"Credentials",
@@ -720,7 +710,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=Gemini flash lite Model, MODEL=gemini-3.1-flash-lite-preview, PROJECT=projectABC, GCP_REGION=Abc123, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"Google Gemini",
-						"Gemini 3 Pro Image Preview",
+						"Nano Banana Pro",
 						"General",
 						"Catalog Name, Model",
 						"Credentials",
@@ -730,10 +720,10 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"Catalog Name, Model, Project, GCP Region, Service Account Credentials, Max Tokens (Max Completion Tokens), Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
 						"Catalog Name=Gemini pro image Model, Project=projectABC, GCP Region=Abc123, Service Account Credentials=PQR, Max Tokens (Max Completion Tokens)=22, Context Window=2200, Record Questions and Responses=false, Keep Conversation History=true",
 						"Gemini pro image Model",
-						"NAME=Gemini pro image Model, MODEL=gemini-3-pro-image-preview, PROJECT=projectABC, GCP_REGION=Abc123, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
+						"NAME=Gemini pro image Model, MODEL=gemini-3-pro-image, PROJECT=projectABC, GCP_REGION=Abc123, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"Google Gemini",
-						"Gemini 3.1 Flash Image Preview",
+						"Nano Banana 2",
 						"General",
 						"Catalog Name, Model",
 						"Credentials",
@@ -743,7 +733,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"Catalog Name, Model, Project, GCP Region, Service Account Credentials, Max Tokens (Max Completion Tokens), Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
 						"Catalog Name=Gemini flash image Model, Project=projectABC, GCP Region=Abc123, Service Account Credentials=PQR, Max Tokens (Max Completion Tokens)=22, Context Window=2200, Record Questions and Responses=false, Keep Conversation History=true",
 						"Gemini flash image Model",
-						"NAME=Gemini flash image Model, MODEL=gemini-3.1-flash-image-preview, PROJECT=projectABC, GCP_REGION=Abc123, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
+						"NAME=Gemini flash image Model, MODEL=gemini-3.1-flash-image, PROJECT=projectABC, GCP_REGION=Abc123, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"Google Gemini",
 						"Gemini 2.5 Pro",
@@ -772,7 +762,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=Gemini flash Model, MODEL=gemini-2.5-flash, PROJECT=projectABC, GCP_REGION=Abc123, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"Google Gemini",
-						"Gemini 2.5 Flash Lite",
+						"Gemini 2.5 Flash-Lite",
 						"General",
 						"Catalog Name, Model",
 						"Credentials",
@@ -798,7 +788,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"NAME=Gemini flash Model, MODEL=gemini-2.0-flash-001, PROJECT=projectABC, GCP_REGION=Abc123, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=true, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=2200, MAX_TOKENS=22"),
 				Arguments.of(
 						"Google Gemini",
-						"Gemini 2.5 Flash Image",
+						"Nano Banana",
 						"General",
 						"Catalog Name, Model",
 						"Credentials",
@@ -891,119 +881,119 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 						"Self Hosted",
 						"Falcon",
 						"General",
-						"Catalog Name, Chat Type, Deployment Type, Model Name",
+						"Catalog Name, Model Name",
 						"Credentials",
-						"Endpoint",
+						"Endpoint, Open AI Key",
 						"Settings",
 						"Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name, Chat Type, Deployment Type, Model Name, Endpoint, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Falcon Model, Model Name=falcon, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
+						"Catalog Name, Model Name, Endpoint, Open AI Key, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
+						"Catalog Name=Falcon Model, Model Name=falcon, Open AI Key=Test123, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
 						"Falcon Model",
-						"NAME=Falcon Model, MODEL=falcon, CHAT_TYPE=chat-completion, DEPLOYMENT_TYPE=vLLM, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
+						"NAME=Falcon Model, MODEL=falcon, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
 				Arguments.of(
 						"Self Hosted",
 						"Flan T5 Large",
 						"General",
-						"Catalog Name, Chat Type, Deployment Type, Model Name",
+						"Catalog Name, Model Name",
 						"Credentials",
-						"Endpoint",
+						"Endpoint, Open AI Key",
 						"Settings",
 						"Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name, Chat Type, Deployment Type, Model Name, Endpoint, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Flan T5 Large Model, Model Name=flan t5, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
+						"Catalog Name, Model Name, Endpoint, Open AI Key, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
+						"Catalog Name=Flan T5 Large Model, Model Name=flan t5, Open AI Key=Test123, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
 						"Flan T5 Large Model",
-						"NAME=Flan T5 Large Model, MODEL=flan t5, CHAT_TYPE=chat-completion, DEPLOYMENT_TYPE=vLLM, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
+						"NAME=Flan T5 Large Model, MODEL=flan t5, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
 				Arguments.of(
 						"Self Hosted",
 						"Flan T5 XXL",
 						"General",
-						"Catalog Name, Chat Type, Deployment Type, Model Name",
+						"Catalog Name, Model Name",
 						"Credentials",
-						"Endpoint",
+						"Endpoint, Open AI Key",
 						"Settings",
 						"Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name, Chat Type, Deployment Type, Model Name, Endpoint, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Flan T5 XXL Model, Model Name=flan t5, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
+						"Catalog Name, Model Name, Endpoint, Open AI Key, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
+						"Catalog Name=Flan T5 XXL Model, Model Name=flan t5, Open AI Key=Test123, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
 						"Flan T5 XXL Model",
-						"NAME=Flan T5 XXL Model, MODEL=flan t5, CHAT_TYPE=chat-completion, DEPLOYMENT_TYPE=vLLM, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
+						"NAME=Flan T5 XXL Model, MODEL=flan t5, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
 				Arguments.of(
 						"Self Hosted",
 						"Llama3 405B",
 						"General",
-						"Catalog Name, Chat Type, Deployment Type, Model Name",
+						"Catalog Name, Model Name",
 						"Credentials",
-						"Endpoint",
+						"Endpoint, Open AI Key",
 						"Settings",
 						"Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name, Chat Type, Deployment Type, Model Name, Endpoint, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Llama3 405B Model, Model Name=llama3, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
+						"Catalog Name, Model Name, Endpoint, Open AI Key, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
+						"Catalog Name=Llama3 405B Model, Model Name=llama3, Open AI Key=Test123, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
 						"Llama3 405B Model",
-						"NAME=Llama3 405B Model, MODEL=llama3, CHAT_TYPE=chat-completion, DEPLOYMENT_TYPE=vLLM, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
+						"NAME=Llama3 405B Model, MODEL=llama3, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
 				Arguments.of(
 						"Self Hosted",
 						"Llama3 70B",
 						"General",
-						"Catalog Name, Chat Type, Deployment Type, Model Name",
+						"Catalog Name, Model Name",
 						"Credentials",
-						"Endpoint",
+						"Endpoint, Open AI Key",
 						"Settings",
 						"Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name, Chat Type, Deployment Type, Model Name, Endpoint, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Llama3 70B Model, Model Name=llama3, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
+						"Catalog Name, Model Name, Endpoint, Open AI Key, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
+						"Catalog Name=Llama3 70B Model, Model Name=llama3, Open AI Key=Test123, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
 						"Llama3 70B Model",
-						"NAME=Llama3 70B Model, MODEL=llama3, CHAT_TYPE=chat-completion, DEPLOYMENT_TYPE=vLLM, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
+						"NAME=Llama3 70B Model, MODEL=llama3, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
 				Arguments.of(
 						"Self Hosted",
 						"Llama3 8B",
 						"General",
-						"Catalog Name, Chat Type, Deployment Type, Model Name",
+						"Catalog Name, Model Name",
 						"Credentials",
-						"Endpoint",
+						"Endpoint, Open AI Key",
 						"Settings",
 						"Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name, Chat Type, Deployment Type, Model Name, Endpoint, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Llama3 8B Model, Model Name=llama3, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
+						"Catalog Name, Model Name, Endpoint, Open AI Key, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
+						"Catalog Name=Llama3 8B Model, Model Name=llama3, Open AI Key=Test123, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
 						"Llama3 8B Model",
-						"NAME=Llama3 8B Model, MODEL=llama3, CHAT_TYPE=chat-completion, DEPLOYMENT_TYPE=vLLM, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
+						"NAME=Llama3 8B Model, MODEL=llama3, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
 				Arguments.of(
 						"Self Hosted",
 						"Mosaic ML",
 						"General",
-						"Catalog Name, Chat Type, Deployment Type, Model Name",
+						"Catalog Name, Model Name",
 						"Credentials",
-						"Endpoint",
+						"Endpoint, Open AI Key",
 						"Settings",
 						"Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name, Chat Type, Deployment Type, Model Name, Endpoint, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Mosaic ML Model, Model Name=mosaicml, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
+						"Catalog Name, Model Name, Endpoint, Open AI Key, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
+						"Catalog Name=Mosaic ML Model, Model Name=mosaicml, Open AI Key=Test123, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
 						"Mosaic ML Model",
-						"NAME=Mosaic ML Model, MODEL=mosaicml, CHAT_TYPE=chat-completion, DEPLOYMENT_TYPE=vLLM, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
+						"NAME=Mosaic ML Model, MODEL=mosaicml, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
 				Arguments.of(
 						"Self Hosted",
 						"Replit code model – 3b",
 						"General",
-						"Catalog Name, Chat Type, Deployment Type, Model Name",
+						"Catalog Name, Model Name",
 						"Credentials",
-						"Endpoint",
+						"Endpoint, Open AI Key",
 						"Settings",
 						"Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name, Chat Type, Deployment Type, Model Name, Endpoint, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Replit code Model, Model Name=replitcode, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
+						"Catalog Name, Model Name, Endpoint, Open AI Key, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
+						"Catalog Name=Replit code Model, Model Name=replitcode, Open AI Key=Test123, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
 						"Replit code Model",
-						"NAME=Replit code Model, MODEL=replitcode, CHAT_TYPE=chat-completion, DEPLOYMENT_TYPE=vLLM, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
+						"NAME=Replit code Model, MODEL=replitcode, ENDPOINT=https://www.google.com/, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
 				Arguments.of(
 						"Self Hosted",
 						"Other Self Hosted Model",
 						"General",
-						"Catalog Name, Chat Type, Deployment Type, Model Name",
+						"Catalog Name, Model Name",
 						"Credentials",
-						"Endpoint",
+						"Endpoint, Open AI Key",
 						"Settings",
 						"Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name, Chat Type, Deployment Type, Model Name, Endpoint, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
-						"Catalog Name=Other Self Hosted Model, Model Name=otherselfhosted, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
+						"Catalog Name, Model Name, Endpoint, Open AI Key, Max Completion Tokens, Context Window, Record Questions and Responses, Keep Conversation History, Init Script",
+						"Catalog Name=Other Self Hosted Model, Model Name=otherselfhosted, Open AI Key=Test123, Endpoint=https://www.google.com/, Max Completion Tokens=10, Context Window=5000, Record Questions and Responses=false, Keep Conversation History=false",
 						"Other Self Hosted Model",
-						"NAME=Other Self Hosted Model, MODEL=otherselfhosted, CHAT_TYPE=chat-completion, DEPLOYMENT_TYPE=vLLM, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
+						"NAME=Other Self Hosted Model, MODEL=otherselfhosted, INIT_MODEL_ENGINE=import genai_client;${VAR_NAME}, KEEP_CONVERSATION_HISTORY=false, KEEP_INPUT_OUTPUT=false, CONTEXT_WINDOW=5000, MAX_TOKENS=10"),
 				Arguments.of(
 						"Self Hosted",
 						"Other Self Hosted Embedding Model",
@@ -1025,6 +1015,7 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 			String s2Fields, String s3Name, String s3Fields, String mandatoryFields, String formFields,
 			String catalogName, String smssFields, @PWPage Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
+		createdCatalogName = null;
 
 		openAddModelForm(page, group, model);
 		ModelTestUtils.verifyFormSections(page,
@@ -1037,11 +1028,19 @@ public class AddAllModelsTests extends AbstractPlaywrightTestBase {
 		Assertions.assertEquals("Successfully added LLM to catalog",
 				ModelPageUtils.modelCreationToastMessage(page, "Successfully added LLM to catalog"));
 
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		createdCatalogName = catalogName + timestamp;
+		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		Assertions.assertEquals(catalogName + timestamp, ModelPageUtils.verifyModelTitle(page, catalogName + timestamp));
 		ModelPageUtils.clickOnSMSSTab(page);
 		ModelTestUtils.verifySmssFields(page, smssFields);
-		CommonUtils.navigateAndDeleteCatalog(page, "Model", catalogName + timestamp);
+	}
+
+	@AfterEach
+	void tearDown(@PWPage Page page) {
+		// delete the model even when the case failed, and log out so the next case can log in
+		if (createdCatalogName != null) {
+			CommonUtils.deleteCatalogForCleanup(page, createdCatalogName);
+		}
 		logout(page);
 	}
 

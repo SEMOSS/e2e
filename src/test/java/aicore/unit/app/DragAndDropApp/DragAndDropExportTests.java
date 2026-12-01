@@ -1,32 +1,34 @@
 package aicore.unit.app.DragAndDropApp;
 
+import aicore.utils.annotations.ResourceUploadLock;
+import aicore.utils.page.app.AppExportPageUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import aicore.pages.database.AddDatabaseFormUtils;
+import aicore.utils.DatabaseTestUtils;
 import aicore.pages.home.MainMenuUtils;
-import aicore.utils.AbstractE2ETest;
+import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.annotations.PWPage;
+import com.microsoft.playwright.Page;
 import aicore.utils.AddDatabasePageUtils;
-import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CatalogPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.page.app.AppPageUtils;
 import aicore.utils.page.app.CreateAppPopupUtils;
 import aicore.utils.page.app.DragAndDropBlocksPageUtils;
+import aicore.utils.TestResources;
 import aicore.utils.page.app.NotebookPageUtils;
 
-public class DragAndDropExportTests extends AbstractE2ETest {
+public class DragAndDropExportTests extends AbstractPlaywrightTestBase {
 
 	private String appType = "Drag and Drop";
 	private String appName = "Test app";
@@ -34,24 +36,18 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 	private String catalogName = "TestDatabase";
 	private String frameID;
 	String timestamp = CommonUtils.getTimeStampName();
-
-	@BeforeAll
-	void setup() {
-		login(page, UserType.NATIVE);
-	}
+	/**
+	 * The setup refreshes the database metadata, which rebuilds it from the physical tables, so the query builder
+	 * then lists the physical (upper case) column names instead of the zip's display names
+	 */
+	private static final List<String> REFRESHED_METADATA_COLUMNS = TestResources.TEST_DATABASE_COLUMNS.stream()
+			.map(column -> column.toUpperCase(Locale.ROOT)).toList();
 
 	@BeforeEach
-	void setupForCreateDatabaseAndAPP() throws Exception {
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenDatabase(page);
-		// Check database is present if not create new one
-		AddFunctionPageUtils.deleteCatalog(page, catalog, catalogName);
-		AddDatabaseFormUtils.clickAddDatabaseButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		CatalogCreationFromZipUtil.uploadFile(page, "Database/TestDatabase.zip");
-		CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
-		AddDatabasePageUtils.verifyDatabaseTitle(page, catalogName);
+	void setupForCreateDatabaseAndAPP(@PWPage Page page) throws Exception {
+		loginNativeAdmin(page);
+		// TestDatabase is setup here, not under test: upload it through the API
+		DatabaseTestUtils.uploadDatabaseZip(page, catalogName, TestResources.TEST_DATABASE_ZIP);
 		CatalogPageUtils.clickOnMetadataTab(page);
 		AddDatabasePageUtils.clickOnRefreshButton(page);
 		AddDatabasePageUtils.clickApplyDatabaseButton(page);
@@ -71,17 +67,16 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 	}
 
 	@AfterEach
-	void tearDownEachTest() {
-		CommonUtils.navigateAndDeleteApp(page, appName);
-		CommonUtils.navigateAndDeleteCatalog(page, catalog, catalogName);
+	void tearDownEachTest(@PWPage Page page) {
+		CommonUtils.deleteAppForCleanup(page, appName + timestamp);
+		CommonUtils.deleteCatalogForCleanup(page, catalogName);
+		logout(page);
 	}
 
+	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	@Test
 	@DisplayName("Validate Export Data functionality")
-	public void testExportDataFunctionality() throws Exception {
-		List<String> fields = Arrays.asList("AGE", "BLOODPRESSURE", "BMI", "DIABETESPEDIGREEFUNCTION",
-				"DIABETES_UNIQUE_ROW_IDFK", "END_DATE", "GLUCOSE", "INSULIN", "MILESTONE", "OUTCOME", "PREGNANCIES",
-				"SKINTHICKNESS", "START_DATE", "TASK_GROUP", "TASK_NAME", "TOOLTIP");
+	public void testExportDataFunctionality(@PWPage Page page) throws Exception {
 		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
 		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
 		NotebookPageUtils.clickOnNotebooksOption(page);
@@ -90,10 +85,11 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 		NotebookPageUtils.clickOnQuerySubmitButton(page);
 		NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
 		NotebookPageUtils.clickOnHiddenNotebookOption(page, "Import Data");
-		NotebookPageUtils.selectHiddenOptionDropdown(page, "From Data Catalog");
+		NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
 		NotebookPageUtils.selectDatabaseFromDropdown(page, catalogName);
 		List<String> uiColumns = NotebookPageUtils.checkColumnNamesOnUI(page);
-		Assertions.assertEquals(fields, uiColumns, "columns are not matching");
+		Assertions.assertEquals(NotebookPageUtils.sortedColumnNames(REFRESHED_METADATA_COLUMNS), uiColumns,
+				"columns are not matching");
 		NotebookPageUtils.selectAllColumns(page);
 		NotebookPageUtils.clickOnImportButton(page);
 		NotebookPageUtils.deleteFirstCell(page);
@@ -102,22 +98,24 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 		NotebookPageUtils.clickOnRunCellButton(page);
 		frameID = NotebookPageUtils.getFrameID(page);
 		NotebookPageUtils.getNotebookOutputTableHeader(page);
-		DragAndDropBlocksPageUtils.clickOnExportOption(page);
-		boolean isExportDataSectionVisible = DragAndDropBlocksPageUtils.isExportDataSectionVisible(page);
+		AppExportPageUtils.clickOnExportOption(page);
+		boolean isExportDataSectionVisible = AppExportPageUtils.isExportDataSectionVisible(page);
 		Assertions.assertTrue(isExportDataSectionVisible, "Export Data section is not visible");
-		DragAndDropBlocksPageUtils.selectFrameForExportData(page, frameID);
-		DragAndDropBlocksPageUtils.selectFileTypeAs(page, "csv");
-		DragAndDropBlocksPageUtils.clickOnExportOption(page, "Create Export Button");
-		boolean isFileExported = DragAndDropBlocksPageUtils.isExportedFileVisibleInNotebookSection(page, frameID,
+		AppExportPageUtils.selectFrameForExportData(page, frameID);
+		AppExportPageUtils.selectFileTypeAs(page, "csv");
+		AppExportPageUtils.clickOnExportOption(page, "Create Export Button");
+		boolean isFileExported = AppExportPageUtils.isExportedFileVisibleInNotebookSection(page, frameID,
 				"csv");
 		Assertions.assertTrue(isFileExported, "Exported file is not visible in Notebook section");
 
 	}
 
+	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	@Test
 	@DisplayName("Validate Block Filter functionality")
-	public void testBlockFilterFunctionality() throws Exception {
-		String[] blockFilters = { "Most Frequent Used", "Data Charts", "Element", "Input", "Layout", "Text", "Miscellaneous" };
+	public void testBlockFilterFunctionality(@PWPage Page page) throws Exception {
+		// block sections; "Most Used Components" only narrows the blocks shown and has no heading of its own
+		String[] blockFilters = { "Data Charts", "Element", "Input", "Layout", "Text", "Miscellaneous" };
 		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
 		for (String filter : blockFilters) {
 			DragAndDropBlocksPageUtils.clickOnBlocksFilterOption(page);
@@ -130,13 +128,11 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 		}
 	}
 
+	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	@Test
 	@DisplayName("Validate Direct Export Data functionality")
-	void testDirectExportFunctionality() throws Exception {
+	void testDirectExportFunctionality(@PWPage Page page) throws Exception {
 		String expectedToastMessage = "Exporting data from ";
-		List<String> fields = Arrays.asList("AGE", "BLOODPRESSURE", "BMI", "DIABETESPEDIGREEFUNCTION",
-				"DIABETES_UNIQUE_ROW_IDFK", "END_DATE", "GLUCOSE", "INSULIN", "MILESTONE", "OUTCOME", "PREGNANCIES",
-				"SKINTHICKNESS", "START_DATE", "TASK_GROUP", "TASK_NAME", "TOOLTIP");
 		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
 		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
 		NotebookPageUtils.clickOnNotebooksOption(page);
@@ -145,10 +141,11 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 		NotebookPageUtils.clickOnQuerySubmitButton(page);
 		NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
 		NotebookPageUtils.clickOnHiddenNotebookOption(page, "Import Data");
-		NotebookPageUtils.selectHiddenOptionDropdown(page, "From Data Catalog");
+		NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
 		NotebookPageUtils.selectDatabaseFromDropdown(page, catalogName);
 		List<String> uiColumns = NotebookPageUtils.checkColumnNamesOnUI(page);
-		Assertions.assertEquals(fields, uiColumns, "columns are not matching");
+		Assertions.assertEquals(NotebookPageUtils.sortedColumnNames(REFRESHED_METADATA_COLUMNS), uiColumns,
+				"columns are not matching");
 		NotebookPageUtils.selectAllColumns(page);
 		NotebookPageUtils.clickOnImportButton(page);
 		NotebookPageUtils.deleteFirstCell(page);
@@ -157,22 +154,22 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 		NotebookPageUtils.clickOnRunCellButton(page);
 		frameID = NotebookPageUtils.getFrameID(page);
 		NotebookPageUtils.getNotebookOutputTableHeader(page);
-		DragAndDropBlocksPageUtils.clickOnExportOption(page);
-		boolean isExportDataSectionVisible = DragAndDropBlocksPageUtils.isExportDataSectionVisible(page);
+		AppExportPageUtils.clickOnExportOption(page);
+		boolean isExportDataSectionVisible = AppExportPageUtils.isExportDataSectionVisible(page);
 		Assertions.assertTrue(isExportDataSectionVisible, "Export Data section is not visible");
-		DragAndDropBlocksPageUtils.selectFrameForExportData(page, frameID);
-		DragAndDropBlocksPageUtils.selectFileTypeAs(page, "tsv");
-		DragAndDropBlocksPageUtils.setDirectExportToggle(page, "Turn ON");
-		DragAndDropBlocksPageUtils.clickOnExportOption(page, "Export Data");
+		AppExportPageUtils.selectFrameForExportData(page, frameID);
+		AppExportPageUtils.selectFileTypeAs(page, "tsv");
+		AppExportPageUtils.setDirectExportToggle(page, "Turn ON");
+		AppExportPageUtils.clickOnExportOption(page, "Export Data");
 		// verify toaster message
-		String actualToastMessage = DragAndDropBlocksPageUtils.getExportDataSuccessToastMessage(page);
+		String actualToastMessage = AppExportPageUtils.getExportDataSuccessToastMessage(page);
 		assertEquals(expectedToastMessage + frameID + "...", actualToastMessage,
 				"Export data success toast message is incorrect");
 		// Verify file is download in download folder
-		boolean isValid = DragAndDropBlocksPageUtils.isDownloadedFileVisible(page, "tsv");
+		boolean isValid = AppExportPageUtils.isDownloadedFileVisible(page, "tsv");
 		Assertions.assertTrue(isValid, "Expected file format: " + "tsv" + " but got different file");
 		// verify file display in notebook section
-		boolean isExportedFileVisible = DragAndDropBlocksPageUtils.isExportedFileVisibleInNotebookSection(page, frameID,
+		boolean isExportedFileVisible = AppExportPageUtils.isExportedFileVisibleInNotebookSection(page, frameID,
 				"tsv");
 		Assertions.assertTrue(isExportedFileVisible, "Exported file is not visible in Notebook section");
 	}

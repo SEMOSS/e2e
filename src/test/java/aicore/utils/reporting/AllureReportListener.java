@@ -38,7 +38,33 @@ public class AllureReportListener implements TestExecutionListener {
 					REPORT_DIR.toAbsolutePath());
 			return;
 		}
+		if (alreadyOpenedThisRun()) {
+			logger.info("Allure report regenerated; refresh the open report tab to see these results");
+			return;
+		}
 		openReport();
+	}
+
+	/**
+	 * `mvn test` runs each group suite in its own JVM, and each one regenerates the report from all results so far.
+	 * Only the first opens it in the browser: surefire passes the same allure.runId to every JVM of one mvn run.
+	 */
+	private static boolean alreadyOpenedThisRun() {
+		String runId = System.getProperty("allure.runId");
+		if (runId == null || runId.isBlank()) {
+			return false;
+		}
+		Path marker = Paths.get("target", "allure-opened-run");
+		try {
+			if (java.nio.file.Files.isRegularFile(marker)
+					&& runId.equals(java.nio.file.Files.readString(marker).strip())) {
+				return true;
+			}
+			java.nio.file.Files.writeString(marker, runId);
+		} catch (IOException e) {
+			logger.debug("Could not read or write {}: {}", marker, e.getMessage());
+		}
+		return false;
 	}
 
 	/**
@@ -90,7 +116,7 @@ public class AllureReportListener implements TestExecutionListener {
 
 	private static void sleepQuietly(long millis) {
 		try {
-			Thread.sleep(millis);
+			Thread.sleep(millis); // retry back-off
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		}

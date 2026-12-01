@@ -8,10 +8,10 @@
     <name>e2e</name>
 
     <properties>
+        <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
         <java.version>21</java.version>
         <log4j.version>2.24.3</log4j.version>
         <junit.version>6.0.0</junit.version>
-        <cucumber.version>7.31.0</cucumber.version>
         <assertj.version>3.27.6</assertj.version>
         <playwright.version>1.58.0</playwright.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -39,12 +39,21 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
                 <configuration>
+                    <!-- one JVM per group suite, one after another, so memory is released between groups
+                         (FullSuite runs everything in one JVM, for the IDE) -->
                     <includes>
-                        <include>**/FullSuite.java</include>
+                        <include>**/suite/*GroupSuite.java</include>
                     </includes>
+                    <forkCount>1</forkCount>
+                    <reuseForks>false</reuseForks>
+                    <runOrder>alphabetical</runOrder>
+                    <systemPropertyVariables>
+                        <!-- lets the report listener open the Allure report once per mvn run, not once per JVM -->
+                        <allure.runId>${maven.build.timestamp}</allure.runId>
+                    </systemPropertyVariables>
                     <!-- AspectJ weaving required for Allure @Step/@Attachment annotations -->
                     <argLine>
-                        -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"
+                        -Xmx2g -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"
                     </argLine>
                 </configuration>
                 <dependencies>
@@ -124,13 +133,6 @@
 
     <dependencyManagement>
         <dependencies>
-            <dependency>
-                <groupId>io.cucumber</groupId>
-                <artifactId>cucumber-bom</artifactId>
-                <version>${cucumber.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
             <dependency>
                 <groupId>org.junit</groupId>
                 <artifactId>junit-bom</artifactId>
@@ -217,18 +219,6 @@
 
         -->
 
-        <dependency>
-            <groupId>io.cucumber</groupId>
-            <artifactId>cucumber-java</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>io.cucumber</groupId>
-            <artifactId>cucumber-junit-platform-engine</artifactId>
-            <scope>test</scope>
-        </dependency>
-
         <!-- https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -279,10 +269,6 @@
 		<dependency>
 			<groupId>io.qameta.allure</groupId>
 			<artifactId>allure-junit5</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>io.qameta.allure</groupId>
-			<artifactId>allure-cucumber7-jvm</artifactId>
 		</dependency>
 
     </dependencies>

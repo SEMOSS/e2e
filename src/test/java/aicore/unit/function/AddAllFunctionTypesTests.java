@@ -35,14 +35,17 @@ public class AddAllFunctionTypesTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	// "Function Type" is a hidden field for every function except AWS Image Text Extraction (where it
+	// picks Textract or Rekognition); REST and Python functions keep their metadata fields in a
+	// "Function Metadata" section
 	private static Stream<Arguments> provideFormInputsForTestValidateFunctions() {
 	    return Stream.of(
 	    		Arguments.of( "AWS Image Text Extraction", "General","Function Type, Catalog Name","Credentials","Access Key, Secret Key","Settings","Region, S3 Bucket Engine Id","Function Type, Catalog Name, Access Key, Secret Key, Region, S3 Bucket Engine Id","Function Type=AWS REKOGNITION, Catalog Name=AWS-Image-Text-Extraction, Access Key=Test123, Secret Key=Test@123, Region=Asia, S3 Bucket Engine Id=s3"),
-	    		Arguments.of("AWS Polly","General","Function Type, Catalog Name","Credentials","Access Key, Secret Key","Settings","Region","Function Type, Catalog Name, Access Key, Secret Key, Region","Catalog Name=AWS-Polly, Access Key=Test123, Secret Key=Test@123, Region=Asia" ),
-	    		Arguments.of("AWS Transcribe","General","Function Type, Catalog Name","Credentials","Access Key, Secret Key","Settings","Region, S3 Bucket Engine Id","Function Type, Catalog Name, Access Key, Secret Key, Region, S3 Bucket Engine Id","Catalog Name=AWS-Transcribe , Access Key=Test123, Secret Key=Test@123, Region=Asia, S3 Bucket Engine Id=s3"),
-	    		Arguments.of("AWS Comprehend","General","Function Type, Catalog Name","Credentials","Access Key, Secret Key","Settings","Region","Function Type, Catalog Name, Access Key, Secret Key, Region","Catalog Name=AWS-Comprehend, Access Key=Test123, Secret Key=Test@123, Region=Asia"),
-	    		Arguments.of("Azure Document Intelligence","General","Function Type, Catalog Name","Credentials","API Key, URL","        ","   ","Function Type, Catalog Name, URL, API Key","Catalog Name=Azure-Document-Intelligence, URL=https://www.google.com, API Key=Test123"),
-	    		Arguments.of("Azure Speech To Text","General","Function Type, Catalog Name","Credentials","Speech Key","Settings","Speech region","Function Type, Catalog Name, Speech Key, Speech region","Catalog Name=Azure-Speech-To-Text, Speech Key=Test@123, Speech region=Asia")
+	    		Arguments.of("AWS Polly","General","Catalog Name","Credentials","Access Key, Secret Key","Settings","Region","Catalog Name, Access Key, Secret Key, Region","Catalog Name=AWS-Polly, Access Key=Test123, Secret Key=Test@123, Region=Asia" ),
+	    		Arguments.of("AWS Transcribe","General","Catalog Name","Credentials","Access Key, Secret Key","Settings","Region, S3 Bucket Engine Id","Catalog Name, Access Key, Secret Key, Region, S3 Bucket Engine Id","Catalog Name=AWS-Transcribe , Access Key=Test123, Secret Key=Test@123, Region=Asia, S3 Bucket Engine Id=s3"),
+	    		Arguments.of("AWS Comprehend","General","Catalog Name","Credentials","Access Key, Secret Key","Settings","Region","Catalog Name, Access Key, Secret Key, Region","Catalog Name=AWS-Comprehend, Access Key=Test123, Secret Key=Test@123, Region=Asia"),
+	    		Arguments.of("Azure Document Intelligence","General","Catalog Name","Credentials","API Key, URL","        ","   ","Catalog Name, URL, API Key","Catalog Name=Azure-Document-Intelligence, URL=https://www.google.com, API Key=Test123"),
+	    		Arguments.of("Azure Speech To Text","General","Catalog Name","Credentials","Speech Key","Settings","Speech region","Catalog Name, Speech Key, Speech region","Catalog Name=Azure-Speech-To-Text, Speech Key=Test@123, Speech region=Asia")
 				);
 	}
 	
@@ -71,10 +74,11 @@ public class AddAllFunctionTypesTests extends AbstractPlaywrightTestBase {
 	private static Stream<Arguments> provideFormInputsForFunctionsRequiringParameterSelection() {
 	    return Stream.of(
 	    		Arguments.of("REST", 
-						"General",  "Function Type, Catalog Name", 
+						"General",  "Catalog Name", 
 						"Credentials", "URL, Http Method",
-						"Settings", "POST Message Body Type, Http Headers, Function Name (metadata), Function Description (metadata), Function Parameters, Function Required Parameters",
-						"Function Type, Catalog Name, URL, Http Method, POST Message Body Type, Function Name (metadata), Function Description (metadata)",
+						"Settings", "POST Message Body Type, Http Headers",
+						"Function Metadata", "Function Name, Function Description, Function Parameters, Function Required Parameters",
+						"Catalog Name, URL, Http Method, POST Message Body Type, Function Name, Function Description",
 						// start args to populate form
 						"TestFunction{Timestamp}", 
 						"", // file name not needed
@@ -91,13 +95,14 @@ public class AddAllFunctionTypesTests extends AbstractPlaywrightTestBase {
 						"a function to call weather based on lat and long"
 	    				),
 	    		Arguments.of("Local Python Function", 
-						"General",  "Function Type, Catalog Name", 
+						"General",  "Catalog Name", 
 						" ", " ", // no credentials section
-						"Settings", "Python File Name, Function Name (metadata), Function Description (metadata), Function Parameters, Function Required Parameters",
-						"Function Type, Catalog Name, Python File Name, Function Name (metadata), Function Description (metadata)",
+						"Settings", "Python File Name",
+						"Function Metadata", "Function Name, Function Description, Function Parameters, Function Required Parameters",
+						"Catalog Name, Python File Name, Function Name, Function Description",
 						// start args to populate form
 						"TestFunction{Timestamp}", 
-						"python_file.txt",
+						"python_file.py", // the file name must end with .py
 						"", // url not needed
 						"", // post method not needed
 						"", // httpMethod not needed
@@ -119,6 +124,7 @@ public class AddAllFunctionTypesTests extends AbstractPlaywrightTestBase {
 			String s1Name, String s1Fields,
 			String s2Name, String s2Fields, 
 			String s3Name, String s3Fields, 
+			String s4Name, String s4Fields, 
 			String mandatoryFields,//String formFields,
 			String catalogName, 
 			String fileName,
@@ -135,7 +141,8 @@ public class AddAllFunctionTypesTests extends AbstractPlaywrightTestBase {
 		List<Map<String, String>> fields = List.of(
 				Map.of("SECTION_NAME", s1Name, "FIELDS", s1Fields),
 				Map.of("SECTION_NAME", s2Name, "FIELDS", s2Fields),
-				Map.of("SECTION_NAME", s3Name, "FIELDS", s3Fields)); 
+				Map.of("SECTION_NAME", s3Name, "FIELDS", s3Fields),
+				Map.of("SECTION_NAME", s4Name, "FIELDS", s4Fields)); 
 		
 		
 		String timestamp = CommonUtils.getTimeStampName();
@@ -165,16 +172,16 @@ public class AddAllFunctionTypesTests extends AbstractPlaywrightTestBase {
 	private static Stream<Arguments> provideFormInputsForTestValidateFunctionsRequiringUpload() {
 	    return Stream.of(
 	    		Arguments.of("Google Speech To Text",
-	    				"General","Function Type, Catalog Name",
+	    				"General","Catalog Name",
 	    				"Credentials","Google Bucket Engine Id",
-	    				"Settings"," ",
-	    				"Function Type, Catalog Name, Google Bucket Engine Id",
+	    				"Settings","Upload Service Account File",
+	    				"Catalog Name, Google Bucket Engine Id, Upload Service Account File",
 	    				"Catalog Name=AWS-Image-Text-Extraction, Google Bucket Engine Id=G10"),
 	    		Arguments.of("Google OCR",
-	    				"General","Function Type, Catalog Name",
+	    				"General","Catalog Name",
 	    				"Credentials","Project Id",
 	    				"Settings","Processor Id, Region, Upload Service Account File, Google Bucket Engine Id",
-	    				"Function Type, Catalog Name, Project Id, Processor Id, Region, Google Bucket Engine Id",
+	    				"Catalog Name, Project Id, Processor Id, Region, Google Bucket Engine Id",
 	    				"Catalog Name=Google-OCR, Project Id=01, Processor Id=1.1, Region=Asia, Google Bucket Engine Id=G10")
 	    		);
 	}

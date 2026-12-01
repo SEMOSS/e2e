@@ -1,4 +1,5 @@
 package aicore.unit.DragAndDrop.AppLandingPage;
+import aicore.utils.page.app.AppLibrarySectionsPageUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,7 +9,7 @@ import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -20,7 +21,7 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
 	
 	private String appName;
 	private String copiedId;
-	private String clonedApp = "App clone";
+	private String clonedApp = "App clone " + CommonUtils.getTimeStampName();
 	
 	@BeforeEach
 	void setup(@PWPage Page page) {
@@ -34,7 +35,7 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
 	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -122,28 +123,28 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
 	
 	private void verifyAppDisplayedInBookmarkedSection(Page page, String appName) {
 	    Assertions.assertTrue(
-	            DragAndDropBlocksPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, appName),
+	            AppLibrarySectionsPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, appName),
 	            "Bookmarked section does not contain the expected app"
 	    );
 	}
 	
 	private void verifyAppNotDisplayedInBookmarkedSection(Page page, String appName) {
 		Assertions.assertFalse(
-		DragAndDropBlocksPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, appName),
+		AppLibrarySectionsPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, appName),
 		"Bookmarked section contains the expected app"
 		);
 	}
 	
 	private void verifyAppDisplayedInMyAppsSection(Page page, String appName) {
 		Assertions.assertTrue(
-		DragAndDropBlocksPageUtils.isAppDisplayedInAllAppsSection(page, appName),
+		AppLibrarySectionsPageUtils.isAppDisplayedInAllAppsSection(page, appName),
 		"Created Application is not displayed in All Apps section"
 		);
 	}
 	
 	private void verifyCreatedAppDisplayedInDiscoverableApps(Page page, String appName) {
 		Assertions.assertTrue(
-		DragAndDropBlocksPageUtils.createdAppDisplayInDiscoverableApp(page, appName),
+		AppLibrarySectionsPageUtils.createdAppDisplayInDiscoverableApp(page, appName),
 		"Created Application is not displayed in Discoverable Apps section"
 		);
 	}
@@ -162,8 +163,8 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
 		
 		AppPageUtils.searchApp(page, appName, "");
 		AppPageUtils.selectAppCardsView(page, "List view");
-		copyAppId(page, "Copy app ID");
-		verifyAppIdCopiedToast(page, "App ID copied to clipboard");
+		copyAppId(page, "Copy ID");
+		verifyAppIdCopiedToast(page, "Copied to clipboard");
 		openAppLibrary(page);
 		AppPageUtils.searchAppId(page, copiedId);
 		verifyAppDisplayed(page, appName);		
@@ -173,26 +174,26 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
     public void UserCloneApp_test (@PWPage Page page) {
 		AppPageUtils.searchApp(page, appName, "");
 		AppPageUtils.clickOnMoreVertIcon(page, appName, "");
-		clickOnOption(page, "Clone App");
+		clickOnOption(page, "Clone");
 		AppPageUtils.enterCloneAppName(page, clonedApp, "");
 		AppPageUtils.enterCloneAppDescription(page, "cloned app");
-		AppPageUtils.clickOnButton(page, "Next");
 		AppPageUtils.clickOnButton(page, "Clone");
 		openAppLibrary(page);
 		AppPageUtils.searchApp(page, clonedApp, "");
-		verifyAppDisplayed(page, clonedApp);		
+		verifyAppDisplayed(page, clonedApp);
+		CommonUtils.navigateAndDeleteApp(page, clonedApp);
 	}
 
 	@Test
     public void VerifyBookmarkAndUnbookmark_test (@PWPage Page page) {
 		
 		AppPageUtils.searchApp(page, appName, "");
-		DragAndDropBlocksPageUtils.clickBookmarkIcon(page, appName);
-		DragAndDropBlocksPageUtils.clickOnBookmarkedAppTab(page);
+		AppLibrarySectionsPageUtils.clickBookmarkIcon(page, appName);
+		AppLibrarySectionsPageUtils.clickOnBookmarkedAppTab(page);
 		verifyAppDisplayedInBookmarkedSection(page, appName);
-		DragAndDropBlocksPageUtils.clickOnUnbookmarkforApp(page, appName);
+		AppLibrarySectionsPageUtils.clickOnUnbookmarkforApp(page, appName);
 		verifyAppNotDisplayedInBookmarkedSection(page, appName);
-		DragAndDropBlocksPageUtils.clickOnMyAppsTab(page);
+		AppLibrarySectionsPageUtils.clickOnMyAppsTab(page);
 	}
 		
 	@Test
@@ -209,11 +210,11 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
 		verifyAppDisplayed(page, appName);		
 		AppPageUtils.clickOnInfoButton(page, "Info");
 		AddFunctionPageUtils.clickOnAccessControl(page);
-		CatlogAccessPageUtility.setToggleStateForNonDiscovrable(page);
+		CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page);
 	    logout(page);
 	    loginEditor(page);
 		openAppLibrary(page);
-		DragAndDropBlocksPageUtils.clickOnDiscovrableApps(page);
+		AppLibrarySectionsPageUtils.clickOnDiscovrableApps(page);
 		AppPageUtils.searchApp(page, appName, "");
 		verifyCreatedAppDisplayedInDiscoverableApps(page, appName);
 	    logout(page);

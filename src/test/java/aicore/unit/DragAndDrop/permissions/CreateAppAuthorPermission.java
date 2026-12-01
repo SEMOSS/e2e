@@ -5,11 +5,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
-import aicore.base.GenericSetupUtils;
 import aicore.pages.model.SettingsModelPageUtils;
+import aicore.pages.app.AppSettingsPageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.CreateAppPopupUtils;
@@ -26,13 +26,13 @@ public class CreateAppAuthorPermission extends AbstractPlaywrightTestBase {
 		appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
 		verifyAppCreated(page);
 		verifyWelcomePage(page);
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 	}
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 
@@ -58,7 +58,7 @@ public class CreateAppAuthorPermission extends AbstractPlaywrightTestBase {
 	
 
 	private void verifyPrivateToggleEnabled(Page page, String role) {
-	    boolean privateToggleVisible = CatlogAccessPageUtility.userCanSeeAndEnablePrivateToggle(page);
+	    boolean privateToggleVisible = CatalogAccessPageUtility.userCanSeeAndEnablePrivateToggle(page);
 
 	    Assertions.assertTrue(
 	            privateToggleVisible,
@@ -68,7 +68,7 @@ public class CreateAppAuthorPermission extends AbstractPlaywrightTestBase {
 	
 	private void verifyNonDiscoverableToggleEnabled(Page page, String role) {
 	    boolean nonDiscoverableToggleVisible =
-	            CatlogAccessPageUtility.userCanSeeAndEnableNonDiscoverableToggle(page);
+	            CatalogAccessPageUtility.userCanSeeAndEnableNonDiscoverableToggle(page);
 
 	    Assertions.assertTrue(
 	            nonDiscoverableToggleVisible,
@@ -78,7 +78,7 @@ public class CreateAppAuthorPermission extends AbstractPlaywrightTestBase {
 	
 	private void verifyDeleteCatalogOptionVisible(Page page, String role) {
 	    boolean deleteCatalogOptionVisible =
-	            CatlogAccessPageUtility.userCanSeeDeleteCatalog(page);
+	            AppSettingsPageUtils.canSeeDeleteApp(page); // deleting moved to Settings -> Dangerous
 
 	    Assertions.assertTrue(
 	            deleteCatalogOptionVisible,
@@ -93,12 +93,12 @@ public class CreateAppAuthorPermission extends AbstractPlaywrightTestBase {
 		String Read = "Read";
 
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, Editor, GenericSetupUtils.useDocker());
-		CatlogAccessPageUtility.searchUserBasedOnRole(page, Editor);
+		SettingsModelPageUtils.addMember(page, Editor);
+		CatalogAccessPageUtility.searchUserBasedOnRole(page, Editor);
 		SettingsModelPageUtils.deleteAddedMember(page, Editor);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, Read, GenericSetupUtils.useDocker());
-		CatlogAccessPageUtility.searchUserBasedOnRole(page, "Viewer");
+		SettingsModelPageUtils.addMember(page, Read);
+		CatalogAccessPageUtility.searchUserBasedOnRole(page, "Viewer");
 		SettingsModelPageUtils.deleteAddedMember(page, "Viewer");
 	}
 	
@@ -106,8 +106,8 @@ public class CreateAppAuthorPermission extends AbstractPlaywrightTestBase {
     public void ActionsOnPrivateToggleButton_test (@PWPage Page page) {
 		
 		verifyPrivateToggleEnabled(page, "Author");
-		CatlogAccessPageUtility.setToggleStateForPrivate(page);
-		CatlogAccessPageUtility.setToggleStateForPrivate(page);
+		CatalogAccessPageUtility.setToggleStateForPrivate(page);
+		CatalogAccessPageUtility.setToggleStateForPrivate(page);
 	
 	}
 
@@ -116,8 +116,8 @@ public class CreateAppAuthorPermission extends AbstractPlaywrightTestBase {
 		
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		verifyNonDiscoverableToggleEnabled(page, "Author");
-		CatlogAccessPageUtility.setToggleStateForNonDiscovrable(page);
-		CatlogAccessPageUtility.setToggleStateForNonDiscovrable(page);
+		CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page);
+		CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page);
 
 	}
 	

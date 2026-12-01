@@ -3,78 +3,64 @@ package aicore.utils.page.app;
 import com.microsoft.playwright.Keyboard;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
+import aicore.pages.base.CommonSelectors;
+import aicore.utils.waitLayer.Waits;
+
 public class AppVariablePageUtils {
-	private static final String VariableOption = "//div[contains(@class,'flexlayout__border_button')][@title='Variables']";
-	private static final String AddVariableButton = "//h6[text()='Variables']/parent::div/child::div//button//*[@data-testid='AddIcon']";
-	private static final String VariableNameInput = "//p[text()='Variable Name']//following-sibling::div//div//input[@placeholder='Name']";
-	private static final String VariableTypeDropdown = "//p[text()='Type']//following-sibling::div[1]";
-	private static final String VariableTypeDropdownList = "//ul[@role='listbox']//li[@data-value='{variableType}']";
+	// Variables panel and its Add Variable dialog
+	private static final String ADD_VARIABLE_BUTTON_DATATESTID = "variable-panel-add-variable-btn";
+	private static final String VARIABLE_TYPE_GROUP_DATATESTID = "variable-panel-type-{type}-accordion";
+	private static final String ACCORDION_TRIGGER_CSS = "[data-slot='accordion-trigger']";
+	private static final String VARIABLE_NAME_PLACEHOLDER = "Name";
+	private static final String VALUE_PLACEHOLDER = "Add Value";
+	private static final String TYPE_LABEL = "Type";
+	private static final String VALUE_LABEL = "Value";
+	private static final String FIELD_SELECT_XPATH = "//label[normalize-space()='{label}']/following-sibling::button[@role='combobox']";
+	private static final String ADD_BUTTON_NAME = "Add";
+	private static final String VARIABLE_ADDED_TOAST = "Successfully added {variableName}, remember to save your app.";
+	// the "query" type is shown as "Notebook"
+	private static final String QUERY_TYPE = "query";
+	private static final String QUERY_TYPE_LABEL = "Notebook";
 	private static final String VariableValueInput = "//p[text()='Value']//following-sibling::div//div//div";
 	private static final String VariableText = "//*[contains(@class, 'view-lines')]/*[contains(@class, 'view-line')]/span/span";
-	private static final String VariableValueInputBox = "//p[text()='Value']//following-sibling::div//div//input";
 	private static final String VariableValueInputDropdownList = "//ul[@role='listbox']//li//span[text()='{value}']";
-	private static final String CreateVariableButton = "//span[text()='Add']";
-	private static final String ToastMessage = "//*[contains(@class, 'MuiAlert-message')]";
 	private static final String CATALOG_VARIABLE_DATATESTID = "Title";
 	private static final String VariableListItem = "//button//div//p[text()='{variableName}']";
 	private static final String SAVEVARIABLE = "//span[text()='Save']";
 	private static final String OpenMenuOption = "//p[text()='{variableName}']/parent::div/following-sibling::div//*[@data-testid='ChevronRightIcon']";
 	private static final String EditVariableOption = "//li[@value='Edit']";
 	private static final String MORE_VERTICAL_ICON_XPATH = "//span[text()='{variableName}']/ancestor::div/following-sibling::div//button[@data-testid='notebook-variable-more-btn']";
-	private static final String VariableTypeOptionInList = "//p[text()='{variableType}']";
 
 	public static void clickOnVariableOption(Page page) {
-		Locator variables = page.locator(VariableOption);
-		variables.isVisible();
-		variables.click();
+		AppWorkbenchUtils.openPanel(page, AppWorkbenchUtils.VARIABLES_PANEL);
 	}
 
 	public static void clickOnAddVariableButton(Page page) {
-		boolean addVariableButtonIsVisible = page.locator(AddVariableButton).isVisible();
-		if (addVariableButtonIsVisible) {
-			page.locator(AddVariableButton).click();
-		} else {
-			throw new RuntimeException("Add Variable button is not visible");
-		}
+		Locator addButton = page.getByTestId(ADD_VARIABLE_BUTTON_DATATESTID);
+		Waits.waitForElementClickable(addButton);
+		addButton.click();
+		Waits.waitForElementVisible(variableDialog(page));
 	}
 
 	public static void enterVariableName(Page page, String variableName) {
-		boolean variableNameInputIsVisible = page.locator(VariableNameInput).isVisible();
-		if (variableNameInputIsVisible) {
-			page.locator(VariableNameInput).fill(variableName);
-		} else {
-			throw new RuntimeException("Variable Name input is not visible");
-		}
+		Locator nameInput = variableDialog(page).getByPlaceholder(VARIABLE_NAME_PLACEHOLDER);
+		Waits.waitForElementVisible(nameInput);
+		nameInput.fill(variableName);
 	}
 
 	public static void clickVariableType(Page page) {
-		Locator variableTypeButton = page.locator(VariableTypeDropdown);
-		if (variableTypeButton.isVisible()) {
-			variableTypeButton.click();
-		} else {
-			throw new RuntimeException("Variable Type dropdown is not visible");
-		}
+		Locator typeSelect = variableDialog(page).locator(FIELD_SELECT_XPATH.replace("{label}", TYPE_LABEL));
+		Waits.waitForElementClickable(typeSelect);
+		typeSelect.click();
 	}
 
+	/** @param variableType the type's value, e.g. "block" or "query" (its label is shown, e.g. "Block", "Notebook") */
 	public static void selectVariableType(Page page, String variableType) {
-		Locator variableTypeButton = page.locator(VariableTypeDropdown);
-		if (variableTypeButton.isVisible()) {
-			variableTypeButton.click();
-			Locator variableTypeDropdownListOption = page
-					.locator(VariableTypeDropdownList.replace("{variableType}", variableType));
-			boolean variableTypeDropdownIsVisible = variableTypeDropdownListOption.isVisible();
-
-			if (variableTypeDropdownIsVisible) {
-				variableTypeDropdownListOption.click();
-			} else {
-				throw new RuntimeException("Variable Type option " + variableType + " is not visible");
-			}
-		} else {
-			throw new RuntimeException("Variable Type dropdown is not visible");
-		}
-		System.out.println("Selected Variable Type: " + variableType);
+		clickVariableType(page);
+		clickOption(page, variableTypeLabel(variableType));
 	}
 
 	public static void setVariableValue(Page page, String variableValue) {
@@ -106,7 +92,8 @@ public class AppVariablePageUtils {
 			// Press backspace until the text content is empty
 			while (textContent != null && !textContent.isEmpty()) {
 				VariableTextArea.press("Backspace");
-				// Small delay to let the DOM update
+				// kept: short pause for Monaco to re-render the line before it is re-read; a Backspace
+				// does not always change the text read here, so there is no change to wait for
 				page.waitForTimeout(50);
 				textContent = VariableTextArea.textContent();
 			}
@@ -116,27 +103,37 @@ public class AppVariablePageUtils {
 		}
 	}
 
+	/** Picks the value from the Value select (pointer and engine types) or types it (plain value types) */
 	public static void enterVariableValue(Page page, String variableValue) {
-		Locator VariableValue = page.locator(VariableValueInputBox);
-		if (VariableValue.isVisible()) {
-			VariableValue.fill(variableValue);
+		Locator valueSelect = variableDialog(page).locator(FIELD_SELECT_XPATH.replace("{label}", VALUE_LABEL));
+		if (valueSelect.count() > 0) {
+			Waits.waitForElementClickable(valueSelect);
+			valueSelect.click();
+			clickOption(page, variableValue);
 		} else {
-			throw new RuntimeException("Variable Value dropdown is not visible");
+			Locator valueInput = variableDialog(page).getByPlaceholder(VALUE_PLACEHOLDER).first();
+			Waits.waitForElementVisible(valueInput);
+			valueInput.fill(variableValue);
 		}
 	}
 
 	public static void clickOnCreateVariableButton(Page page) {
-		boolean createVariableButtonIsVisible = page.locator(CreateVariableButton).isVisible();
-		if (createVariableButtonIsVisible) {
-			page.locator(CreateVariableButton).click();
-		} else {
-			throw new RuntimeException("Create Variable button is not visible");
-		}
+		Locator addButton = variableDialog(page).getByRole(AriaRole.BUTTON,
+				new Locator.GetByRoleOptions().setName(ADD_BUTTON_NAME).setExact(true));
+		Waits.waitForElementClickable(addButton);
+		addButton.click();
+		Waits.waitForElementHidden(variableDialog(page));
 	}
 
+	/** Expands the variables list's group for the type, e.g. "Block" or "Query" (was a tab per type) */
 	public static void clickOnVariablesTab(Page page, String tabName) {
-		page.locator(VariableTypeOptionInList.replace("{variableType}", tabName)).click();
-}
+		Locator group = page.getByTestId(VARIABLE_TYPE_GROUP_DATATESTID.replace("{type}", tabName.toLowerCase()));
+		Waits.waitForElementVisible(group);
+		Locator trigger = group.locator(ACCORDION_TRIGGER_CSS);
+		if (!"open".equals(group.getAttribute("data-state"))) {
+			trigger.click();
+		}
+	}
 
 	public static String getCatalogNameForVariable(Page page) {
 		String catalogVariableName = page.getByTestId(CATALOG_VARIABLE_DATATESTID).textContent();
@@ -147,15 +144,12 @@ public class AppVariablePageUtils {
 	}
 
 	public static void validateSuccessToastMessage(Page page, String variableName) {
-		Locator SuccessAlertMessageWithName = page.locator(ToastMessage);
-		boolean isVisible = SuccessAlertMessageWithName.isVisible();
-		if (!isVisible) {
-			throw new AssertionError("Toast message for variable '" + variableName + "' was not visible.");
-		}
-		String toastMessage = SuccessAlertMessageWithName.textContent();
-		String expectedToastMessage = "Successfully added " + variableName + ", remember to save your app.";
-		if (toastMessage == null || !toastMessage.equals(expectedToastMessage)) {
-			throw new AssertionError("Toast message for variable '" + variableName + "' was not matched.");
+		String expectedToastMessage = VARIABLE_ADDED_TOAST.replace("{variableName}", variableName);
+		Locator toast = page.locator(CommonSelectors.TOAST_MESSAGE_XPATH.replace("{toastMessage}", expectedToastMessage));
+		try {
+			Waits.waitForElementVisible(toast);
+		} catch (RuntimeException e) {
+			throw new AssertionError("Toast message for variable '" + variableName + "' was not visible.", e);
 		}
 	}
 
@@ -183,6 +177,23 @@ public class AppVariablePageUtils {
 	public static void clickOnSaveVariableButton(Page page) {
 		page.locator(SAVEVARIABLE).isVisible();
 		page.locator(SAVEVARIABLE).click();
+	}
+
+	private static Locator variableDialog(Page page) {
+		return page.locator(CommonSelectors.DIALOG_CONTENT_XPATH);
+	}
+
+	private static void clickOption(Page page, String optionName) {
+		Locator option = page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(optionName).setExact(true));
+		Waits.waitForElementClickable(option);
+		option.click();
+	}
+
+	private static String variableTypeLabel(String variableType) {
+		if (QUERY_TYPE.equalsIgnoreCase(variableType)) {
+			return QUERY_TYPE_LABEL;
+		}
+		return variableType.substring(0, 1).toUpperCase() + variableType.substring(1);
 	}
 
 }

@@ -2,31 +2,33 @@ package aicore.unit.home;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.io.IOException;
-
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import com.microsoft.playwright.Page;
 
 import aicore.framework.UrlUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AICorePageUtils;
-import aicore.utils.AbstractE2ETest;
+import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.annotations.PWPage;
 
-public class MainMenuTests extends AbstractE2ETest {
-
-	@BeforeAll
-	public void setup() throws IOException {
-		login(page, UserType.NATIVE);
-	}
+public class MainMenuTests extends AbstractPlaywrightTestBase {
 
 	@BeforeEach
-	public void openMainMenu() throws IOException {
+	void setup(@PWPage Page page) {
+		loginNativeAdmin(page);
 		MainMenuUtils.openMainMenu(page);
 	}
 
+	@AfterEach
+	void tearDown(@PWPage Page page) {
+		logout(page);
+	}
+
 	@Test
-	public void testAppLibrary() {
+	public void testAppLibrary(@PWPage Page page) {
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		// validate
 		String url = AICorePageUtils.getPageUrl(page);
@@ -35,61 +37,61 @@ public class MainMenuTests extends AbstractE2ETest {
 	}
 
 	@Test
-	public void testModel() {
+	public void testModel(@PWPage Page page) {
 		MainMenuUtils.clickOnOpenModel(page);
 		// validate
 		String url = AICorePageUtils.getPageUrl(page);
-		String expectedUrl = UrlUtils.getUrl("#/engine/model");
+		String expectedUrl = UrlUtils.getUrl("#/model");
 		assertEquals(expectedUrl, url);
 	}
 
 	@Test
-	public void testDatabaseLibrary() {
+	public void testDatabaseLibrary(@PWPage Page page) {
 		MainMenuUtils.clickOnOpenDatabase(page);
 		// validate
 		String url = AICorePageUtils.getPageUrl(page);
-		String expectedUrl = UrlUtils.getUrl("#/engine/database");
+		String expectedUrl = UrlUtils.getUrl("#/database");
 		assertEquals(expectedUrl, url);
 	}
 
 	@Test
-	public void testVectorLibrary() {
+	public void testVectorLibrary(@PWPage Page page) {
 		MainMenuUtils.clickOnOpenVector(page);
 		// validate
 		String url = AICorePageUtils.getPageUrl(page);
-		String expectedUrl = UrlUtils.getUrl("#/engine/vector");
+		String expectedUrl = UrlUtils.getUrl("#/vector");
 		assertEquals(expectedUrl, url);
 	}
 
 	@Test
-	public void testFunction() {
+	public void testFunction(@PWPage Page page) {
 		MainMenuUtils.clickOnOpenFunction(page);
 		// validate
 		String url = AICorePageUtils.getPageUrl(page);
-		String expectedUrl = UrlUtils.getUrl("#/engine/function");
+		String expectedUrl = UrlUtils.getUrl("#/function");
 		assertEquals(expectedUrl, url);
 	}
 
 	@Test
-	public void testStorage() {
+	public void testStorage(@PWPage Page page) {
 		MainMenuUtils.clickOnOpenStorage(page);
 		// validate
 		String url = AICorePageUtils.getPageUrl(page);
-		String expectedUrl = UrlUtils.getUrl("#/engine/storage");
+		String expectedUrl = UrlUtils.getUrl("#/storage");
 		assertEquals(expectedUrl, url);
 	}
 
 	@Test
-	public void testGuardrail() {
+	public void testGuardrail(@PWPage Page page) {
 		MainMenuUtils.clickOnGuardrail(page);
 		// validate
 		String url = AICorePageUtils.getPageUrl(page);
-		String expectedUrl = UrlUtils.getUrl("#/engine/guardrail");
+		String expectedUrl = UrlUtils.getUrl("#/guardrail");
 		assertEquals(expectedUrl, url);
 	}
 
 	@Test
-	public void testSettings() {
+	public void testSettings(@PWPage Page page) {
 		MainMenuUtils.clickOnOpenSettings(page);
 		// validate
 		String url = AICorePageUtils.getPageUrl(page);

@@ -1,35 +1,37 @@
 package aicore.unit.settings.admin;
 
-import java.io.IOException;
-
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.microsoft.playwright.Page;
+
 import aicore.pages.home.MainMenuUtils;
-import aicore.utils.AbstractE2ETest;
+import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
-import aicore.utils.StoragePageUtils;
+import aicore.utils.annotations.PWPage;
 import aicore.utils.settings.SettingAdminThemeUtils;
 import aicore.utils.settings.SettingsPageUtils;
 
-public class AdminThemePageTests extends AbstractE2ETest {
-	@BeforeAll
-	public void setup() throws IOException {
-		login(page, UserType.NATIVE);
-	}
+public class AdminThemePageTests extends AbstractPlaywrightTestBase {
 
 	@BeforeEach
-	public void openMainMenu() throws IOException {
+	void setup(@PWPage Page page) {
+		loginNativeAdmin(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenSettings(page);
 		SettingsPageUtils.clickOnAdminButton(page);
 		SettingsPageUtils.clickOnCard(page, "Admin Theme");
 	}
 
+	@AfterEach
+	void tearDown(@PWPage Page page) {
+		logout(page);
+	}
+
 	@Test
-	void testPageLoad() {
+	void testPageLoad(@PWPage Page page) {
 		boolean isTitleDisplay = SettingAdminThemeUtils.verifyPageTitleIsDisplay(page, "Admin Theme");
 		Assertions.assertTrue(isTitleDisplay, "Page title is not displayed as expected.");
 
@@ -47,6 +49,21 @@ public class AdminThemePageTests extends AbstractE2ETest {
 		boolean isDropdownVisible = SettingAdminThemeUtils.verifyDropdownIsDisplay(page);
 		Assertions.assertTrue(isDropdownVisible, "Dropdown '" + "' is not visible.");
 
+		String buttonName = "Activate";
+		boolean isButtonVisible = SettingAdminThemeUtils.verifyButtonIsDisplay(page, buttonName);
+		Assertions.assertTrue(isButtonVisible, "Button '" + buttonName + "' is not visible.");
+
+		buttonName = "Delete";
+		isButtonVisible = SettingAdminThemeUtils.verifyButtonIsDisplay(page, buttonName);
+		Assertions.assertTrue(isButtonVisible, "Button '" + buttonName + "' is not visible.");
+
+		buttonName = "New Theme";
+		isButtonVisible = SettingAdminThemeUtils.verifyButtonIsDisplay(page, buttonName);
+		Assertions.assertTrue(isButtonVisible, "Button '" + buttonName + "' is not visible.");
+
+		// the theme editor (name, JSON editor, save) only shows for a selected or new theme
+		SettingAdminThemeUtils.clickOnButton(page, "New Theme");
+
 		String inputFieldName = "Name";
 		boolean isInputFieldVisible = SettingAdminThemeUtils.verifyInputFieldIsDisplay(page,
 				inputFieldName);
@@ -57,27 +74,18 @@ public class AdminThemePageTests extends AbstractE2ETest {
 				editorSectionName);
 		Assertions.assertTrue(isEditorSectionVisible, "Editor section '" + editorSectionName + "' is not visible.");
 
-		String buttonName = "Save";
-		boolean isButtonVisible = SettingAdminThemeUtils.verifyButtonIsDisplay(page, buttonName);
-		Assertions.assertTrue(isButtonVisible, "Button '" + buttonName + "' is not visible.");
-
-		buttonName = "Activate";
+		// a new theme is saved with "Create" (an existing one with "Save")
+		buttonName = "Create";
 		isButtonVisible = SettingAdminThemeUtils.verifyButtonIsDisplay(page, buttonName);
 		Assertions.assertTrue(isButtonVisible, "Button '" + buttonName + "' is not visible.");
 
-		buttonName = "Delete";
-		isButtonVisible = SettingAdminThemeUtils.verifyButtonIsDisplay(page, buttonName);
-		Assertions.assertTrue(isButtonVisible, "Button '" + buttonName + "' is not visible.");
-
-		buttonName = "Create Theme";
-		isButtonVisible = SettingAdminThemeUtils.verifyButtonIsDisplay(page, buttonName);
-		Assertions.assertTrue(isButtonVisible, "Button '" + buttonName + "' is not visible.");
+		SettingAdminThemeUtils.clickOnButton(page, "Cancel");
 	}
-	
+
 	@Test
-	void testCreateAdminTheme() {
-		String buttonName = "Create Theme";
-		StoragePageUtils.clickOnButton(page, buttonName);
+	void testCreateAdminTheme(@PWPage Page page) {
+		String buttonName = "New Theme";
+		SettingAdminThemeUtils.clickOnButton(page, buttonName);
 
 		String themeName = "Test Theme " + CommonUtils.getTimeStampName();
 		SettingAdminThemeUtils.enterThemeName(page, themeName);
@@ -91,9 +99,9 @@ public class AdminThemePageTests extends AbstractE2ETest {
 
 		// delete theme
 		buttonName = "Delete";
-		StoragePageUtils.clickOnButton(page, buttonName);
+		SettingAdminThemeUtils.clickOnButton(page, buttonName);
 
-		expectedMessage = "Theme deleted successfully";
+		expectedMessage = "Theme deleted";
 		isToastVisible = SettingAdminThemeUtils.verifyToastMessage(page, expectedMessage);
 		Assertions.assertTrue(isToastVisible, "Expected toast message '" + expectedMessage + "' is not visible.");
 

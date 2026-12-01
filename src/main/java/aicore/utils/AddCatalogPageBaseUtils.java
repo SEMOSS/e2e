@@ -6,6 +6,10 @@ import java.util.List;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitForSelectorState;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+
+import aicore.pages.base.CommonSelectors;
+import aicore.pages.base.EditMetadataPageUtils;
 
 public class AddCatalogPageBaseUtils {
 	private static final String SECTION_NAME_XPATH = "//button[text()='{sectionName}']";
@@ -15,14 +19,13 @@ public class AddCatalogPageBaseUtils {
 	private static final String DATABASE_OPTIONS_UNDER_SECTION_XPATH = "//button[text()='{sectionName}']/following::div//p[text()='{optionName}']";
 	private static final String DATABASE_OPTIONS_ICONS_XPATH = "//button[text()='{sectionName}']/following::div//p[text()='{optionName}']/parent::div//img";
 	private static final String CATALOG_NAME_XPATH = "//h1[contains(text(),'{CatalogName}')]";
-	private static final String SEARCH_BAR_DATA_PLACEHOLDERTEXT = "Search";
 	// XPath for catalogs without section grouping (e.g., Vector)
 	private static final String OPTIONS_WITHOUT_SECTION_XPATH = "//p[text()='{optionName}']";
 	private static final String ICONS_WITHOUT_SECTION_XPATH = "//p[text()='{optionName}']/parent::div/preceding-sibling::div//img";
 	private static final String CATALOG_ID_XPATH = "//button[@aria-label='{CatalogID}']/parent::div//span";
 	private static final String COPY_ID_ICON_XPATH = "//button[contains(@data-testid,'engineHeader-copy')]";
 	private static final String COPY_TOAST_MESSAGE_XPATH = "//div[text()='{ToastMessage}']";
-	private static final String EDIT_SUCCESS_TOAST_MESSAGE = "//div[text()='Successfully set the new metadata values for the engine']";
+	private static final String EDIT_SUCCESS_TOAST_MESSAGE = "//div[text()='" + EditMetadataPageUtils.METADATA_SAVED_TOAST + "']";
 	private static final String MODEL_TAGS_XPATH = "//div[@class='css-fm4r4t']//span";
 
 	// View Database Type on Connect To database page
@@ -39,31 +42,33 @@ public class AddCatalogPageBaseUtils {
 	}
 
 	public static boolean verifySectionIsVisible(Page page, String catalog, String sectionName) {
-		boolean isSectionVisible;
 		switch (catalog.toLowerCase()) {
 		case "database":
 			page.locator(DATABASE_SECTION_NAME_XPATH.replace("{sectionName}", sectionName)).click();
-			isSectionVisible = page.isVisible(DATABASE_SECTION_NAME_XPATH.replace("{sectionName}", sectionName));
+			PlaywrightAssertions.assertThat(
+					page.locator(DATABASE_SECTION_NAME_XPATH.replace("{sectionName}", sectionName)).first()).isVisible();
 			break;
 		default:
 			page.locator(SECTION_NAME_XPATH.replace("{sectionName}", sectionName)).click();
-			isSectionVisible = page.isVisible(SECTION_NAME_XPATH.replace("{sectionName}", sectionName));
+			PlaywrightAssertions.assertThat(page.locator(SECTION_NAME_XPATH.replace("{sectionName}", sectionName)).first())
+					.isVisible();
 		}
-		return isSectionVisible;
+		return true;
 	}
 
 	public static boolean verifyOptionIsVisible(Page page, String catalog, String sectionName, String optionName) {
-		boolean isOptionVisible;
+		String optionXpath;
 		switch (catalog.toLowerCase()) {
 		case "database":
-			isOptionVisible = page.isVisible(DATABASE_OPTIONS_UNDER_SECTION_XPATH.replace("{sectionName}", sectionName)
-					.replace("{optionName}", optionName));
+			optionXpath = DATABASE_OPTIONS_UNDER_SECTION_XPATH.replace("{sectionName}", sectionName)
+					.replace("{optionName}", optionName);
 			break;
 		default:
-			isOptionVisible = page.isVisible(OPTIONS_UNDER_SECTION_XPATH.replace("{sectionName}", sectionName)
-					.replace("{optionName}", optionName));
+			optionXpath = OPTIONS_UNDER_SECTION_XPATH.replace("{sectionName}", sectionName)
+					.replace("{optionName}", optionName);
 		}
-		return isOptionVisible;
+		PlaywrightAssertions.assertThat(page.locator(optionXpath).first()).isVisible();
+		return true;
 	}
 
 	public static Locator getIconByLabel(Page page, String catalog, String sectionName, String optionName) {
@@ -80,16 +85,19 @@ public class AddCatalogPageBaseUtils {
 	public static boolean isIconVisible(Page page, String catalog, String sectionName, String optionName) {
 		switch (catalog.toLowerCase()) {
 		case "database":
-			return page.locator(DATABASE_OPTIONS_ICONS_XPATH.replace("{sectionName}", sectionName)
-					.replace("{optionName}", optionName)).isVisible();
+			PlaywrightAssertions.assertThat(page.locator(DATABASE_OPTIONS_ICONS_XPATH.replace("{sectionName}", sectionName)
+					.replace("{optionName}", optionName))).isVisible();
+			break;
 		default:
-			return page.locator(ICONS_XPATH.replace("{sectionName}", sectionName).replace("{optionName}", optionName))
+			PlaywrightAssertions.assertThat(
+					page.locator(ICONS_XPATH.replace("{sectionName}", sectionName).replace("{optionName}", optionName)))
 					.isVisible();
 		}
+		return true;
 	}
 
 	public static boolean isSearchBarPresent(Page page) {
-		Locator searchBar = page.getByPlaceholder(SEARCH_BAR_DATA_PLACEHOLDERTEXT);
+		Locator searchBar = page.locator(CommonSelectors.ADD_CATALOG_SEARCH_BAR_CSS).first();
 		AICorePageUtils.waitFor(searchBar);
 		return searchBar.isVisible();
 	}
@@ -100,9 +108,9 @@ public class AddCatalogPageBaseUtils {
 		return locator.isVisible();
 	}
 
+	/** Description field of the Overview tab ("None" when the item has no description) */
 	public static boolean verifyCatalogDescription(Page page, String catalogDescription) {
-		// TODO add data-testid
-		Locator locator = page.locator("div.text-muted-foreground")
+		Locator locator = page.locator(CommonSelectors.OVERVIEW_DESCRIPTION_XPATH)
 				.filter(new Locator.FilterOptions().setHasText(catalogDescription));
 		AICorePageUtils.waitFor(locator);
 		return locator.isVisible();
@@ -153,7 +161,9 @@ public class AddCatalogPageBaseUtils {
 			throw new UnsupportedOperationException(
 					"Use verifyOptionIsVisible(page, catalog, sectionName, optionName) for grouped catalogs like database");
 		default:
-			return page.isVisible(OPTIONS_WITHOUT_SECTION_XPATH.replace("{optionName}", optionName));
+			PlaywrightAssertions.assertThat(page.locator(OPTIONS_WITHOUT_SECTION_XPATH.replace("{optionName}", optionName)).first())
+					.isVisible();
+			return true;
 		}
 	}
 
@@ -173,7 +183,9 @@ public class AddCatalogPageBaseUtils {
 			throw new UnsupportedOperationException(
 					"Use isIconVisible(page, catalog, sectionName, optionName) for grouped catalogs like database");
 		default:
-			return page.locator(ICONS_WITHOUT_SECTION_XPATH.replace("{optionName}", optionName)).isVisible();
+			PlaywrightAssertions.assertThat(page.locator(ICONS_WITHOUT_SECTION_XPATH.replace("{optionName}", optionName)))
+					.isVisible();
+			return true;
 		}
 	}
 

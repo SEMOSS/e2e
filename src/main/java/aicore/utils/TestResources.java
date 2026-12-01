@@ -5,6 +5,10 @@ public class TestResources {
 	/** DATABASES */
 	public static final String TEST_DATABASE_ZIP = "Database/TestDatabase.zip";
 	public static final String TEST_DATABASE_NAME = "TestDatabase";
+	/** Columns of the TestDatabase DIABETES table as the notebook query builder lists them */
+	public static final java.util.List<String> TEST_DATABASE_COLUMNS = java.util.List.of("Age", "BloodPressure", "BMI",
+			"DiabetesPedigreeFunction", "DIABETES_UNIQUE_ROW_ID", "End_Date", "Glucose", "Insulin", "Milestone", "Outcome",
+			"Pregnancies", "SkinThickness", "Start_Date", "Task_Group", "Task_Name", "Tooltip");
 	public static final String DIABETES_DATABASE_ZIP = "Database/diabetes.zip";
 	public static final String DIABETES_DATABASE_NAME = "diabetes";
 	public static final String DIABETES_CSV = "Database/diabetes.csv";

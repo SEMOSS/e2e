@@ -14,14 +14,11 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
-import aicore.pages.database.AddDatabaseFormUtils;
+import aicore.utils.DatabaseTestUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
-import aicore.utils.AddDatabasePageUtils;
-import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CatalogPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
@@ -35,7 +32,6 @@ import aicore.utils.TestResources;
 public class NotebookDBOperationsTests extends AbstractPlaywrightTestBase {
 	private static final Logger logger = LogManager.getLogger(NotebookDBOperationsTests.class);
     SoftAssertions softAssert = new SoftAssertions();
-	private static final String CATALOG_TYPE = "Database";
 	private String appName = "";
 	private String frameID = "";
 	private static final String TEST_DATABASE_NAME = "TestDatabase"; 
@@ -46,26 +42,8 @@ public class NotebookDBOperationsTests extends AbstractPlaywrightTestBase {
 	    logger.info("BEFORE ALL: creating DataBase");
 	    loginAdmin(page);
 	    HomePageUtils.navigateToHomePage(page);
-	    MainMenuUtils.openMainMenu(page);
-	    MainMenuUtils.clickOnOpenDatabase(page);
-	    AddDatabaseFormUtils.clickAddDatabaseButton(page);
-	    CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-	    String uploadedFileName = CatalogCreationFromZipUtil.uploadFile(page, TestResources.TEST_DATABASE_ZIP);
-
-	  
-	    softAssert.assertThat(uploadedFileName)
-	            .as("File name should not be null")
-	            .isNotNull();
-	    softAssert.assertThat(uploadedFileName)
-	            .as("Should be a zip file")
-	            .contains(".zip");
-
-	    CatalogCreationFromZipUtil.clickOnUploadButton_New(page);
-	    CatlogAccessPageUtility.getCatalogAndCopyId(page);
-
-	   softAssert.assertThat(AddDatabasePageUtils.verifyDatabaseTitle(page, TEST_DATABASE_NAME))
-	          .as("Database title is not visible")
-	          .isTrue();
+	    // TestDatabase is setup here, not under test: upload it through the API
+	    DatabaseTestUtils.uploadDatabaseZip(page, TEST_DATABASE_NAME, TestResources.TEST_DATABASE_ZIP);
 
 	    CatalogPageUtils.clickOnMetadataTab(page);
 
@@ -92,9 +70,10 @@ public class NotebookDBOperationsTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("AFTER ALL: Deleting App and Catalog");
-		CommonUtils.navigateAndDeleteApp(page, appName);
-		CommonUtils.navigateAndDeleteCatalog(page, CATALOG_TYPE,  TEST_DATABASE_NAME );
+		CommonUtils.deleteAppForCleanup(page, appName);
+		CommonUtils.deleteCatalogForCleanup(page, TEST_DATABASE_NAME );
 		logout(page);
+		softAssert.assertAll();
 	}
 
 	

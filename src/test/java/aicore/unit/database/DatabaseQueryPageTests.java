@@ -18,8 +18,6 @@ import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.StoragePageUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 
@@ -36,7 +34,8 @@ public class DatabaseQueryPageTests extends AbstractPlaywrightTestBase {
 		String fileName = TestResources.DIABETES_CSV;
 		String dbType = "h2";
 		String metaModelType = "asFlatTable";
-		dbID = DatabaseTestUtils.addFlatCsv(page, dbName, fileName, dbType, metaModelType);
+		// precondition, not under test: created through the API (AddFileUploadDatabaseTests covers the import page)
+		dbID = DatabaseTestUtils.createDiabetesCsvDatabase(page, dbName);
 		
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
@@ -65,7 +64,8 @@ public class DatabaseQueryPageTests extends AbstractPlaywrightTestBase {
 		AddDatabasePageUtils.clickOnOverview(page);
 		AddDatabasePageUtils.clickOnQueryTab(page);
 
-		String columnNames = "Age, BloodPressure, BMI, DiabetesPedigreeFunction, DIABETES_UNIQUE_ROW_ID, Glucose, Insulin, Outcome, Pregnancies, SkinThickness";
+		// listed in the columns browser's order (case-sensitive)
+		String columnNames = "Age, BMI, BloodPressure, DIABETES_UNIQUE_ROW_ID, DiabetesPedigreeFunction, Glucose, Insulin, Outcome, Pregnancies, SkinThickness";
 		// validate headers
 		List<String> expectedColumnNames = Arrays.asList(columnNames.split(", "));
 		List<String> actualColumnNames = AddDatabasePageUtils.getDataColumns(page);
@@ -96,9 +96,9 @@ public class DatabaseQueryPageTests extends AbstractPlaywrightTestBase {
 	public void testRefreshDatabaseStructure(@PWPage Page page) {
 		AddDatabasePageUtils.clickOnQueryTab(page);
 		AddDatabasePageUtils.clickOnRefreshButtonForDataColumns(page);
-		String text = "Refreshing database structure";
-		boolean isTileVisible = AddDatabasePageUtils.verifyRefreshingTileForDataColumns(page, text);
-		Assertions.assertTrue(isTileVisible, "Tile is not visible");
+		// the "Refreshing database structure" tile is now a spinner on the refresh button
+		boolean isRefreshed = AddDatabasePageUtils.verifyDatabaseStructureRefreshed(page);
+		Assertions.assertTrue(isRefreshed, "Database structure is not shown after refreshing");
 	}
 
 	@Test
@@ -106,23 +106,23 @@ public class DatabaseQueryPageTests extends AbstractPlaywrightTestBase {
 		AddDatabasePageUtils.clickOnQueryTab(page);
 
 		// collapse
-		String collapseButtonName = "Collapse All";
-		StoragePageUtils.clickOnButton(page, collapseButtonName);
+		String collapseButtonName = "Collapse all";
+		AddDatabasePageUtils.clickOnCollapseAllButton(page);
 		assertTrue(AddDatabasePageUtils.verifyAllColumnsAreCollapsed(page));
-		assertTrue(AddDatabasePageUtils.verifyButtonNameChanged(page, "Expand All"));
+		assertTrue(AddDatabasePageUtils.verifyButtonNameChanged(page, "Expand all"));
 
 		// expand
-		AddDatabasePageUtils.clickOnExpandTableArrow(page, "Expand table");
+		AddDatabasePageUtils.clickOnExpandTableArrow(page, "DIABETES");
 		assertTrue(AddDatabasePageUtils.verifyButtonNameChanged(page, collapseButtonName));
 
 		// collapse again
-		StoragePageUtils.clickOnButton(page, collapseButtonName);
+		AddDatabasePageUtils.clickOnCollapseAllButton(page);
 		assertTrue(AddDatabasePageUtils.verifyAllColumnsAreCollapsed(page));
 	}
 
 	@AfterEach
 	public void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
+		CommonUtils.deleteCatalogForCleanup(page, dbID);
 		logout(page);
 	}
 }

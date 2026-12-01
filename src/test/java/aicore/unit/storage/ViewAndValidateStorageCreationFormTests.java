@@ -19,7 +19,7 @@ import aicore.pages.home.MainMenuUtils;
 import aicore.pages.storage.AddStorageFormUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddCatalogPageBaseUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.StoragePageUtils;
 import aicore.utils.TestResourceTrackerHelper;
@@ -28,12 +28,12 @@ import aicore.utils.annotations.PWPage;
 public class ViewAndValidateStorageCreationFormTests extends AbstractPlaywrightTestBase {
 	
 //	private static String storageName = "<FUNCTION_NAME>";
-	private static String storageName = "Amazon S3";
+	private static final String storageName = "Amazon S3";
 //	private static String fieldNames = "<FIELD_NAMES>";
-	private static String fieldNames = "Catalog Name, Region, Bucket, Access key, Secret key";
+	private static final String fieldNames = "Catalog Name, Region, Bucket, Access key, Secret key";
 //	private static String requiredFields = "<REQUIRED_FIELDS>";
-	private static String requiredFields = "Catalog Name, Region, Bucket";
-	private static String timestamp = CommonUtils.getTimeStampName();
+	private static final String requiredFields = "Catalog Name, Region, Bucket";
+	private String timestamp = CommonUtils.getTimeStampName();
 			
 			
 //	| GROUP        | STORAGE_OPTIONS                                                                                                                                                        |
@@ -171,7 +171,7 @@ public class ViewAndValidateStorageCreationFormTests extends AbstractPlaywrightT
 		String expectedMessage = "Successfully added new storage to catalog";
 		String actualMessage = StoragePageUtils.verifyStorageCreatedToastMessage(page, expectedMessage);
 		Assertions.assertEquals(actualMessage, expectedMessage, "Storage creation is failed");
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		
 		String catalogName = "Amazon S3 Storage" + timestamp;
 		AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName);

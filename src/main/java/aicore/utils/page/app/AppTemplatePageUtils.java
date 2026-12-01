@@ -4,14 +4,18 @@ import java.util.List;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.Position;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
+import aicore.pages.base.CommonSelectors;
 import aicore.utils.AICorePageUtils;
 import aicore.utils.CommonUtils;
-import aicore.utils.page.model.ModelPageUtils;
+import aicore.utils.waitLayer.Waits;
+import io.qameta.allure.Step;
 
 public class AppTemplatePageUtils {
 
@@ -30,7 +34,8 @@ public class AppTemplatePageUtils {
 	private static final String PREVIEW_APP_SUBMIT_BUTTON_XPATH = "//div[@role='dialog']//div[@data-block='submit']";
 	private static final String LANDING_PAGE_TITLE_TEXT_XPATH = "//p[text()='{titleText}']";
 	private static final String DESCRIPTION_BELOW_TITLE_XPATH = "//p[text()='{descriptionText}']";
-	private static final String SELECT_TEMPLATE_XPATH = "//div[text()='{templateName}']/../..//button[text()='Use Template']";
+	private static final String SELECT_TEMPLATE_XPATH = "//div[@data-slot='card'][.//p[@title='{templateName}']]//button[normalize-space()='Use Template']";
+	private static final String BROWSE_TEMPLATES_LINK_TEXT = "Browse Templates";
 	private static final String TEXT_XPATH = "//a[text()='{text}']";
 	private static final String BLOCK_DESCRIPTION_XPATH = "//div[p[text()='{blockTitle}']]//p[text()='{description}']";
 	private static final String HYPERLINK_TEXT_FOR_BLOCK_XPATH = "//div[p[text()='{title}']]//a[text()='{hyperlinkText}']";
@@ -98,14 +103,28 @@ public class AppTemplatePageUtils {
 		page.waitForLoadState(LoadState.LOAD);
 	}
 	
+	/** On the Template Catalog: searches for the template and clicks its "Use Template" button. */
 	public static void selectTemplateFromList(String templateName, Page page) {
-		Locator isTemplateVisible = page.locator(SELECT_TEMPLATE_XPATH.replace("{templateName}", templateName));
-		isTemplateVisible.scrollIntoViewIfNeeded();
-		isTemplateVisible.isVisible();
-		if (!isTemplateVisible.isVisible()) {
-			throw new AssertionError("Template " + templateName + " is not visible in the list");
+		Locator search = page.getByTestId(CommonSelectors.CATALOG_SEARCH_BAR_TEST_ID);
+		Waits.waitForElementVisible(search);
+		search.fill(templateName);
+		Locator useTemplate = page.locator(SELECT_TEMPLATE_XPATH.replace("{templateName}", templateName)).first();
+		try {
+			Waits.waitForElementVisible(useTemplate);
+		} catch (PlaywrightException e) {
+			throw new AssertionError("Template " + templateName + " is not visible in the list", e);
 		}
-		page.locator(SELECT_TEMPLATE_XPATH.replace("{templateName}", templateName)).click();
+		useTemplate.click();
+	}
+
+	/** Opens the Template Catalog from the home page ("Browse Templates"). */
+	@Step("Open the template catalog")
+	public static void openTemplateCatalog(Page page) {
+		Locator browseTemplates = page.getByRole(AriaRole.LINK,
+				new Page.GetByRoleOptions().setName(BROWSE_TEMPLATES_LINK_TEXT));
+		Waits.waitForElementClickable(browseTemplates);
+		browseTemplates.click();
+		Waits.waitForElementVisible(page.getByTestId(CommonSelectors.CATALOG_SEARCH_BAR_TEST_ID));
 	}
 
 	public static void verifyInputFieldWithLabel(String label, Page page) {
@@ -191,8 +210,10 @@ public class AppTemplatePageUtils {
 	public static void verifyHyperlink(String text, String link, Page page) {
 		Locator textLocator = page.locator(TEXT_XPATH.replace("{text}", text));
 		AICorePageUtils.waitFor(textLocator);
+		String urlBefore = page.url();
+		// in the editor the first click selects the link block and the second follows the link
 		textLocator.dblclick();
-		page.waitForTimeout(1000);
+		page.waitForURL(url -> !url.equals(urlBefore));
 	}
 
 	public static String getCurrentUrl(Page page) {
@@ -223,19 +244,24 @@ public class AppTemplatePageUtils {
 		Locator hyperlinkLocator = page.locator(
 				HYPERLINK_TEXT_FOR_BLOCK_XPATH.replace("{title}", blockTitle).replace("{hyperlinkText}", text));
 		hyperlinkLocator.scrollIntoViewIfNeeded();
+		String urlBefore = page.url();
+		// in the editor the first click selects the link block and the second follows the link
 		hyperlinkLocator.dblclick();
-		page.waitForTimeout(1000);
+		page.waitForURL(currentUrl -> !currentUrl.equals(urlBefore));
 	}
 
 	public static void clickOnHyperlinkText(String text, Page page) {
 		Locator textLocator = page.locator(TEXT_XPATH.replace("{text}", text));
 		textLocator.click();
+		// kept: depending on whether the link block is already selected, the click either selects the
+		// block or follows the link, so there is no single outcome to wait for
 		page.waitForTimeout(1000);
 	}
 
 	public static void fillDestinationUrl(String url, Page page) {
 		Locator urlInputField = page.locator(DESTINATION_URL_INPUT_FIELD_XPATH);
 		urlInputField.fill(url);
+		// kept: the setting is written to the block after a debounce, with no visible effect in the panel
 		page.waitForTimeout(1000);
 	}
 
@@ -291,7 +317,8 @@ public class AppTemplatePageUtils {
 
 	public static boolean userSeeTheHyperlink(Page page, String hrefValue) {
 		String locator = String.format(MULI_PAGE_APP_HYPERLINK_XAPTH, hrefValue);
-		return page.isVisible(locator);
+		PlaywrightAssertions.assertThat(page.locator(locator).first()).isVisible();
+		return true;
 	}
 
 	public static boolean dropChartOnPage(Page page, String titleOfPage) {
@@ -299,7 +326,8 @@ public class AppTemplatePageUtils {
 		targetBox.scrollIntoViewIfNeeded();
 		CommonUtils.moveMouseToCenterWithMargin(page, targetBox, 0, 10);
 		page.mouse().up();
-		return page.isVisible(AREA_CHART_SEE_ON_LANDING_PAGE_XPATH);
+		PlaywrightAssertions.assertThat(page.locator(AREA_CHART_SEE_ON_LANDING_PAGE_XPATH).first()).isVisible();
+		return true;
 	}
 
 	public static String userSeeResourceTitle(Page page) {
@@ -325,7 +353,8 @@ public class AppTemplatePageUtils {
 		blockLocator.click();
 		Locator style = page.locator(FONT_STYLE_SIZE_BLOCK_XAPTH);
 		AICorePageUtils.waitFor(blockLocator);
-		return style.isVisible();
+		PlaywrightAssertions.assertThat(style).isVisible();
+		return true;
 	}
 
 	public static void selectFontStyle(Page page, String fontName) {
@@ -348,11 +377,14 @@ public class AppTemplatePageUtils {
 	}
 
 	public static void clickOnResponseBlock(Page page) {
-		page.waitForTimeout(5000);
-		if (page.locator(ASK_LOADER_XPATH).isVisible()) {
-			page.locator(ASK_LOADER_XPATH)
-					.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN).setTimeout(60000));
+		Locator askLoader = page.locator(ASK_LOADER_XPATH);
+		// give a just-started ask up to 5s to show its loader (a finished one never shows it), then wait it out
+		try {
+			askLoader.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(5000));
+		} catch (PlaywrightException e) {
+			// no ask in progress
 		}
+		askLoader.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN).setTimeout(60000));
 		Locator responseBlock = page.locator(RESPONSE_BOX_XPATH);
 		AICorePageUtils.waitFor(responseBlock);
 		responseBlock.isVisible();
@@ -406,6 +438,8 @@ public class AppTemplatePageUtils {
 	public static boolean validateAges(Page page, String condition, int number) {
 
 		Locator ageLocator = page.locator("//div[@data-field='AGE' and @role='gridcell']");
+		// anchor: allInnerTexts() does not wait; let the grid rows render so an empty read cannot pass
+		AICorePageUtils.waitFor(ageLocator.first());
 		List<Integer> ages = ageLocator.allInnerTexts().stream().map(String::trim).map(Integer::parseInt).toList();
 
 		return switch (condition.toLowerCase()) {
@@ -429,29 +463,6 @@ public class AppTemplatePageUtils {
 		Locator buttonLocator = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(buttonText));
 		AICorePageUtils.waitFor(buttonLocator);
 		return buttonLocator.isEnabled();
-	}
-
-	public static List<String> ids = ModelPageUtils.createdModelIds;
-
-	public static boolean verifyCreatedModelsInList(Page page) {
-		if (ids == null || ids.isEmpty()) {
-			return false;
-		}
-
-		int foundCount = 0;
-		for (String id : ids) {
-			Locator locator = page.getByText(id);
-			if (locator.count() == 0) {
-				return false;
-			}
-			foundCount++;
-		}
-
-		if (foundCount > ids.size()) {
-			return false;
-		}
-
-		return foundCount == ids.size();
 	}
 
 	public static void verifyAppTemplateTitle(String title, Page page) {

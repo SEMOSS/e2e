@@ -2,27 +2,28 @@ package aicore.unit.guardrail;
 
 import java.io.IOException;
 
-import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.microsoft.playwright.Page;
+
 import aicore.pages.home.MainMenuUtils;
-import aicore.utils.AbstractE2ETest;
+import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.GuardrailTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
+import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
 
-public class AllGuardrailSortTests extends AbstractE2ETest {
+public class AllGuardrailSortTests extends AbstractPlaywrightTestBase {
 	private String ABC_GUARDRAIL_ID = null;
 	private String XYZ_GUARDRAIL_ID = null;
 
-	@BeforeAll
-	public void setupBeforeAll() throws IOException {
+	@BeforeEach
+	public void setupBeforeEach(@PWPage Page page) throws IOException {
 		// login with native user before tests
-		login(page, UserType.NATIVE);
+		loginNativeAdmin(page);
 
 		// inputs
 		String timestamp = CommonUtils.getTimeStampName();
@@ -32,16 +33,13 @@ public class AllGuardrailSortTests extends AbstractE2ETest {
 		// inputs
 		String catalogName2 = "xyz guardrail" + timestamp;
 		XYZ_GUARDRAIL_ID = GuardrailTestUtils.createGlinerGuardrail(page, catalogName2);
-	}
 
-	@BeforeEach
-	public void setup() throws IOException {
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnGuardrail(page);
 	}
 	
 	@Test
-	void testNameSort() {
+	void testNameSort(@PWPage Page page) {
 		AppPageUtils.clickOnFilterButton(page, "Ascending");
 		boolean isSortedInAscendingOrder = AppPageUtils.verifySortedInAscendingOrder(page);
 		Assertions.assertTrue(isSortedInAscendingOrder, "Guardrails are not sorted in ascending order");
@@ -52,7 +50,7 @@ public class AllGuardrailSortTests extends AbstractE2ETest {
 	}
 	
 	@Test
-	void testDateCreatedSort() {
+	void testDateCreatedSort(@PWPage Page page) {
 		AppPageUtils.selectSortByOption(page, "Date Created");
 		AppPageUtils.clickOnFilterButton(page, "Ascending");
 		boolean isSortedByDateCreatedAsc = AppPageUtils.verifySortedByDateCreated(page, true);
@@ -63,10 +61,10 @@ public class AllGuardrailSortTests extends AbstractE2ETest {
 		Assertions.assertTrue(isSortedByDateCreatedDesc,   "Guardrails are not sorted by date created in descending order");
 	}
 
-	@AfterAll
-	void deleteGuardrail() {
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_GUARDRAIL, ABC_GUARDRAIL_ID);
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_GUARDRAIL, XYZ_GUARDRAIL_ID);
+	@AfterEach
+	void deleteGuardrail(@PWPage Page page) {
+		CommonUtils.deleteCatalogForCleanup(page, ABC_GUARDRAIL_ID);
+		CommonUtils.deleteCatalogForCleanup(page, XYZ_GUARDRAIL_ID);
 
 	}
 

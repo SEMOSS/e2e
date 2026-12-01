@@ -18,7 +18,6 @@ import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
@@ -53,8 +52,7 @@ public class DatabaseAccessControlPageTests extends AbstractPlaywrightTestBase {
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		String role = "Read";
-		boolean useDocker = false;
-		SettingsModelPageUtils.addMember(page, role, useDocker);
+		SettingsModelPageUtils.addMember(page, role);
 	}
 	
 	@Test
@@ -77,7 +75,7 @@ public class DatabaseAccessControlPageTests extends AbstractPlaywrightTestBase {
 		// make db public
 		AddDatabasePageUtils.clickOnDatabaseNameInCatalog(page, dbName);
 		AddFunctionPageUtils.clickOnAccessControl(page);
-		SettingsModelPageUtils.clickOnMakeCatalogPublicButton(page, dbName);
+		SettingsModelPageUtils.clickOnMakeCatalogPublicButton(page, "Database"); // the switch is named after the catalog
 
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
@@ -98,7 +96,7 @@ public class DatabaseAccessControlPageTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	public void tearDown(@PWPage Page page) {
 //		releaseTestDatabaseZipLock(()-> 
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
+		CommonUtils.deleteCatalogForCleanup(page, dbID);
 		//);
 		logout(page);
 	}

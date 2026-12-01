@@ -26,7 +26,7 @@ public class CreateAndValidateLayers extends AbstractPlaywrightTestBase {
 	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	

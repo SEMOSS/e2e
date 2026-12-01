@@ -3,27 +3,30 @@ package aicore.unit.guardrail.add;
 import java.io.IOException;
 
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import com.microsoft.playwright.Page;
 
 import aicore.pages.guardrail.AddGuardrailFormUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.AddModelFormUtils;
-import aicore.utils.AbstractE2ETest;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.GuardrailPageUtils;
 import aicore.utils.TestResourceTrackerHelper;
+import aicore.utils.annotations.PWPage;
 
-public class AddGuardrailTests extends AbstractE2ETest {
-	@BeforeAll
-	public void setup() throws IOException {
+public class AddGuardrailTests extends AbstractPlaywrightTestBase {
+	@BeforeEach
+	public void setup(@PWPage Page page) throws IOException {
 		// login with native user before tests
-		login(page, UserType.NATIVE);
+		loginNativeAdmin(page);
 	}
 
 	@Test
-	void testGlinerGuardrail() {
+	void testGlinerGuardrail(@PWPage Page page) {
 		// inputs
 		String timestamp = CommonUtils.getTimeStampName();
 		String modelNameType = "Gliner";
@@ -41,7 +44,7 @@ public class AddGuardrailTests extends AbstractE2ETest {
 		AddGuardrailFormUtils.clickOnConnectButton(page);
 
 		// get guardrail id
-		String id = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String id = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// TODO toast message
 //		String toastMessage = "Successfully added new guardrail to catalog";
@@ -56,7 +59,7 @@ public class AddGuardrailTests extends AbstractE2ETest {
 	}
 
 	@Test
-	void testDetoxifyGuardrail() {
+	void testDetoxifyGuardrail(@PWPage Page page) {
 		// inputs
 		String timestamp = CommonUtils.getTimeStampName();
 		String modelNameType = "Detoxify";
@@ -72,7 +75,7 @@ public class AddGuardrailTests extends AbstractE2ETest {
 		AddGuardrailFormUtils.clickOnConnectButton(page);
 
 		// get guardrail id
-		String id = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String id = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// TODO toast message
 //		String toastMessage = "Successfully added new guardrail to catalog";

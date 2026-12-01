@@ -13,7 +13,7 @@ import aicore.pages.home.MainMenuUtils;
 import aicore.pages.storage.AddStorageFormUtils;
 import aicore.utils.AddCatalogPageBaseUtils;
 //import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.StoragePageUtils;
 //import aicore.utils.AbstractE2ETest;
@@ -27,12 +27,12 @@ import aicore.utils.TestResourceTrackerHelper;
 
 public class AddLocalFileSystemStorageTests extends AbstractPlaywrightTestBase {
 
-	private static String storageName = "Local File System";
-	private static String timestamp = CommonUtils.getTimeStampName();
-	private static String catalogName = "Local File System Storage" + timestamp;
-	private static String pathPrefix = "local_storage";
-	private static String toastMessageAdd = "Successfully added new storage to catalog";
-	private static String toastMessageDelete = "Successfully deleted Storage";
+	private static final String storageName = "Local File System";
+	private String timestamp = CommonUtils.getTimeStampName();
+	private String catalogName = "Local File System Storage" + timestamp;
+	private static final String pathPrefix = "local_storage";
+	private static final String toastMessageAdd = "Successfully added new storage to catalog";
+	private static final String toastMessageDelete = "Successfully deleted Storage";
 	
 	@BeforeEach
 	void setup(@PWPage Page page) {
@@ -70,7 +70,7 @@ public class AddLocalFileSystemStorageTests extends AbstractPlaywrightTestBase {
 		String expectedMessage = toastMessageAdd;
 		Assertions.assertEquals(actualMessage, expectedMessage, "Storage creation is failed");
 		
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		
 		AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName);
 				

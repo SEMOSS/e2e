@@ -21,14 +21,14 @@ import aicore.utils.page.app.AppPageUtils;
 public class StoragePageFiltersTests extends AbstractPlaywrightTestBase {
 	
 //    Given User created '1' storage with the 'Amazon S3' storage, catalog name 'Ascending Amazon S3 Storage', Region 'India', Bucket 'BucketTest'
-	private static String storageCount = "1";
-	private static String storageType = "Amazon S3";
+	private static final String storageCount = "1";
+	private static final String storageType = "Amazon S3";
 
 	String ascCatalogName = "Ascending Amazon S3 Storage";
 	String descCatalogName = "Descending Amazon S3 Storage";
 	
-	private static String region = "India";
-	private static String bucket = "BucketTest";	
+	private static final String region = "India";
+	private static final String bucket = "BucketTest";	
 	
 	@BeforeEach
 	void setup(@PWPage Page page) {

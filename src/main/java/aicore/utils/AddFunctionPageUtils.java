@@ -7,22 +7,21 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.BoundingBox;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
+import aicore.catalog.api.ICatalog.CATALOG_TYPE;
+import aicore.catalog.impl.AbstractEngineCatalogPage;
 import aicore.pages.base.AbstractBasePage;
 import aicore.pages.function.AddFunctionFormUtils;
-import aicore.pages.function.FunctionAccessSettingsUtils;
 import aicore.utils.waitLayer.Waits;
-import io.qameta.allure.Step;
 
 
 public class AddFunctionPageUtils extends AbstractBasePage {
 	private static final Logger logger = LogManager.getLogger(AddFunctionPageUtils.class);
 
-	private static final String ADD_FUNCTION_BUTTON = "Navigate to import Function";
 	private static final String FUNCTION_OPTIONS_GRID_TEST_ID = "function-grid";
 	private static final String CATALOG_FUNCTION = "{FunctionName}";
-	private static final String CATALOG_FUNCTION_XPATH = "//div[contains(@data-testid,'genericEngineCards')]//p[(text()='{FunctionName}')]";
+	/** name of a catalog item (list row or card) */
+	private static final String CATALOG_FUNCTION_XPATH = "//a[starts-with(@data-testid,'catalogGridItem-')]//p[@title='{FunctionName}']";
 	public static final String OPEN_FUNCTIONS_XPATH = "SwitchAccessShortcutOutlinedIcon";
 	public static final String ACCESS_CONTROL_XPATH = "//button[text()='Access Control']";
 	private static final String FILE_TAB_XPATH = "//button[text()='Files']";
@@ -30,17 +29,15 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 
 	private static final String SELECT_FILTER_VALUE_XPATH = "//h6[text()='{filterCategory}']/ancestor::li/following-sibling::div//p[text()='{filterValue}']";
 	private static final String FUNCTION_CATALOG_SEARCH_TEXTBOX_DATA_TESTID = "search-bar";
-	private static final String SEARCHED_FUNCTION_XPATH = "//p[text()='{catalogName}']";
+	private static final String FIRST_CATALOG_ITEM_MATCHING_XPATH = "(//a[starts-with(@data-testid,'catalogGridItem-')])[1]//p[contains(@title,'{catalogName}')]";
+	private static final String SEARCHED_FUNCTION_XPATH = CATALOG_FUNCTION_XPATH.replace("{FunctionName}", "{catalogName}");
 	private static final String SEARCHED_CATALOG_DATATESTID = "genericEngineCards-{catalogType}-{catalogName}";
 
 	private static final String SEARCH_BAR_DATATESTID = "search-bar";
 	private static final String TOASTER_MESSAGE_XPATH = "//*[text()='{toastMessage}']";
-	private static final String DISCOVERABLE_FUNCTIONS_BUTTON_TESTID = "engineIndexPage-Functions-discoverable-switch";
+	public static final String DISCOVERABLE_FUNCTIONS_BUTTON_TESTID = "engineIndexPage-Functions-discoverable-switch";
 	private static final String CHANGE_ACCESS_BUTTON_XPATH = "//span[text()='{ChangeAccessButton}']";
 
-	private static final String CATALOG_CARD_XPATH = "//div[@data-testid='engineIndex-card-{catalogName}']";
-	private static final String CATALOG_DELETE_OPTION = "engineIndex-card-delete-btn";
-	private static final String CONFIRM_DELETE_BUTTON = "confirm-delete-btn";
 
 	public static boolean userCanSeeFunctionsGridOfOptions(Page page) {
 		Locator locator = page.getByTestId(FUNCTION_OPTIONS_GRID_TEST_ID);
@@ -63,8 +60,7 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 		return icon.getAttribute("src");
 	}
 	public static void clickOnAddFunctionButton(Page page) {
-		page.getByLabel(ADD_FUNCTION_BUTTON).isVisible();
-		page.getByLabel(ADD_FUNCTION_BUTTON).click();
+		CatalogPageUtils.clickAddCatalogButton(page, "Function");
 		logger.info("Clicked on Add Function Button");
 	}
 
@@ -72,7 +68,7 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 		if (catalogName.contains("{Timestamp}")) {
 			catalogName = catalogName.replace("{Timestamp}", " " + timestamp);
 		}
-		page.locator(CATALOG_FUNCTION_XPATH.replace("{FunctionName}", catalogName)).isVisible();
+		AICorePageUtils.waitFor(page.locator(CATALOG_FUNCTION_XPATH.replace("{FunctionName}", catalogName)));
 		String functionNameInCatalog = page.locator(CATALOG_FUNCTION_XPATH.replace("{FunctionName}", catalogName))
 				.textContent();
 		return functionNameInCatalog;
@@ -83,8 +79,9 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 		if (functionName.contains("{Timestamp}")) {
 			functionName = functionName.replace("{Timestamp}", " " + timestamp);
 		}
-		page.locator(CATALOG_FUNCTION_XPATH.replace("{FunctionName}", functionName)).isVisible();
-		page.locator(CATALOG_FUNCTION_XPATH.replace("{FunctionName}", functionName)).click();
+		Locator function = page.locator(CATALOG_FUNCTION_XPATH.replace("{FunctionName}", functionName));
+		AICorePageUtils.waitFor(function);
+		function.click();
 	}
 
 	public static void clickOnFileTab(Page page) {
@@ -142,37 +139,39 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 		AICorePageUtils.waitFor(searchbox);
 		searchbox.click();
 		searchbox.fill(catalogName);
+		// the list filters after a debounce: wait until the first item is a match, so later steps
+		// acting on the first card do not pick up an item from before the search
+		AICorePageUtils.waitFor(page.locator(FIRST_CATALOG_ITEM_MATCHING_XPATH.replace("{catalogName}", catalogName)));
 	}
 
 	public static void selectFunctionFromSearchOptions(Page page, String catalogName) {
-		page.locator(SEARCHED_FUNCTION_XPATH.replace("{catalogName}", catalogName)).isVisible();
-		page.locator(SEARCHED_FUNCTION_XPATH.replace("{catalogName}", catalogName)).click();
+		Locator function = page.locator(SEARCHED_FUNCTION_XPATH.replace("{catalogName}", catalogName));
+		AICorePageUtils.waitFor(function);
+		function.click();
 	}
 
+	/**
+	 * Deletes the catalog item when it exists (no-op otherwise). The catalog lists no longer use the
+	 * "genericEngineCards" test ids, so this goes through the shared engine catalog page.
+	 *
+	 * @param catalog catalog type name, e.g. "Database", "Function", "Model"
+	 */
 	public static void deleteCatalog(Page page, String catalog, String catalogName) {
-	    Locator catalogLocator = searchForAndLocateCatalog(page, catalog, catalogName);
-
-	    if (catalogLocator.isVisible()) {
-	        catalogLocator.first().click();
-	        clickOnAccessControl(page);
-	        FunctionAccessSettingsUtils.clickOnDeleteButton(page);
-	        FunctionAccessSettingsUtils.clickOnDeleteConfirmationButton(page);
-
-	        // Wait until the catalog disappears
-	        catalogLocator.waitFor(
-	            new Locator.WaitForOptions()
-	                .setState(WaitForSelectorState.HIDDEN)
-	                .setTimeout(60000)
-	        );
-	    }
+		CATALOG_TYPE catalogType;
+		try {
+			catalogType = CATALOG_TYPE.valueOf(catalog.trim().toUpperCase());
+		} catch (IllegalArgumentException e) {
+			logger.warn("Unknown catalog type '{}', not deleting {}", catalog, catalogName);
+			return;
+		}
+		AbstractEngineCatalogPage.deleteCatalogIfExists(page, catalogType, catalogName);
 	}
-
 
 	public static Locator searchForAndLocateCatalog(Page page, String catalog, String catalogName) {
 		Locator searchBar = page.getByTestId(SEARCH_BAR_DATATESTID);
 		searchBar.click();
-		searchBar.fill(catalogName);
-		page.waitForTimeout(300);
+		// waits for the list request with this search (the box is debounced)
+		CatalogPageUtils.fillCatalogSearch(page, searchBar, catalogName);
 		Locator catalogLocator = page
 				.getByTestId(SEARCHED_CATALOG_DATATESTID.replace("{catalogType}", catalog.toUpperCase())
 						.replace("{catalogName}", catalogName.replace(" ", "-")));

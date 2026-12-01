@@ -7,13 +7,15 @@ import java.time.format.DateTimeFormatter;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitForSelectorState;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+
+import aicore.pages.base.CommonSelectors;
 
 public class StoragePageUtils {
 
-	private static final String ADD_STORAGE_BUTTON_XPATH = "//button[@aria-label='Navigate to import Storage']";
 	private static final String STORAGE_TITLE_XPATH = "//h4[text()='{title}']";
 	private static final String SMSS_TAB_XPATH = "//button[text()='SMSS']";
-	private static final String NAME_SMSS_PROPERTIES_XPATH = "//div[@class='view-line']//span[@class='mtk1'][starts-with(text(), 'NAME')]";
+	private static final String NAME_SMSS_PROPERTIES_XPATH = "//div[@class='view-line'][.//span[@class='mtk1'][starts-with(text(), 'ENGINE_DISPLAY_NAME')]]";
 	private static final String S3_REGION_SMSS_PROPERTIES_XPATH = "//div[@class='view-line']//span[@class='mtk1'][starts-with(text(), 'S3_REGION')]";
 	private static final String S3_BUCKET_SMSS_PROPERTIES_XPATH = "//div[@class='view-line']//span[@class='mtk1'][starts-with(text(), 'S3_BUCKET')]";
 	private static final String S3_ACCESS_KEY_SMSS_PROPERTIES_XPATH = "//div[@class='view-line']//span[@class='mtk1'][starts-with(text(), 'S3_ACCESS_KEY')]";
@@ -34,23 +36,25 @@ public class StoragePageUtils {
 	private static final String CANCEL_BUTTON_XPATH = "//*[text()='Cancel']";
 	private static final String SETTINGS_TAB_XPATH = "//button[text()='Settings']";
 	private static final String LOCAL_PATH_PREFIX_DATATESTID = "storage-form-input-PATH_PREFIX";
-	private static final String DELETE_BUTTON_XPATH = "//button[contains(@data-testid,'-delete-btn')]";
-	private static final String CONFIRMATION_POPUP_XPATH = "//div[@data-slot='dialog-content']";
-	private static final String CONFIRMATION_POPUP_DELETE_BUTTON_XPATH = "//button[contains(@data-testid,'confirmDelete-btn')]";
-	private static final String DELETE_TOAST_MESSAGE = "Successfully deleted Storage";
+	private static final String DELETE_BUTTON_XPATH = CommonSelectors.DELETE_BUTTON_XPATH;
+	private static final String CONFIRMATION_POPUP_XPATH = CommonSelectors.DIALOG_CONTENT_XPATH;
+	private static final String CONFIRMATION_POPUP_DELETE_BUTTON_XPATH = CommonSelectors.CONFIRM_DELETE_BUTTON_XPATH;
+	// the engine Settings -> Dangerous section names every engine type "engine"
+	private static final String DELETE_TOAST_MESSAGE = "Successfully deleted engine";
 	private static final String STORAGE_CARD_XPATH = "//p[contains(text(),'{catalogName}')]";
 	private static final String DISCOVERABLE_STORAGES_XPATH = "engineIndexPage-Storages-discoverable-switch";
 	private static final String BUTTON_XPATH = "//button[text()='{buttonName}'] | //span[text()='{buttonName}']";
 	private static final String TOAST_MESSAGE_XPATH = "//div[text()='{message}']";
 
 	public static void clickOnAddStorageButton(Page page) {
-		page.click(ADD_STORAGE_BUTTON_XPATH);
+		CatalogPageUtils.clickAddCatalogButton(page, "Storage");
 	}
 
 	public static boolean validateConnectButtonEnabled(Page page) {
 		Locator connectButton = page.getByTestId(CONNECT_BUTTON_DATA_TESTID);
 		connectButton.scrollIntoViewIfNeeded();
-		return connectButton.isEnabled();
+		PlaywrightAssertions.assertThat(connectButton).isEnabled();
+		return true;
 	}
 
 	public static void clickOnConnectButton(Page page) {
@@ -112,7 +116,8 @@ public class StoragePageUtils {
 	}
 
 	public static boolean verifyConnectButtonDisabled(Page page) {
-		return page.getByTestId(CONNECT_BUTTON_DATA_TESTID).isDisabled();
+		PlaywrightAssertions.assertThat(page.getByTestId(CONNECT_BUTTON_DATA_TESTID)).isDisabled();
+		return true;
 	}
 
 	public static void viewStorageIDalongwithCopyIcon(Page page) {

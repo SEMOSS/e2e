@@ -2,6 +2,7 @@ package aicore.utils;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 
 public class RequestAccessPopupUtils {
 	private static final String AUTHOR_OPTION_XPATH = "//button[@value='OWNER' and @data-slot='radio-group-item']";
@@ -13,24 +14,27 @@ public class RequestAccessPopupUtils {
 	private static final String CHANGE_ACCESS_POPUP_XPATH = "//h2[text()='Change Access']";
 	private static final String REQUEST_SUCCESS_TOAST_XPATH = "//*[contains(text(),'Successfully requested access to engine')]";
 
-	public static String isChangeAccessPopupVisible(Page page) {
-		return page.locator(CHANGE_ACCESS_POPUP_XPATH).textContent();
-	}
 
 	public static boolean isPopupVisible(Page page) {
-		return page.locator(CHANGE_ACCESS_POPUP_XPATH).isVisible();
+		PlaywrightAssertions.assertThat(page.locator(CHANGE_ACCESS_POPUP_XPATH)).isVisible();
+		return true;
 	}
 
 	public static boolean isOptionVisible(Page page, String option) {
-		return switch (option.toLowerCase()) {
-		case "author" -> page.locator(AUTHOR_OPTION_XPATH).isVisible();
-		case "editor" -> page.locator(EDITOR_OPTION_XPATH).isVisible();
-		case "read-only" -> page.locator(READONLY_OPTION_XPATH).isVisible();
-		case "comment box" -> page.locator(COMMENT_BOX_XPATH).isVisible();
-		case "cancel button" -> page.locator(CANCEL_BUTTON_XPATH).isVisible();
-		case "request button" -> page.locator(REQUEST_BUTTON_XPATH).isVisible();
-		default -> false;
+		String xpath = switch (option.toLowerCase()) {
+		case "author" -> AUTHOR_OPTION_XPATH;
+		case "editor" -> EDITOR_OPTION_XPATH;
+		case "read-only" -> READONLY_OPTION_XPATH;
+		case "comment box" -> COMMENT_BOX_XPATH;
+		case "cancel button" -> CANCEL_BUTTON_XPATH;
+		case "request button" -> REQUEST_BUTTON_XPATH;
+		default -> null;
 		};
+		if (xpath == null) {
+			return false;
+		}
+		PlaywrightAssertions.assertThat(page.locator(xpath)).isVisible();
+		return true;
 	}
 
 	public static void selectAccessType(Page page, String accessType) {

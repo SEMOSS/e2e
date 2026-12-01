@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -64,7 +65,7 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("After ALL: creating App");
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 		logout(page);
 	}
 
@@ -80,21 +81,23 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 	}
 
 	
+	// headings and links no longer get bold / underline from the UI's default styles, so only the
+	// applied styles are expected for them
 	static Stream<Arguments> textSectionBlocks() {
 		return Stream.of(
 				Arguments.of("Link", "https://playwright.dev/", "Test App Link", "Bold, Italic",
-						"Bold, Italic, Underlined", "Times New Roman", "#ff5733", "Center"),
-				Arguments.of("Text (h1)", "", "Heading 1 block", "Italic, Underlined", "Bold, Italic, Underlined",
+						"Bold, Italic", "Times New Roman", "#ff5733", "Center"),
+				Arguments.of("Text (h1)", "", "Heading 1 block", "Italic, Underlined", "Italic, Underlined",
 						"Times New Roman", "#ff6666", "Center"),
-				Arguments.of("Text (h2)", "", "Heading 2 block", "Italic, Underlined", "Bold, Italic, Underlined",
+				Arguments.of("Text (h2)", "", "Heading 2 block", "Italic, Underlined", "Italic, Underlined",
 						"Arial", "#ff9900", "Left"),
-				Arguments.of("Text (h3)", "", "Heading 3 block", "Italic, Underlined", "Bold, Italic, Underlined",
+				Arguments.of("Text (h3)", "", "Heading 3 block", "Italic, Underlined", "Italic, Underlined",
 						"Roboto", "#ffcc00", "Right"),
-				Arguments.of("Text (h4)", "", "Heading 4 block", "Italic, Underlined", "Bold, Italic, Underlined",
+				Arguments.of("Text (h4)", "", "Heading 4 block", "Italic, Underlined", "Italic, Underlined",
 						"Times New Roman", "#ff5733", "Justify"),
-				Arguments.of("Text (h5)", "", "Heading 5 block", "Italic, Underlined", "Bold, Italic, Underlined",
+				Arguments.of("Text (h5)", "", "Heading 5 block", "Italic, Underlined", "Italic, Underlined",
 						"Helvetica", "#ff007f", "Center"),
-				Arguments.of("Text (h6)", "", "Heading 6 block", "Italic, Underlined", "Bold, Italic, Underlined",
+				Arguments.of("Text (h6)", "", "Heading 6 block", "Italic, Underlined", "Italic, Underlined",
 						"Georgia", "#ff5733", "Center"),
 				Arguments.of("Text", "", "Text block", "Bold, Italic, Underlined", "Bold, Italic, Underlined",
 						"Arial", "#ffcc00", "Right"),
@@ -104,6 +107,7 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 
 
 	@ParameterizedTest(name = "Drag and Drop Text section {0} block")
+	@MethodSource("textSectionBlocks")
 	@DisplayName("TC02_Drag and Drop Text section block - styling and destination")
 	void testDragAndDropTextSectionBlock(String blockName, String destination, String text, String styles,
 			String expectedStyles, String font, String hexColor, String textAlignment, @PWPage Page page) {

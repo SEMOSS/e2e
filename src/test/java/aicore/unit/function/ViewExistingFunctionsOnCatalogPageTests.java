@@ -16,14 +16,11 @@ import com.microsoft.playwright.Page;
 
 import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.function.FunctionAccessSettingsUtils;
-import aicore.pages.function.GeneralFunctionPage;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.EditModelPageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddCatalogPageBaseUtils;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatalogCreationFromZipUtil;
-import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.FunctionTestUtils;
 import aicore.utils.StoragePageUtils;
@@ -31,6 +28,7 @@ import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
+import aicore.utils.CatalogSetupUtils;
 
 public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightTestBase {
 	private static final Logger logger = LogManager.getLogger(ViewExistingFunctionsOnCatalogPageTests.class);
@@ -41,16 +39,9 @@ public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightT
 	void setup(@PWPage Page page) {
 		logger.info("BEFORE ALL: creating function");
 		loginNativeAdmin(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		GeneralFunctionPage.deleteFunctionIfExists(page, TestResources.WEATHER_FUNC_NAME);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		FunctionTestUtils.userUploadsFile(page, TestResources.WEATHER_FUNC_ZIP);
-		CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
-		FunctionTestUtils.verifyUserSeesSuccessToastMessage(page, "Successfully Created Function Database");
-		FunctionTestUtils.userCanSeeCatalogTitle(page, TestResources.WEATHER_FUNC_NAME);
+		// through the API (setup, not under test); opens the function's page
+		CatalogSetupUtils.uploadCatalogZip(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION,
+				TestResources.WEATHER_FUNC_NAME, TestResources.WEATHER_FUNC_ZIP);
 		
 		EditMetadataPageUtils.clickEditIcon(page);
 		for (String tag : List.of("embeddings", "Test1")) {
@@ -62,12 +53,12 @@ public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightT
 		for (String option: List.of("IP", "PHI")) { // data classification options
 			EditMetadataPageUtils.selectDataClassificationOption(page, option);
 		}
-		for (String option : List.of("IP ALLOWED", "PHI ALLOWED")) {
+		for (String option : List.of("IP Allowed", "PHI Allowed")) {
 			EditMetadataPageUtils.selectDataRestrictionsOption(page, option);
 		}
 		EditMetadataPageUtils.clickOnSubmit(page);
 		String actualToastMessage =  AddCatalogPageBaseUtils.verifyEditSuccessfullToastMessage(page);
-		Assertions.assertEquals(actualToastMessage, "Successfully set the new metadata values for the engine");
+		Assertions.assertEquals(actualToastMessage, EditMetadataPageUtils.METADATA_SAVED_TOAST);
 	}
 
 	private static Stream<Arguments> provideOptionsToFilterFunctionality() {
@@ -75,7 +66,7 @@ public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightT
 				Arguments.of("Tag", "embeddings, Test1"),
 				Arguments.of("Domain", "SAP, AI"),
 				Arguments.of("Data Classification", "IP"),
-				Arguments.of("Data Restrictions", "IP ALLOWED")
+				Arguments.of("Data Restrictions", "IP Allowed")
 				);
 	}
 
@@ -95,7 +86,7 @@ public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightT
 	private static Stream<Arguments> provideOptionsToDiscoverableFilterFunctionality() {
 		return Stream.of(
 				Arguments.of("Data Classification", "IP"), 
-				Arguments.of("Data Restrictions", "IP ALLOWED"));
+				Arguments.of("Data Restrictions", "IP Allowed"));
 	}
 
 	@ParameterizedTest
@@ -148,7 +139,8 @@ public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightT
 	}
 
 	private static Stream<Arguments> provideContentToFunctionCatalogCard() {
-		return Stream.of(Arguments.of("lock, bookmark, view logs dashboard, delete"));
+		// the "View Logs Dashboard" card icon was removed from the UI
+		return Stream.of(Arguments.of("lock, bookmark, delete"));
 	}
 
 	@ParameterizedTest
@@ -179,9 +171,9 @@ public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightT
 		MainMenuUtils.clickOnOpenFunction(page);
 		AddFunctionPageUtils.searchFunctionCatalog(page, baseFunctionName);
 		FunctionTestUtils.verifyUserSeesFunctionInCatalog(page, baseFunctionName, timestamp);
-		EditModelPageUtils.clickOnCatalogCardOption(page, "Delete Engine");
+		EditModelPageUtils.clickOnCatalogCardOption(page, "Delete");
 		FunctionTestUtils.verifyUserSeesDeleteConfirmationPopupWithMessage(page,
-				"Are you sure you want to delete this engine?");
+				"Are you sure you want to delete this function? This action cannot be undone.");
 		FunctionTestUtils.verifyFunctionNameIsOnDeletionConfirmationPopup(page, baseFunctionName);
 		FunctionTestUtils.verifyUsersSeesEngineIdOnDeleteConfirmationPopup(page);
 		FunctionTestUtils.verifUserSeesButtonOnDeleteConfirmationPopup(page, "Cancel");

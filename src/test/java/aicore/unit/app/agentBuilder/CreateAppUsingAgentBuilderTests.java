@@ -12,9 +12,8 @@ import aicore.pages.model.AddModelFormUtils;
 import aicore.utils.AICorePageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AgentBuilderAppsUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -44,7 +43,7 @@ public class CreateAppUsingAgentBuilderTests extends AbstractPlaywrightTestBase 
 		AddModelFormUtils.enterCatalogName(page, testModelName);
 		AddModelFormUtils.enterOpenAIKey(page, openAiKey);
 		AddModelFormUtils.clickOnCreateModelButton(page);
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		String actualToastMessage = ModelPageUtils.modelCreationToastMessage(page, successToastMessage);
 		Assertions.assertEquals(actualToastMessage, successToastMessage, "Model creation failed");
 		String actualModelTitle = ModelPageUtils.verifyModelTitle(page, testModelName);
@@ -53,8 +52,8 @@ public class CreateAppUsingAgentBuilderTests extends AbstractPlaywrightTestBase 
 	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, testAppName);
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, testModelName);
+		CommonUtils.deleteAppForCleanup(page, testAppName);
+		CommonUtils.deleteCatalogForCleanup(page, testModelName);
 		logout(page);
 	}
 	

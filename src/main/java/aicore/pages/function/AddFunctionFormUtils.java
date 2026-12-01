@@ -1,19 +1,20 @@
 package aicore.pages.function;
 
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.pages.base.AbstractBasePage;
+import aicore.pages.base.CatalogImportFormUtils;
 
 
 public class AddFunctionFormUtils extends AbstractBasePage{
 	
-	private static final String CATALOG_NAME_DATA_TESTID = "function-form-input-NAME";
+	private static final String CATALOG_NAME_DATA_TESTID = "function-form-input-CATALOG_NAME";
 	private static final String HTTP_METHOD_DATA_TESTID = "function-form-input-HTTP_METHOD";
 	private static final String POST_BODY_MESSAGE_DATA_TESTID = "function-form-input-CONTENT_TYPE";
 	private static final String HEADERS_DATA_TESTID = "function-form-input-HEADERS";
@@ -26,13 +27,10 @@ public class AddFunctionFormUtils extends AbstractBasePage{
 	private static final String POST_MESSAGE_BODY_TYPE_TESTID = "function-form-option-CONTENT_TYPE-json";
 	private static final String URL_DATA_TESTID = "function-form-input-URL";
 	private static final String PYTHON_FILE_INPUT_TESTID = "function-form-input-PYTHON_FILE_NAME";
-	private static final String CONNECT_BUTTON_DATA_TESTID = "function-form-submit";
+	public static final String CONNECT_BUTTON_DATA_TESTID = "function-form-submit";
+	private static final String SERVICE_ACCOUNT_FILE_LABEL = "Upload Service Account File";
+	private static final String TEST_DATA_DIR = "src/test/resources/data";
 
-	private static final String FIELDS_UNDER_SECTION_XPATH = "//div[//h4[normalize-space()='{section}']]/following-sibling::div//*[@data-testid='function-form-input-{fieldName}']";
-	private static final String FILE_FIELD_UNDER_SECTION_XPATH = "//div[//h4[normalize-space()='{section}']]/following-sibling::div[@data-testid='function-form-field-{fieldName}']";
-	private static final String MANDATORY_FIELDS_XPATH = "//label[text()='{fieldName}']//span[text()='*']";
-	private static final String FIELDS_DATA_TESTID = "function-form-input-{fieldName}";
-	private static final String DROPDOWN_FIELDS_XPATH = "//button[@data-testid='function-form-input-{fieldName}']";
 	
 	public static void selectFunction(Page page, String functionType) {
 		page.getByText(functionType).first().isVisible();
@@ -163,71 +161,27 @@ public class AddFunctionFormUtils extends AbstractBasePage{
 	}
 
 	
-	private static String getFieldNameForTestId(String field) {
-		String fieldNamesForDataTestid = switch (field) {
-		case "Catalog Name" -> "Name";
-		case "Function Name (metadata)" -> "Function Name";
-		case "Function Description (metadata)" -> "Function Description";
-		case "S3 Bucket Engine Id" -> "S3BucketEngineId";
-		case "Google Bucket Engine Id" -> "Google Bucket EngineId";
-		case "Upload Service Account File" -> "File";
-		case "POST Message Body Type" -> "Content Type";
-		case "Http Headers" -> "Headers";
-		default -> field;
-		};
-		return fieldNamesForDataTestid.replace(" ", "_").toUpperCase();
-	}
-
 	public static boolean fieldUnderSection(Page page, String section, String field) {
-		String fieldNameForTestId = getFieldNameForTestId(field);
-		Locator fileFieldLocator = page.locator(FILE_FIELD_UNDER_SECTION_XPATH.replace("{section}", section)
-				.replace("{fieldName}", fieldNameForTestId));
-		Locator fieldLocator = page.locator(
-				FIELDS_UNDER_SECTION_XPATH.replace("{section}", section).replace("{fieldName}", fieldNameForTestId));
-		if (fieldLocator.isVisible()) {
-			fieldLocator.scrollIntoViewIfNeeded();
-			return fieldLocator.isVisible();
-		}
-		if (fileFieldLocator.isVisible()) {
-			fileFieldLocator.scrollIntoViewIfNeeded();
-			return fileFieldLocator.isVisible();
-		}
-		return false;
+		return CatalogImportFormUtils.isFieldUnderSection(page, section, field);
 	}
 
-	public static boolean isFieldMandatory(Page page, String field) {		
-		// 1. Locate the <label> by its 'for' attribute
-        Locator label = page.locator("label:has-text(\"{fieldName}\")".replace("{fieldName}", field));
-
-        // 2. Scope to the <span> containing the asterisk
-        Locator asterisk = label.locator("span.text-destructive");
-
-        // 3. Assert that the span is visible and its text is exactly "*"
-        return asterisk.isVisible() && asterisk.textContent().contains("*");
-		
-//		Locator mandatoryField = page.locator(MANDATORY_FIELDS_XPATH.replace("{fieldName}", field));
-//		if (mandatoryField.textContent().contains("*")) {
-//			return true;
-//		}
-//		return false;
+	public static boolean isFieldMandatory(Page page, String field) {
+		return CatalogImportFormUtils.isFieldMandatory(page, field);
 	}
 
 	public static void fillFunctionCreationForm(Page page, String fieldName, String fieldValue, String timestamp) {
-		String fieldNameForTestId = getFieldNameForTestId(fieldName);
-		Locator field = page.getByTestId(FIELDS_DATA_TESTID.replace("{fieldName}", fieldNameForTestId));
-		field.scrollIntoViewIfNeeded();
-		Locator dropdownField = page.locator(DROPDOWN_FIELDS_XPATH.replace("{fieldName}", fieldNameForTestId));
-		if (dropdownField.count() > 0) {
-			dropdownField.first().click();
-			page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(fieldValue)).click();
-		} else {
-			if (fieldName.contains("Catalog Name")) {
-				fieldValue = fieldValue + timestamp;
-			}
-			field.first().fill(fieldValue);
+		if (fieldName.contains("Catalog Name")) {
+			fieldValue = fieldValue + timestamp;
 		}
+		CatalogImportFormUtils.fillField(page, fieldName, fieldValue);
 	}
 	
+	/** Chooses a test resource file (path under src/test/resources/data) in "Upload Service Account File" */
+	public static String uploadServiceAccountFile(Page page, String fileName) {
+		return CatalogImportFormUtils.uploadFileToField(page, SERVICE_ACCOUNT_FILE_LABEL,
+				Paths.get(TEST_DATA_DIR, fileName));
+	}
+
 	public static boolean verifyMissingInputField(Page page) {
 		Locator missingFieldParent = page.getByTestId(URL_DATA_TESTID).locator("..");
 		missingFieldParent.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));

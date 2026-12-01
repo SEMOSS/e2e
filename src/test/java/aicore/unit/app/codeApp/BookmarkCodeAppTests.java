@@ -1,5 +1,6 @@
 package aicore.unit.app.codeApp;
 
+import aicore.utils.page.app.AppLibrarySectionsPageUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,8 +10,7 @@ import com.microsoft.playwright.Page;
 
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
-import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.UploadCatalogUtils;
 import aicore.utils.annotations.PWPage;
@@ -42,37 +42,27 @@ public class BookmarkCodeAppTests extends AbstractPlaywrightTestBase {
 	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, testAppName);
+		CommonUtils.deleteAppForCleanup(page, testAppName);
 		logout(page);
 	}
 	
 	@Test
 	void testVerifyBookmarkAndUnbookmarkTheCodeApp(@PWPage Page page) {
-		String expectedSuccessToastMessageBookmarked = "App bookmarked";
-		String expectedSuccessToastMessageUnbookmarked = "App unbookmarked";
 		
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		AppPageUtils.searchApp(page, testAppName, null);
-		DragAndDropBlocksPageUtils.clickBookmarkIcon(page, testAppName);
-		{ /// bookmarked toast message
-			String actualMessage = AddFunctionPageUtils.verifySuccessToastMessage(page, expectedSuccessToastMessageBookmarked);
-			Assertions.assertEquals(expectedSuccessToastMessageBookmarked, actualMessage,
-					"Toaster is not matching with expected");
-			AddFunctionPageUtils.closeToastMessage(page);
-		}
-		DragAndDropBlocksPageUtils.clickOnBookmarkedAppTab(page);
-		boolean isBookmarked = DragAndDropBlocksPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, testAppName);
+		AppLibrarySectionsPageUtils.clickBookmarkIcon(page, testAppName);
+		// the catalog no longer shows a toast on (un)bookmark; the button switches to "Unbookmark"
+		Assertions.assertTrue(AppPageUtils.isAppBookmarked(page, testAppName), "App was not bookmarked");
+		AppLibrarySectionsPageUtils.clickOnBookmarkedAppTab(page);
+		boolean isBookmarked = AppLibrarySectionsPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, testAppName);
 		Assertions.assertTrue(isBookmarked, "Bookmarked section does not contain the expected app");
-		DragAndDropBlocksPageUtils.clickOnUnbookmarkforApp(page, testAppName);
-		{ // un-bookmarked toast message
-			String actualMessage = AddFunctionPageUtils.verifySuccessToastMessage(page, expectedSuccessToastMessageUnbookmarked);
-			Assertions.assertEquals(expectedSuccessToastMessageUnbookmarked, actualMessage, "Toaster is not matching with expected");
-			AddFunctionPageUtils.closeToastMessage(page);
-		}
-		isBookmarked = DragAndDropBlocksPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, testAppName);
+		AppLibrarySectionsPageUtils.clickOnUnbookmarkforApp(page, testAppName);
+		Assertions.assertFalse(AppPageUtils.isAppBookmarked(page, testAppName), "App was not unbookmarked");
+		isBookmarked = AppLibrarySectionsPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, testAppName);
 		Assertions.assertFalse(isBookmarked, "Bookmarked section contains the expected app");
-		DragAndDropBlocksPageUtils.clickOnMyAppsTab(page);
+		AppLibrarySectionsPageUtils.clickOnMyAppsTab(page);
 	}
 	
 	@Test
@@ -82,9 +72,10 @@ public class BookmarkCodeAppTests extends AbstractPlaywrightTestBase {
 //		AppPageUtils.searchApp(page, testAppName, null);
 		UploadCatalogUtils.seeFileTabIsOpenByDefault(page);
 		CreateAppPopupUtils.userClickOnBreadcrumbLink(page, testAppName, null);
+		AppPageUtils.clickOnOpenAppButtonOnDetailPage(page);
 		UploadCatalogUtils.clickOnBookmarkAppIcon(page);
 		String toastMessage = "Project bookmarked";
-		String actualMessage = CatlogAccessPageUtility.getToastMessage(page, toastMessage);
+		String actualMessage = CatalogAccessPageUtility.getToastMessage(page, toastMessage);
 		Assertions.assertEquals(toastMessage, actualMessage, "Toaster is not matching with expected");
 	}
 }

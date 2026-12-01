@@ -22,21 +22,30 @@ pnpm install
 pnpm run dev:client
 ```
 
+## Running the tests
+`./mvnw test` runs everything as four group suites in `aicore.suite` (catalogs, apps, platform, documentation), one after another, each in its own JVM so memory is released between groups. A new test package must be added to one of the `*GroupSuite` classes (`SourceHygieneTests` fails otherwise). `FullSuite` runs everything in one JVM, for the IDE. Useful options:
+- One group: `-Dtest=aicore/suite/CatalogGroupSuite`
+- One class or method: `-Dtest=aicore/unit/model/ModelViewLogsTests` or `-Dtest='aicore/unit/model/ModelViewLogsTests#testLogs' -Dsurefire.failIfNoSpecifiedTests=false`
+- Sequential run (lower memory, no clashes on shared test zips): `-Djunit.jupiter.execution.parallel.enabled=false`
+- Skip tests that need something your server doesn't have: `-DexcludedGroups=needsLlm,needsBiApp`
+  - `needsLlm`: a working LLM behind the model catalog (model chat, playground responses)
+  - `needsBiApp`: the legacy BI system app
+- Documentation (screenshot) tests skip themselves when the server's version equals `current_version` (`.env.defaults`: `0.0.1-SNAPSHOT`, i.e. any dev build). To run them, set the `current_version` environment variable (not a `-D` property) to something else, e.g. `current_version=docs-no-skip`.
 
-## For testers using docker setup
+On a fresh server, create the test users from the config (`NATIVE_USERNAME`, `AUTHOR_USERNAME`, ...) first; users that already exist are skipped:
 ```
-docker pull semoss/docker:latest
-```
-
-stop container
-```
-docker compose rm -f semoss
+./mvnw test-compile exec:java -Dexec.mainClass=aicore.base.TestUsersSetup -Dexec.classpathScope=test
 ```
 
-start container
-```
-docker compose up semoss
-```
+Test setup and cleanup create and delete catalogs and apps through the API (`aicore.framework.SemossApi`) with the logged-in user's session; tests that exercise a feature still drive the UI.
+
+## Writing tests
+- **Page helpers** are static methods in `…Utils` classes (`src/main/java/aicore/**`), taking the `Page` first: `AppPageUtils.searchApp(page, name, "")`. There are no instance page objects; `SourceHygieneTests` fails on new classes in `aicore/pages` that don't end in `Utils`.
+- **Preconditions through the API, the feature under test through the UI.** Create catalogs with `CatalogSetupUtils.uploadCatalogZip`, delete with `CommonUtils.deleteCatalogForCleanup` / `deleteAppForCleanup` in teardown (these log instead of failing, so a cleanup problem never hides the test's own result). Use `SemossApi.runPixel` for other setup.
+- **Checks retry.** Use Playwright assertions (`assertThat(locator).isVisible()/hasText(...)`) rather than reading `isVisible()` once. A helper that answers "is it there?" for both outcomes waits for something that proves the page section has rendered before checking.
+- **No fixed sleeps.** Wait for the element, the response (`page.waitForResponse`) or the state you need. The few time-based waits left (poll intervals, drag steps, screenshot settling) carry a comment saying why; `SourceHygieneTests` fails on a `waitForTimeout`/`Thread.sleep` without one.
+- **Independent tests.** Each test creates what it needs (unique names via `CommonUtils.getTimeStampName()` in instance fields, not static ones) and cleans up after itself; classes run in parallel and tests in any order.
+- **Charts**: assert on the rendered data with `ChartDataUtils` instead of screenshots.
 
 # Testing Tickets - Contributor's Guide
 
@@ -71,10 +80,6 @@ Feel free to view the current Issues for more detailed examples!
 - **When:** ...
 - **Then:** ...
 
-
-### Docker setup
-
-+ Follow docker instructions found in [here](docker/README.md)
 
 ### Run Trace Viewer
 - To run Trace Viewer, please enable traces before running the test in config.properties or local.properties

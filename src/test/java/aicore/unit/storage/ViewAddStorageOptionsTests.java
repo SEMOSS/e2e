@@ -91,7 +91,7 @@ public class ViewAddStorageOptionsTests extends AbstractPlaywrightTestBase {
 	private static void validateOptionsWithIcon(final String catalog, final String groupName, final String supportedOptions,
 			List<Map<String, String>> rows, Page page) {
 		for (Map<String, String> row : rows) {
-			String sectionName = row.get(groupName);
+			// storage has a single group, so the add page shows its options without a group tab
 			String expectedOptions = row.get(supportedOptions);
 			// Verify section is visible
 //			boolean isSectionVisible = AddCatalogPageBaseUtils.verifySectionIsVisible(page, catalog, sectionName);
@@ -99,12 +99,12 @@ public class ViewAddStorageOptionsTests extends AbstractPlaywrightTestBase {
 			String[] expectedOptionsArray = expectedOptions.split(", ");
 			for (String optionName : expectedOptionsArray) {
 				// Verify option is visible
-				boolean isOptionVisible =  AddCatalogPageBaseUtils.verifyOptionIsVisible(page, catalog, sectionName, optionName);
+				boolean isOptionVisible =  AddCatalogPageBaseUtils.verifyOptionIsVisible(page, catalog, optionName);
 				Assertions.assertTrue(isOptionVisible, optionName + " option not visible");
 				// Verify icon is visible
-				Locator icon = AddCatalogPageBaseUtils.getIconByLabel(page, catalog, sectionName, optionName);
+				Locator icon = AddCatalogPageBaseUtils.getIconByLabel(page, catalog, optionName);
 				icon.waitFor();
-				boolean isIconVisible = AddCatalogPageBaseUtils.isIconVisible(page, catalog, sectionName, optionName);
+				boolean isIconVisible = AddCatalogPageBaseUtils.isIconVisible(page, catalog, optionName);
 				Assertions.assertTrue(isIconVisible, optionName + " icon is not visible");
 				// verify icon is not broken
 				String iconUrl = icon.getAttribute("src");
