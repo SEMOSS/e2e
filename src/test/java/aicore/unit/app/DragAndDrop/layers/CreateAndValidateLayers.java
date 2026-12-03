@@ -1,4 +1,6 @@
 package aicore.unit.app.DragAndDrop.layers;
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,14 +49,12 @@ public class CreateAndValidateLayers extends AbstractPlaywrightTestBase {
 	            "Expected user is not on page '" + pageName + "'.");
 	}
 	
-	private void verifyLayerDuplicated(Page page, String layerName) {
-	    Assertions.assertTrue(
-	            LayersPageUtils.isLayerDuplicated(page, layerName),
-	            "Expected layer '" + layerName + "' to be duplicated.");
-	}
+	private void verifyLayerCount(Page page, int expected) {
+        assertThat(LayersPageUtils.layerItems(page)).hasCount(expected);
+    }
 	
 	private void verifyLayerDeleted(Page page, String layerName) {
-	    Assertions.assertFalse(
+	    Assertions.assertTrue(
 	            LayersPageUtils.isLayerDeleted(page, layerName),
 	            "Expected layer '" + layerName + "' to be deleted.");
 	}
@@ -118,8 +118,9 @@ public class CreateAndValidateLayers extends AbstractPlaywrightTestBase {
 	    DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Scatter Plot");
 	    DragAndDropBlocksPageUtils.blockDropPosition(page, "Scatter Plot");
 		LayersPageUtils.clickOnTabInLeftPanel(page, "Layers");
+		int layersBefore = LayersPageUtils.layerItems(page).count();
 		LayersPageUtils.duplicateLayer(page, "E-chart");
-		verifyLayerDuplicated(page, "E-chart");
+		verifyLayerCount(page, layersBefore + 1);
 		LayersPageUtils.deleteLayer(page, "Container");
 		verifyLayerDeleted(page, "Container");
 		DragAndDropBlocksPageUtils.clickOnSaveAppButton(page);
