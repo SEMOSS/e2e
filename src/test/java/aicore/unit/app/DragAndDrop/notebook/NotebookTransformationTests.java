@@ -15,18 +15,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import com.microsoft.playwright.Page;
-
-import aicore.pages.database.AddDatabaseFormUtils;
 import aicore.pages.home.HomePageUtils;
-import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
-import aicore.utils.AddDatabasePageUtils;
-import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CatalogPageUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
