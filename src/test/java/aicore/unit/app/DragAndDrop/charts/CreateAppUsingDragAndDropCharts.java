@@ -26,6 +26,8 @@ import aicore.utils.page.app.DragAndDropBlocksPageUtils;
 import aicore.utils.page.app.NotebookPageUtils;
 import aicore.utils.page.app.TemplateCreationUtils;
 
+// TODO (Sarah Omara): need to rerun this one, 8 of 9 were failing last time.
+// "More actions" is not found in a few of them
 public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 	private String appName;
 	private int initialChartCount;
@@ -197,42 +199,42 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 
 	        Arguments.of(
 	                "Scatter Plot",
-	                "AGE, BLOODPRESSURE, BMI, GLUCOSE",
+	                "Age, BloodPressure, BMI, Glucose",
 	                "Select Label, Select X Axis, Select Y Axis, Select Tooltip"),
 
 	        Arguments.of(
 	                "Line Chart",
-	                "AGE, BLOODPRESSURE, BMI",
+	                "Age, BloodPressure, BMI",
 	                "Select X Axis, Select Y Axis, Select Tooltip"),
 
 	        Arguments.of(
 	                "Bar Chart",
-	                "AGE, BLOODPRESSURE",
+	                "Age, BloodPressure",
 	                "Select X Axis, Select Y Axis"),
 
 	        Arguments.of(
 	                "Bar Chart - Stacked",
-	                "AGE, BMI, GLUCOSE, INSULIN",
+	                "Age, BMI, Glucose, Insulin",
 	                "Select X Axis, Select Y Axis, Select Category, Select Tooltip"),
 
 	        Arguments.of(
 	                "Pie Chart",
-	                "AGE, BLOODPRESSURE",
+	                "Age, BloodPressure",
 	                "Select Label, Select Value"),
 
 	        Arguments.of(
 	                "Gantt Chart",
-	                "TASK_NAME, START_DATE, END_DATE, TASK_GROUP, MILESTONE, TOOLTIP",
+	                "Task_Name, Start_Date, End_Date, Task_Group, Milestone, Tooltip",
 	                "Select Task, Select Start Date, Select End Date, Select Task Group, Select MileStone, Select Tooltip"),
 
 	        Arguments.of(
 	                "Dendrogram Chart",
-	                "AGE, BLOODPRESSURE",
+	                "Age, BloodPressure",
 	                "Select Dimensions, Select Facet"),
 
 	        Arguments.of(
 	                "World Map Chart",
-	                "DIABETES_UNIQUE_ROW_ID, AGE, BMI, SKINTHICKNESS, TOOLTIP",
+	                "DIABETES_UNIQUE_ROW_ID, Age, BMI, SkinThickness, Tooltip",
 	                "Select Label, Select Latitude, Select Longitude, Select Size, Select Tooltip")
 	    );
 	}
@@ -272,6 +274,7 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 		        "Age, BloodPressure, BMI, DiabetesPedigreeFunction, DIABETES_UNIQUE_ROW_ID, End_Date, Glucose, Insulin, Milestone, Outcome, Pregnancies, SkinThickness, Start_Date, Task_Group, Task_Name, Tooltip");
 		
 		NotebookPageUtils.selectAllColumns(page);
+		NotebookPageUtils.clickOnImportButton(page);
 		NotebookPageUtils.deleteFirstCell(page);
 		NotebookPageUtils.enterDataLimit(page, "20");
 		NotebookPageUtils.clickOnRunCellButton(page);

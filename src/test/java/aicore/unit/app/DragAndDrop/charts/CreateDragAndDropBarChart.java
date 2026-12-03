@@ -4,6 +4,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 import aicore.pages.home.HomePageUtils;
@@ -13,6 +14,7 @@ import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
+import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
 import aicore.utils.page.app.BlockSettingsUtils;
@@ -23,6 +25,8 @@ import aicore.utils.page.app.TemplateCreationUtils;
 import aicore.utils.annotations.ResourceUploadLock;
 import aicore.utils.TestResources; 
 
+
+// TODO (Sarah Omara): rerun this. Edit_YAxis_Tool fails on the image compare.
 
 public class CreateDragAndDropBarChart extends AbstractPlaywrightTestBase {
 	private String frameId;
@@ -246,10 +250,7 @@ public class CreateDragAndDropBarChart extends AbstractPlaywrightTestBase {
 	    DragAndDropBlocksPageUtils.clickOnDroppedBlock(page, blockName);
 	}
 	
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-    public void DragAndDropDataBarChart_test(@PWPage Page page) {
-		page.pause();
+	private void bindBarChartData(Page page) {
 		dragAndSelectBlock(page, "Bar Chart");
 		BlockSettingsUtils.clickOnBlockSettingsOption(page);
 		BlockSettingsUtils.clickOnDataTab(page);
@@ -257,13 +258,18 @@ public class CreateDragAndDropBarChart extends AbstractPlaywrightTestBase {
 		dragColumnToField(page, "Age", "Select X Axis");
 		dragColumnToField(page, "Glucose", "Select Y Axis");
 		DragAndDropBlocksPageUtils.clickOnToolTab(page);
+	}
+
+
+	@Test
+	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
+	public void DragAndDropDataBarChart_test(@PWPage Page page) {
+		bindBarChartData(page);
 		DragAndDropBlocksPageUtils.clickOnToolOption(page, "Conditional");
-		verifyConditional(page, false, true);		
+		verifyConditional(page, false, true);
 		DragAndDropBlocksPageUtils.clickOnToolOption(page, "Color Palette");
 		verifyColorPalette(page, "Add Color");
 		verifyColorPalette(page, "Change Color");
-		
-		page.pause();
 		verifyToolMatchesBaseline(page, "Color_Palette_Tool", "Bar Chart");
 		DragAndDropBlocksPageUtils.clickOnDroppedBlock(page, "Bar Chart");
 		DragAndDropBlocksPageUtils.clickOnToolTab(page);
@@ -281,10 +287,10 @@ public class CreateDragAndDropBarChart extends AbstractPlaywrightTestBase {
 		verifyToolMatchesBaseline(page, "Value_Labels_Tool", "Bar Chart");
 		DragAndDropBlocksPageUtils.clickOnToolOption(page, "Bar Style");
 		DragAndDropBlocksPageUtils.updateBarStyle(page, BarStyleValues);
-		verifyToolMatchesBaseline(page, "BarStyleValues", "Bar Chart");		
+		verifyToolMatchesBaseline(page, "BarStyleValues", "Bar Chart");
 		DragAndDropBlocksPageUtils.clickOnToolOption(page, "Chart Title");
 		DragAndDropBlocksPageUtils.updateToolSettings(page, "Chart_Title_Tool", ChartTitleValues);
-		verifyToolMatchesBaseline(page, "Resizing_Tool", "Bar Chart");		
+		verifyToolMatchesBaseline(page, "Chart_Title_Tool", "Bar Chart");
 		DragAndDropBlocksPageUtils.clickOnToolOption(page, "Resizing");
 		DragAndDropBlocksPageUtils.updateToolSettings(page, "Resizing", ResizingValues);
 		verifyToolMatchesBaseline(page, "Resizing_Tool", "Bar Chart");
