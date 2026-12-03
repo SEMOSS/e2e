@@ -11,9 +11,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -21,6 +23,7 @@ import com.microsoft.playwright.Page;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
+import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
 import aicore.utils.page.app.BlockSettingsUtils;
@@ -82,8 +85,6 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 	
 	static Stream<Arguments> textSectionBlocks() {
 		return Stream.of(
-				Arguments.of("Link", "https://playwright.dev/", "Test App Link", "Bold, Italic",
-						"Bold, Italic, Underlined", "Times New Roman", "#ff5733", "Center"),
 				Arguments.of("Text (h1)", "", "Heading 1 block", "Italic, Underlined", "Bold, Italic, Underlined",
 						"Times New Roman", "#ff6666", "Center"),
 				Arguments.of("Text (h2)", "", "Heading 2 block", "Italic, Underlined", "Bold, Italic, Underlined",
@@ -104,9 +105,24 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 
 
 	@ParameterizedTest(name = "Drag and Drop Text section {0} block")
-	@DisplayName("TC02_Drag and Drop Text section block - styling and destination")
+	@MethodSource("textSectionBlocks")
+	@DisplayName("TC02_Drag and Drop Text section block - styling")
 	void testDragAndDropTextSectionBlock(String blockName, String destination, String text, String styles,
 			String expectedStyles, String font, String hexColor, String textAlignment, @PWPage Page page) {
+		verifyTextSectionBlock(page, blockName, destination, text, styles, expectedStyles, font, hexColor,
+				textAlignment);
+	}
+
+	@Test
+	@Tag(TestTags.FE_BUG) // Link is not rendered underlined and its Underlined style button is disabled
+	@DisplayName("TC02_Drag and Drop Text section Link block - styling and destination")
+	void testDragAndDropLinkBlock(@PWPage Page page) {
+		verifyTextSectionBlock(page, "Link", "https://playwright.dev/", "Test App Link", "Bold, Italic",
+				"Bold, Italic, Underlined", "Times New Roman", "#ff5733", "Center");
+	}
+
+	private void verifyTextSectionBlock(Page page, String blockName, String destination, String text, String styles,
+			String expectedStyles, String font, String hexColor, String textAlignment) {
 
 		DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, blockName);
 		DragAndDropBlocksPageUtils.blockDropPosition(page, blockName);
@@ -164,6 +180,7 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 	}
 
 	@Test
+	@Tag(TestTags.FE_BUG) // Logs block stays empty after binding the query; Cucumber twin is @ApplicationBugFailure
 	@DisplayName("TC03_Drag and Drop Text section Logs block")
 	void testDragAndDropLogsBlock(@PWPage Page page) {
 		NotebookPageUtils.clickOnNotebooksOption(page);
