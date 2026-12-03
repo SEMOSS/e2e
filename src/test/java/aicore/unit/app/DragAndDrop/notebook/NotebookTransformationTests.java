@@ -25,6 +25,7 @@ import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CatalogPageUtils;
+import aicore.utils.DatabaseTestUtils;
 import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
@@ -47,27 +48,7 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 	    logger.info("BEFORE ALL: creating DataBase");
 	    loginAdmin(page);
 	    HomePageUtils.navigateToHomePage(page);
-	    MainMenuUtils.openMainMenu(page);
-	    MainMenuUtils.clickOnOpenDatabase(page);
-	    AddDatabaseFormUtils.clickAddDatabaseButton(page);
-	    CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-	    String uploadedFileName = CatalogCreationFromZipUtil.uploadFile(page, TestResources.TEST_DATABASE_ZIP);
-
-	  
-	    softAssert.assertThat(uploadedFileName)
-	            .as("File name should not be null")
-	            .isNotNull();
-	    softAssert.assertThat(uploadedFileName)
-	            .as("Should be a zip file")
-	            .contains(".zip");
-
-	    CatalogCreationFromZipUtil.clickOnUploadButton_New(page);
-	    CatlogAccessPageUtility.getCatalogAndCopyId(page);
-
-	    softAssert.assertThat(AddDatabasePageUtils.verifyDatabaseTitle(page, TEST_DATABASE_NAME))
-	          .as("Database title is not visible")
-	          .isTrue();
-
+	    DatabaseTestUtils.uploadDatabaseZip(page, TEST_DATABASE_NAME, TestResources.TEST_DATABASE_ZIP);
 	    CatalogPageUtils.clickOnMetadataTab(page);
 
 	    
@@ -208,8 +189,7 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 		
 		NotebookPageUtils.selectTransformationValueFromDropdown(page, "START_DATE", "Start Date Column");
 		NotebookPageUtils.selectTransformationValueFromDropdown(page, "END_DATE", "End Date Column");
-		
-		//review this step
+				
 		//NotebookPageUtils.selectTransformationValueFromDropdown(page, "day", "Unit of Measure");
 		
 		NotebookPageUtils.enterColumnName(page, "DATE_DIFF_DAYS");

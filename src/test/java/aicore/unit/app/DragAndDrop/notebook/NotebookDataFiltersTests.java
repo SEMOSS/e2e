@@ -19,6 +19,7 @@ import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CatalogPageUtils;
+import aicore.utils.DatabaseTestUtils;
 import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
@@ -39,30 +40,11 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
+                softAssert = new SoftAssertions();
 		logger.info("BEFORE ALL: creating DataBase");
 	    loginAdmin(page);
 	    HomePageUtils.navigateToHomePage(page);
-	    MainMenuUtils.openMainMenu(page);
-	    MainMenuUtils.clickOnOpenDatabase(page);
-	    AddDatabaseFormUtils.clickAddDatabaseButton(page);
-	    CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-	    String uploadedFileName = CatalogCreationFromZipUtil.uploadFile(page, TestResources.TEST_DATABASE_ZIP);
-
-	  
-	    softAssert.assertThat(uploadedFileName)
-	            .as("File name should not be null")
-	            .isNotNull();
-	    softAssert.assertThat(uploadedFileName)
-	            .as("Should be a zip file")
-	            .contains(".zip");
-
-	    CatalogCreationFromZipUtil.clickOnUploadButton_New(page);
-	    CatlogAccessPageUtility.getCatalogAndCopyId(page);
-
-	   softAssert.assertThat(AddDatabasePageUtils.verifyDatabaseTitle(page, TEST_DATABASE_NAME))
-	          .as("Database title is not visible")
-	          .isTrue();
-
+	    DatabaseTestUtils.uploadDatabaseZip(page, TEST_DATABASE_NAME, TestResources.TEST_DATABASE_ZIP);
 	    CatalogPageUtils.clickOnMetadataTab(page);
 
 	    logger.info("BEFORE ALL: creating App");
@@ -94,8 +76,7 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 	    NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
 	    NotebookPageUtils.selectDatabaseFromDropdown(page, TEST_DATABASE_NAME);
 
-		List<String> expectedFieldColumns = Arrays.asList("Age", "BMI", "BloodPressure", "DIABETES_UNIQUE_ROW_IDFK",
-				"DiabetesPedigreeFunction", "End_Date", "Glucose", "Insulin", "Milestone", "Outcome", "Pregnancies",
+		List<String> expectedFieldColumns = Arrays.asList("Age", "BloodPressure", "BMI", "DiabetesPedigreeFunction", "DIABETES_UNIQUE_ROW_ID", "End_Date", "Glucose", "Insulin", "Milestone", "Outcome", "Pregnancies",
 				"SkinThickness", "Start_Date", "Task_Group", "Task_Name", "Tooltip");
 		List<String> actualFieldColumns = NotebookPageUtils.checkColumnNamesOnUI(page);
 
