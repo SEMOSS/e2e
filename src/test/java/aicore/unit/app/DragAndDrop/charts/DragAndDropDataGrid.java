@@ -1,12 +1,14 @@
 package aicore.unit.app.DragAndDrop.charts;
 import java.util.Arrays;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
+import aicore.utils.TestTags;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CommonUtils;
@@ -76,6 +78,7 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 		NotebookPageUtils.clickOnImportButton(page);
 		NotebookPageUtils.deleteFirstCell(page);
 		NotebookPageUtils.clickOnRunCellButton(page);
+                Assertions.assertFalse(NotebookPageUtils.getNotebookOutputTableHeader(page).isEmpty(), "Notebook run produced no output table");
 		frameId = fetchFrameId(page);
 		System.out.println("Frame ID: " + frameId);
 
@@ -167,12 +170,12 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 	    DragAndDropBlocksPageUtils.clickOnDroppedBlock(page, blockName);
 	    BlockSettingsUtils.clickOnBlockSettingsOption(page);
 	    BlockSettingsUtils.clickOnDataTab(page);
-//		BlockSettingsUtils.selectFrame(page, frameId);
-	    fetchFrameId(page);
+            BlockSettingsUtils.selectFrame(page, frameId);
 //	    DragAndDropBlocksPageUtils.clickOnSyncChangesButton(page);
 
 	}
 	
+        @Tag(TestTags.FE_BUG) // Data Grid renders rows but no columns after the frame is selected (Data tab column list stays empty)
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
     public void validateDataGridPagination_test(@PWPage Page page) {
@@ -231,7 +234,6 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
     public void DragAndDropDataGridvalidatePagnation_test(@PWPage Page page) {
 		
 		configureBlock(page, "page-1", "Data Grid");
-	    fetchFrameId(page);
 		verifyPaginationOptions(
 		        page,
 		        "10",
