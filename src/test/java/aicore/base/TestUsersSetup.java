@@ -53,22 +53,42 @@ public final class TestUsersSetup {
 		}
 	}
 
+	/**
+	 * Registers every user, then grants the second admin; a step that fails is logged and the rest still run, and the
+	 * failures are reported together at the end
+	 */
 	public static void createUsers(Page page) {
 		String adminUser = ConfigUtils.getValue(AICoreTestConstants.NATIVE_USERNAME);
 		String adminPassword = ConfigUtils.getValue(AICoreTestConstants.NATIVE_PASSWORD);
-		setupInitialAdmin(page, adminUser);
-		registerUser(page, adminUser, adminPassword);
-
 		String adminUser2 = ConfigUtils.getValue(AICoreTestConstants.ADMIN_USERNAME);
-		registerUser(page, adminUser2, ConfigUtils.getValue(AICoreTestConstants.ADMIN_PASSWORD));
-		makeUserAdmin(adminUser, adminPassword, adminUser2);
+		setupInitialAdmin(page, adminUser);
 
-		registerUser(page, ConfigUtils.getValue(AICoreTestConstants.AUTHOR_USERNAME),
-				ConfigUtils.getValue(AICoreTestConstants.AUTHOR_PASSWORD));
-		registerUser(page, ConfigUtils.getValue(AICoreTestConstants.EDITOR_USERNAME),
-				ConfigUtils.getValue(AICoreTestConstants.EDITOR_PASSWORD));
-		registerUser(page, ConfigUtils.getValue(AICoreTestConstants.READ_USERNAME),
-				ConfigUtils.getValue(AICoreTestConstants.READ_PASSWORD));
+		java.util.List<String> failures = new java.util.ArrayList<>();
+		String[][] users = { { adminUser, adminPassword },
+				{ adminUser2, ConfigUtils.getValue(AICoreTestConstants.ADMIN_PASSWORD) },
+				{ ConfigUtils.getValue(AICoreTestConstants.AUTHOR_USERNAME),
+						ConfigUtils.getValue(AICoreTestConstants.AUTHOR_PASSWORD) },
+				{ ConfigUtils.getValue(AICoreTestConstants.EDITOR_USERNAME),
+						ConfigUtils.getValue(AICoreTestConstants.EDITOR_PASSWORD) },
+				{ ConfigUtils.getValue(AICoreTestConstants.READ_USERNAME),
+						ConfigUtils.getValue(AICoreTestConstants.READ_PASSWORD) } };
+		for (String[] user : users) {
+			try {
+				registerUser(page, user[0], user[1]);
+			} catch (RuntimeException | AssertionError e) {
+				logger.error("Registering {} failed", user[0], e);
+				failures.add("register " + user[0] + ": " + e.getMessage());
+			}
+		}
+		try {
+			makeUserAdmin(adminUser, adminPassword, adminUser2);
+		} catch (RuntimeException e) {
+			logger.error("Making {} admin failed", adminUser2, e);
+			failures.add("make " + adminUser2 + " admin: " + e.getMessage());
+		}
+		if (!failures.isEmpty()) {
+			throw new IllegalStateException("User setup had failures:\n  " + String.join("\n  ", failures));
+		}
 	}
 
 	/** On a fresh server, the setAdmin page names the first admin */
@@ -106,7 +126,14 @@ public final class TestUsersSetup {
 		page.getByTestId("loginPage-textField-passwordRegister").fill(password);
 		page.getByTestId("loginPage-textField-passwordConfirm").fill(password);
 		page.getByTestId("loginPage-button-register").click();
-		assertThat(page.getByText("Account registration successful. Log in below.")).isVisible();
+		// a rejected registration (e.g. a password the server's rules refuse) shows its reason instead
+		try {
+			assertThat(page.getByText("Account registration successful. Log in below.")).isVisible();
+		} catch (AssertionError e) {
+			String shown = page.locator("[role=alert], .MuiAlert-message, .MuiFormHelperText-root").allInnerTexts()
+					.toString();
+			throw new AssertionError("Registration of " + userName + " not confirmed; the page shows: " + shown, e);
+		}
 		logger.info("Registered {}", userName);
 	}
 
@@ -120,8 +147,12 @@ public final class TestUsersSetup {
 	 * a 302, which a client can't tell apart from other redirects)
 	 */
 	private static boolean nativeLogin(HttpClient client, String userName, String password) {
+		return nativeLoginStatus(client, userName, password) == 200;
+	}
+
+	private static int nativeLoginStatus(HttpClient client, String userName, String password) {
 		return postForm(client, "api/auth/login", "username", userName, "password", password, "disableRedirect",
-				"true") == 200;
+				"true");
 	}
 
 	/**
@@ -130,8 +161,11 @@ public final class TestUsersSetup {
 	 */
 	private static void makeUserAdmin(String adminUser, String adminPassword, String userName) {
 		HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
-		if (!nativeLogin(client, adminUser, adminPassword)) {
-			throw new IllegalStateException("Could not log in as " + adminUser + " to make " + userName + " admin");
+		int loginStatus = nativeLoginStatus(client, adminUser, adminPassword);
+		if (loginStatus != 200) {
+			throw new IllegalStateException("Could not log in as " + adminUser + " to make " + userName
+					+ " admin: api/auth/login answered " + (loginStatus == -1 ? "nothing (see the warning above)"
+							: "HTTP " + loginStatus + " (401: wrong user name or password)"));
 		}
 		JsonObject user = findNativeUser(client, userName);
 		JsonElement admin = user.get("admin");
@@ -188,9 +222,13 @@ public final class TestUsersSetup {
 				.header("Content-Type", "application/x-www-form-urlencoded")
 				.POST(HttpRequest.BodyPublishers.ofString(form.toString())).build();
 		try {
-			return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+			HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+			if (response.statusCode() >= 400) {
+				logger.info("POST to {} answered HTTP {}: {}", apiPath, response.statusCode(), response.body());
+			}
+			return response.statusCode();
 		} catch (IOException e) {
-			logger.warn("POST to {} failed", apiPath, e);
+			logger.warn("POST to {} ({}) failed", apiPath, request.uri(), e);
 			return -1;
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
