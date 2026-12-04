@@ -95,7 +95,7 @@ public final class TestUsersSetup {
 	private static void setupInitialAdmin(Page page, String userName) {
 		page.navigate(UrlUtils.getApi("setAdmin/"));
 		if (!page.url().equals(UrlUtils.getApi("setAdmin/"))) {
-			logger.info("Initial admin already set (redirected to {})", page.url());
+			logger.info("Initial admin already set (redirected to {}); {} must already be an admin", page.url(), userName);
 			return;
 		}
 		page.locator("#user-id").fill(userName);
@@ -105,7 +105,8 @@ public final class TestUsersSetup {
 		if (response.status() == 200) {
 			logger.info("Set initial admin {}", userName);
 		} else {
-			logger.info("Initial admin not set (server answered {}): it is set already", response.status());
+			logger.info("Initial admin not set (server answered {}): it is set already; {} must already be an admin",
+					response.status(), userName);
 		}
 	}
 
@@ -195,6 +196,13 @@ public final class TestUsersSetup {
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 			throw new IllegalStateException("Interrupted while looking up user " + userName, e);
+		}
+		if (response.statusCode() == 401 || response.statusCode() == 403) {
+			// the initial admin is whoever was named first on the setAdmin page, e.g. by hand when the server came up
+			throw new IllegalStateException("The logged-in user is not an admin (HTTP " + response.statusCode()
+					+ "): the server's initial admin was set to someone else before this ran. Log in as that admin, make "
+					+ ConfigUtils.getValue(AICoreTestConstants.NATIVE_USERNAME) + " and " + userName
+					+ " admins (Settings > Admin > Members), then run this again");
 		}
 		if (response.statusCode() != 200) {
 			throw new IllegalStateException("Looking up user " + userName + " failed with HTTP " + response.statusCode());

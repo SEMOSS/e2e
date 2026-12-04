@@ -41,6 +41,7 @@ public class MainMenuUtils extends AbstractBasePage {
 	private static final String STORAGE_MENU_BUTTON_DATA_TEST_ID = "sidebar-Storage-btn";
 	private static final String VECTOR_MENU_BUTTON_DATA_TEST_ID = "sidebar-Vector-btn";
 	private static final String GUARDRAIL_MENU_BUTTON_DATA_TEST_ID = "sidebar-Guardrail-btn";
+	private static final String AUTOMATION_MENU_BUTTON_DATA_TEST_ID = "sidebar-Automations-btn";
 
 	// settings
 	private static final String SETTINGS_MENU_BUTTON_DATA_TEST_ID = "sidebar-settings-btn";
@@ -131,6 +132,13 @@ public class MainMenuUtils extends AbstractBasePage {
 	public static void clickOnOpenAppLibrary(Page page) {
 		logger.info("Opening App Page");
 		Locator locator = page.getByTestId(APP_MENU_BUTTON_DATA_TEST_ID);
+		clickOnLocatorAndCLoseMainMenu(page, locator);
+	}
+
+	@Step("Click on Open Automation Catalog")
+	public static void clickOnOpenAutomation(Page page) {
+		logger.info("Opening Automation Page");
+		Locator locator = page.getByTestId(AUTOMATION_MENU_BUTTON_DATA_TEST_ID);
 		clickOnLocatorAndCLoseMainMenu(page, locator);
 	}
 
