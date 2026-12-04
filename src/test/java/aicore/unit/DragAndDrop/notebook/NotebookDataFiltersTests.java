@@ -132,7 +132,7 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		NotebookPageUtils.clickOnRuleButton(page, isNestedRule ? "Add Nested Rule" : "Add Rule");
 		NotebookPageUtils.getDefaultOperator(page, "AND");
 		NotebookPageUtils.selectColumnFromDropdown(page, column);
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
+		// the operator is left at its default, Equals
 		NotebookPageUtils.enterValueInInput(page, value);
 	}
 
@@ -177,7 +177,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
 		
 		
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		
 		NotebookPageUtils.enterValueInInput(page, "30");
 		NotebookPageUtils.deleteFirstCell(page);
@@ -194,7 +193,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		openNotebookAndStartDataFilter(page, "Filter Data");
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "30");
 
 		addNestedRule(page, false, "BloodPressure", "92");
@@ -209,7 +207,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		openNotebookAndStartDataFilter(page, "Filter Data");
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "30");
 
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
@@ -217,7 +214,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		
 		NotebookPageUtils.changeOperatorTo(page, "OR");
 		NotebookPageUtils.selectColumnFromDropdown(page, "BloodPressure");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "92");
 
 		runFilterAndAssert(page, Arrays.asList("Age", "BloodPressure"), Arrays.asList("30", "92"), "OR");
@@ -230,7 +226,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		openNotebookAndStartDataFilter(page, "Filter Data");
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "30");
 
 		addNestedRule(page, true, "BloodPressure", "92");
@@ -247,7 +242,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		openNotebookAndStartDataFilter(page, "Filter Data");
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "30");
 
 		addNestedRule(page, true, "BloodPressure", "92");

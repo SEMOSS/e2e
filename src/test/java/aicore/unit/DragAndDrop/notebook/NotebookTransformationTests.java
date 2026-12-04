@@ -152,11 +152,8 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 		NotebookPageUtils.clickOnIncludeTimeCheckbox(page);
 		NotebookPageUtils.clickOnRunAllCellButton(page);
 
-//		List<String> expectedHeaderNamesIncludeTime = Arrays.asList("BMI", "BMI_IncludeTime");
-//		List<String> actualHeaderNamesIncludeTime = NotebookPageUtils.getNotebookOutputTableHeader(page);
 //		Assertions.assertEquals(expectedHeaderNamesIncludeTime, actualHeaderNamesIncludeTime,
 //				"Headers are not matching");
-//		verifyColumnValuesAreTodaysDateWithCurrentTime(page, "BMI_IncludeTime");
 
 		NotebookPageUtils.clickOnIncludeTimeCheckbox(page);
 		NotebookPageUtils.enterColumnName(page, "BMI_ExcludeTime");
@@ -185,9 +182,6 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 		
 		NotebookPageUtils.selectTransformationValueFromDropdown(page, "START_DATE", "Start Date Column");
 		NotebookPageUtils.selectTransformationValueFromDropdown(page, "END_DATE", "End Date Column");
-		
-		//review this step
-		//NotebookPageUtils.selectTransformationValueFromDropdown(page, "day", "Unit of Measure");
 		
 		NotebookPageUtils.enterColumnName(page, "DATE_DIFF_DAYS");
 		NotebookPageUtils.clickOnRunAllCellButton(page);

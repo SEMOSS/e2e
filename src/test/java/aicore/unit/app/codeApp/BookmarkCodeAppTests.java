@@ -67,9 +67,6 @@ public class BookmarkCodeAppTests extends AbstractPlaywrightTestBase {
 	
 	@Test
 	void testBookmarkAndVerifyToastMessageAndPresenceOnAppHomePage(@PWPage Page page) {
-//		MainMenuUtils.openMainMenu(page);
-//		MainMenuUtils.clickOnOpenAppLibrary(page);
-//		AppPageUtils.searchApp(page, testAppName, null);
 		UploadCatalogUtils.seeFileTabIsOpenByDefault(page);
 		CreateAppPopupUtils.userClickOnBreadcrumbLink(page, testAppName, null);
 		AppPageUtils.clickOnOpenAppButtonOnDetailPage(page);

@@ -23,7 +23,6 @@ import aicore.utils.CommonUtils;
 
 public class EditModelPageUtils {
 
-//	private static final String SEARCHED_MODEL_XPATH = "//p[text()='{modelName}']";
 	private static final String SEARCHED_MODEL_XPATH = "//p[@title='{modelName}']";
 	private static final String EDIT_BUTTON_XPATH = "//button[contains(@class, 'MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium ')]";
 	private static final String TAG_TEXTBOX = "Tag";

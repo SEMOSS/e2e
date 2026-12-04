@@ -75,7 +75,6 @@ public class HomePageTests extends AbstractPlaywrightTestBase {
 
 	/////////// BUTTONS
 
-//	@Test
 	public void testClickLaunchPlayground(@PWPage Page page) {
 		// TODO write test to click on "Launch Playground button"
 	}

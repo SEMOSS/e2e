@@ -43,8 +43,6 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 		dbName = "TestDatabase";
 //		acquireTestDatabaseZipLock(() -> 
 		dbID = DatabaseTestUtils.uploadDatabaseZip(page, dbName, fileName);
-//		);
-//		dbID = DatabaseTestUtils.getDatabaseID(page, dbName);
 
 		// edit db metadata for filter tests
 		EditMetadataPageUtils.clickEditIcon(page);
@@ -66,7 +64,6 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 		loginNativeAdmin(page);
 //		releaseTestDatabaseZipLock(()->
 		CommonUtils.deleteCatalogForCleanup(page, dbID); // failures are logged; a test's result isn't replaced by its cleanup's
-//		);
 		logout(page);
 	}
 

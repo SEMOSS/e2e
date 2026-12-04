@@ -363,7 +363,6 @@ public class AppPageUtils {
 	/** Whether the app is listed in the "Bookmarked" section of the My Apps tab (waits briefly). */
 	public static boolean isAppInBookmarkedSection(Page page, String appName) {
 		Locator app = page.locator(BOOKMARKED_SECTION_XPATH + APP_CARD_XPATH.replace("{appName}", appName)).first();
-		// anchor: the app's card is on My Apps either way (in Bookmarked or, once unbookmarked, in All Apps);
 		// waiting for it means the catalog has loaded before a missing Bookmarked card is taken as "not there"
 		AICorePageUtils.waitFor(getAppCard(page, appName));
 		try {
@@ -385,7 +384,6 @@ public class AppPageUtils {
 	public static boolean isAppBookmarked(Page page, String appName) {
 		Locator unbookmark = page.getByLabel("Unbookmark " + appName, new Page.GetByLabelOptions().setExact(true))
 				.first();
-		// anchor: the card's bookmark toggle is rendered in one of its two states ("Bookmark x" / "Unbookmark x");
 		// once it is there a missing "Unbookmark" means not bookmarked rather than not rendered yet
 		AICorePageUtils.waitFor(page.getByLabel("Bookmark " + appName, new Page.GetByLabelOptions().setExact(true))
 				.or(unbookmark).first());

@@ -76,7 +76,6 @@ public class AddFunctionFormUtils extends AbstractBasePage{
 	public static void enterFunctionParameters(Page page, List<Map<String, String>> functionParameters) {
 		for (int i = 0; i < functionParameters.size(); i++) {
 			Map<String, String> parameter = functionParameters.get(i);
-//		for (Map<String, String> parameter : functionParameters) {
 			String paramName = parameter.get("parameterName");
 			String paramType = parameter.get("parameterType");
 			String paramDesc = parameter.get("parameterDescription");
@@ -88,14 +87,6 @@ public class AddFunctionFormUtils extends AbstractBasePage{
 			waitAndFill(addparamNameInput, paramName);
 			
 			// TODO the param type select element does not have an id or label to grab and is not attached to the button so difficult to grab and click an option
-//			Locator addParamTypeButton = page.getByTestId("function-form-input-FUNCTION_PARAMETERS-type-{index}".replace("{index}", "" + i));
-//			waitAndClick(addParamTypeButton);
-////			addParamTypeButton.selectOption(paramType.toLowerCase());
-//			Locator hiddenSelect = addParamTypeButton.locator("xpath=following-sibling::select");
-//			hiddenSelect.selectOption(new SelectOption().setValue(paramType.toLowerCase()));
-			
-//			page.getByTestId(HTTP_METHOD_TYPE_TESTID.replace("{method}", httpMethod)).isVisible();
-//			page.getByTestId(HTTP_METHOD_TYPE_TESTID.replace("{method}", httpMethod)).click();
 			
 			Locator addParamDescInput = page.getByTestId("function-form-input-FUNCTION_PARAMETERS-desc-{index}".replace("{index}", "" + i));
 			waitAndFill(addParamDescInput, paramDesc);

@@ -19,3 +19,5 @@ src/test/resources/data/screenshots/
 /allure-results/
 /test-output/
 /Version*-SNAPSHOT/
+/test-results/
+.DS_Store

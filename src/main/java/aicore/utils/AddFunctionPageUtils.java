@@ -93,7 +93,6 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 		logger.info("Starting: clickOnAccessControl ");
 		Locator btn = page.locator(ACCESS_CONTROL_XPATH);
 		if (!btn.isVisible()) {
-			//AICorePageUtils.waitFor(btn);
 			Waits.waitForElementVisible(btn);
 		}
 		page.locator(ACCESS_CONTROL_XPATH).click();
@@ -179,7 +178,6 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 	}
 
 	public static void closeToastMessage(Page page) {
-		// AICorePageUtils.closeToastMessage(page);
 		Locator toast = page.locator("//li[@data-sonner-toast]").first();
 		toast.waitFor();
 		BoundingBox box = toast.boundingBox();

@@ -141,7 +141,6 @@ public class NLPQueryToGridTemplate extends AbstractPlaywrightTestBase {
 			    AppTemplatePageUtils.validateAges(page, "below", 50),
 			    "Validation failed. Some records do not satisfy the condition: over 50"
 			);
-//		AppTemplatePageUtils.closePreviewWindow(page);
 		// there's no dedicated "close preview" button --- clicking outside the preview popup
 		// will close it
 		AppTemplatePageUtils.clickOutsideThePreviewPopup(page);

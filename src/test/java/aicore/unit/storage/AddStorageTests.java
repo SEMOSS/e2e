@@ -44,12 +44,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
-		
-		System.out.println("starting setup");
-		
-		// while logged in as author, the "Add Storage" button doesn't appear
-		// loginAuthor(page);
-		
+		// an admin: while logged in as author, the "Add Storage" button doesn't appear
 		loginNativeAdmin(page);
 		
 		// add Amazon S3 Storage
@@ -74,41 +69,25 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 			);
 		
 		String catalogAndCopyId = CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		
-//		String expectedMessage = "Successfully added new storage to catalog";
-//		String actualMessage = StoragePageUtils.verifyStorageCreatedToastMessage(page, expectedMessage);
-//		Assertions.assertEquals(actualMessage, expectedMessage, "Storage creation is failed");
-		
-//		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		
-		System.out.println("finishing setup");
+		// TODO check the "Successfully added new storage to catalog" toast (it can be gone before it is read)
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		//HomePageUtils.navigateToHomePage(page);
-		// MainMenuUtils.openMainMenu(page);
 		CommonUtils.deleteCatalogForCleanup(page, catalogName); // failures are logged; a test's result isn't replaced by its cleanup's
 		logout(page);
 	}
 	
 	@Test
 	public void validateUsageOfStorage_test(@PWPage Page page) {
-				
-//		System.out.println("starting test");
-		
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		
 		ViewUsagePageUtils.clickOnUsageTab(page);
 		
-		// commenting out broken assert: the "How to use in Javascript" text verification from the cucumber script
-		// since it's not on the screen
-//		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Javascript"));
+		// the Usage tab has no Javascript example any more
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in REST via Pixel"));
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Python"));
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use with LangChain API"));
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Java"));
-		
-//		System.out.println("finishing test");
 	}
 		
 	@Test
@@ -150,10 +129,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		
 		AddCatalogPageBaseUtils.clickCopyIcon(page);
 		
-		String toastMessage = "ID copied to clipboard";
-		// commenting out broken asserts
-//		flag = AddCatalogPageBaseUtils.verifyCopyToastMessage(page, toastMessage);
-//		Assertions.assertTrue(flag, "copy message is not visible");
+		// TODO check the "ID copied to clipboard" toast (the old check was broken)
 		
 		EditMetadataPageUtils.clickEditIcon(page);
 		
@@ -168,8 +144,6 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		String expectedToastMessage = EditMetadataPageUtils.METADATA_SAVED_TOAST;
 		String actualToastMessage = AddCatalogPageBaseUtils.verifyEditSuccessfullToastMessage(page);
 		Assertions.assertEquals(actualToastMessage, expectedToastMessage);
-		// .waitforEditSuccessToastMessageToDisappear() is commented out in the cucumber methods
-		// AddCatalogPageBaseUtils.waitForEditSuccessToastMessageToDisappear(page);
 		
 		String expectedTags = "embeddings";
 		String[] tagArray = expectedTags.split(", ");
@@ -197,9 +171,8 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
 		SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, catalogName);
 		
-		flag =  StoragePageUtils.verifyChangeAccessButton(page);
-		// commenting out broken assert
-//		Assertions.assertTrue(flag, "User sees Change Access button");
+		// TODO check what a read-only member sees here: the old "sees Change Access button" assert was broken
+		StoragePageUtils.verifyChangeAccessButton(page);
 		
 		logout(page);
 		loginNativeAdmin(page);

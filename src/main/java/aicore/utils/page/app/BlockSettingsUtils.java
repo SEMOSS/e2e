@@ -273,10 +273,6 @@ public class BlockSettingsUtils {
 		Locator editor = page.locator(".monaco-editor");
 		Waits.waitForElementVisible(editor);
 		editor.click();
-		// Locator inputArea = page.locator(".monaco-editor textarea.inputarea");
-		// inputArea.click();
-		// inputArea.press("Control+End");
-		// inputArea.pressSequentially(value);
 		page.keyboard().press("Control+End");
 		page.keyboard().type(value);
 		logger.info("Completed: enterValueInGraphTD with value '{}'", value);

@@ -57,8 +57,6 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 		BlockSettingsUtils.clickOnBlockSettingsOption(page);
 		
 		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
-		
-		//BlockSettingsUtils.closeBlockSettings(page);
 
 	}
 

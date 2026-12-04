@@ -122,13 +122,8 @@ public class HomePageUtils {
 			throw new RuntimeException("Browser Template Button is not visible");
 		} else {
 			button.click();
-//			String currentUrl = page.url();
 			page.waitForLoadState(LoadState.LOAD);
-//			if (!currentUrl.contains("template")) {
-//				throw new RuntimeException("Browser Template page is not opened");
-//			} else {
 			page.goBack();
-//			}
 		}
 	}
 

@@ -27,17 +27,11 @@ import aicore.utils.annotations.PWPage;
 
 public class ViewAndValidateStorageCreationFormTests extends AbstractPlaywrightTestBase {
 	
-//	private static String storageName = "<FUNCTION_NAME>";
 	private static final String storageName = "Amazon S3";
-//	private static String fieldNames = "<FIELD_NAMES>";
 	private static final String fieldNames = "Catalog Name, Region, Bucket, Access key, Secret key";
-//	private static String requiredFields = "<REQUIRED_FIELDS>";
 	private static final String requiredFields = "Catalog Name, Region, Bucket";
 	private String timestamp = CommonUtils.getTimeStampName();
 			
-			
-//	| GROUP        | STORAGE_OPTIONS                                                                                                                                                        |
-//	| Storage      | Amazon S3, CEPH, Dreamhost, Dropbox, Google Cloud, Google Drive, Local File System, Microsoft Azure Blob Storage, Microsoft OneDrive, MinIO, Network File System, SFTP |
 
 	private List<List<String>> raw = Arrays.asList(
 				Arrays.asList("FIELD_NAME", "FIELD_VALUE"),
@@ -102,19 +96,8 @@ public class ViewAndValidateStorageCreationFormTests extends AbstractPlaywrightT
 			Assertions.assertTrue(isFieldVisible, "Field is not visible on form: " + field);
 		}
 		
-//		String requiredFieldLabels = "<REQUIRED_FIELDS>";
 		String requiredFieldLabels = "Catalog Name,Region,Bucket";
-//		When User enters value in below fields
-//	      | FIELD_NAME   | FIELD_VALUE       |
-//	      | Catalog Name | Amazon S3 Storage |
-//	      | Region       | India             |
-//	      | Bucket       | BucketTest        |
-//	      | Access key   | Test123           |
-//	      | Secret key   | Test123           |
-//
 //	    Examples: 
-//	      | FUNCTION_NAME | FIELD_NAMES                                          | REQUIRED_FIELDS              |
-//	      | Amazon S3     | Catalog Name, Region, Bucket, Access key, Secret key | Catalog Name, Region, Bucket |
 		StoragePageUtils.verifyAsteriskMarkOnFields(page, requiredFieldLabels);
 		
 		List<Map<String, String>> rows = convertToMaps(missingCatalogNameValue);

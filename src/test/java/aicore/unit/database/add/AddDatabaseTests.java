@@ -136,13 +136,10 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 		String fileName = TestResources.TEST_DATABASE_ZIP;
 //		acquireTestDatabaseZipLock(()-> 
 		String dbID = DatabaseTestUtils.uploadDatabaseZipThroughUi(page, dbName, fileName);
-		//);
-//		 DatabaseTestUtils.getDatabaseID(page, dbName);
 
 		// delete db
 //		releaseTestDatabaseZipLock(() ->
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
-		//);
 	}
 
 }

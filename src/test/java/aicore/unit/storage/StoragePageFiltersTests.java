@@ -11,7 +11,6 @@ import com.microsoft.playwright.Page;
 
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.storage.AddStorageFormUtils;
-//import com.microsoft.playwright.Locator;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.TestResourceTrackerHelper;

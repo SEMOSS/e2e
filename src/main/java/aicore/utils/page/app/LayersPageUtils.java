@@ -29,9 +29,7 @@ public class LayersPageUtils {
 	private static final String LAYER_BLOCK_ABOVE_XPATH = "//div[contains(@data-id,'{baseLayer}')]/preceding-sibling::div[contains(@data-id,'{reorderedLayer}')]";
 	private static final String LAYER_BLOCK_BELOW_XPATH = "//div[contains(@data-id,'{baseLayer}')]/following-sibling::div[contains(@data-id,'{reorderedLayer}')]";
 	private static final String LAYER_MORE_VERT_ICON_XPATH = "//div[contains(@data-id,'{layerName}')]//button[@aria-label='Layer actions']";
-//	private static final String DELETE_LAYER_XPATH = "//div[text()='Delete']";
 	private static final String DUPLICATE_LAYER_XPATH = "//*[@role='menuitem' and normalize-space()='Duplicate']";
-//	private static final String CONTAINER_OUTSIDE_DROP_ZONE = "//div[contains(@style,'position: absolute') and contains(@style,'height: 8px')]";
 	private static final String DELETE_LAYER_MENU_ITEM_XPATH =
 	        "//*[@role='menuitem' and contains(.,'Delete')]";
 	

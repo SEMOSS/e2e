@@ -105,7 +105,6 @@ public class DatabaseSpecificPageTests extends AbstractPlaywrightTestBase {
 		EditMetadataPageUtils.enterTagName(page, tagName);
 		EditMetadataPageUtils.clickOnSubmit(page);
 		// TODO fix the toast message check
-//		AddCatalogPageBaseUtils.verifyEditSuccessfullToastMessage(page);
 		List<String> tags = EditModelPageUtils.verifyTagNames(page);
 		assertTrue(tags.contains(tagName));
 	}

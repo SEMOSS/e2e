@@ -37,8 +37,6 @@ public class DatabaseAccessControlPageTests extends AbstractPlaywrightTestBase {
 		dbName = "TestDatabase";
 //		acquireTestDatabaseZipLock(()->
 		dbID = DatabaseTestUtils.uploadDatabaseZip(page, dbName, fileName);
-//		);
-//		dbID = DatabaseTestUtils.getDatabaseID(page, dbName);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
 		AddDatabasePageUtils.searchDatabaseCatalog(page, dbName);
@@ -97,7 +95,6 @@ public class DatabaseAccessControlPageTests extends AbstractPlaywrightTestBase {
 	public void tearDown(@PWPage Page page) {
 //		releaseTestDatabaseZipLock(()-> 
 		CommonUtils.deleteCatalogForCleanup(page, dbID);
-		//);
 		logout(page);
 	}
 }

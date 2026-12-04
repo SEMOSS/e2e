@@ -80,7 +80,6 @@ public final class AppExportPageUtils {
 			} catch (IOException e) {
 				throw new RuntimeException("Failed to save downloaded file", e);
 			}
-			// return downloadPath;
 		} else {
 			exportOptionLocator.click();
 		}

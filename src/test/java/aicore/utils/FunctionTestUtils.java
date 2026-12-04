@@ -127,12 +127,6 @@ public class FunctionTestUtils {
 		assertTrue(canSee, "The folder " + folderName + " was expected to be visible but was not");
 	}
 	
-//	public static void verifyUserCanSeeFile(Page page, String fileName) {
-//		CodeAppPageUtils.userCanSeeFile(page, fileName);
-//		boolean isFileVisible = CodeAppPageUtils.userCanSeeFile(page, fileName);
-//		Assertions.assertTrue(isFileVisible, "Default file is not visible");
-//	}
-	
 	public static void validateSearchBar(Page page) {
 		boolean isSearchBarVisible = AddCatalogPageBaseUtils.isSearchBarPresent(page);
 		Assertions.assertTrue(isSearchBarVisible, "Search bar not visible");

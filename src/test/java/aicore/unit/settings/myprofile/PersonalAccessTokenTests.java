@@ -82,7 +82,6 @@ public class PersonalAccessTokenTests extends AbstractPlaywrightTestBase {
 
 		PersonalAccessTokenUtils.clickOnDeleteIcon(page, keyName);
 		// TODO validate delete toast message
-//		MyProfilePageUtils.deleteKeyToastMessage(page);
 	}
 
 }

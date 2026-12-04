@@ -42,8 +42,6 @@ public class FunctionAccessSettingsUtils extends AbstractBasePage{
 	}
 
 	public static String verifyDeleteToastMessage(Page page, String toastMessage) {
-//		Locator locator = page.locator(DELETE_TOAST_MESSAGE.replace("{toastMessage}", toastMessage)).first();
-//		return locator.textContent();
 		return page.locator(DELETE_TOAST_MESSAGE.replace("{toastMessage}", toastMessage)).first().textContent();
 	}
 	

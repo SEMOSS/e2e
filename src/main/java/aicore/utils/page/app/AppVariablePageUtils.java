@@ -156,11 +156,8 @@ public class AppVariablePageUtils {
 	public static void verifyVariablePresentInList(Page page, String variableName, String variableType) {
 		page.locator(VariableListItem.replace("{variableName}", variableName)).isVisible();
 //		boolean variableTypeIsVisible = page.locator(VariableListItem.replace("{variableName}", variableType))
-//				.isVisible();
-//		if (!variableNameIsVisible || !variableTypeIsVisible) {
 //			throw new RuntimeException("Variable '" + variableName + "' with type '" + variableType
 //					+ "' is not visible in the variable list");
-//		}
 	}
 
 	public static void clickOnEditVariableOption(Page page, String variableName) {

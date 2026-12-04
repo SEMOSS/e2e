@@ -80,7 +80,6 @@ public class NotebookScriptingTests extends AbstractPlaywrightTestBase {
 		NotebookPageUtils.deleteFirstCell(page);
 		NotebookPageUtils.enterCodeInQuery(page, "HelloWorld();");
 		
-		//NotebookPageUtils.clickOnRunAllButton(page);
 		NotebookPageUtils.clickOnRunAllCellButton(page);
 
 		NotebookPageUtils.getPixelOutput(page, "HelloWorld();");

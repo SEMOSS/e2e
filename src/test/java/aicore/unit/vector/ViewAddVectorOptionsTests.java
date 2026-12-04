@@ -40,7 +40,6 @@ public class ViewAddVectorOptionsTests extends AbstractPlaywrightTestBase {
 		CatalogPageUtils.clickAddCatalogButton(page, "Vector");
 		Assertions.assertTrue(AddCatalogPageBaseUtils.isSearchBarPresent(page), "Search bar not visible");
 
-		// | VECTOR_OPTIONS |
 		String vectorOptions = "Azure AI Search, Chroma, Elastic Search, FAISS, Milvus, Open Search, PGVector, Pinecone, Weaviate";
 		VectorTestUtils.validateOptionsWithIcon("vector", vectorOptions, page);
 	}

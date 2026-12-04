@@ -18,7 +18,6 @@ public class MyProfilePageUtils {
 
 
 	//TODO check if this or the other works
-//	private static final String EDIT_PROFILE_INFORMATION_STATE_XPATH = "//label[text()='{fieldName}']/following::input | //span[text()='{fieldName}']/parent::button";
 	/** Default AI models card: model pickers (comboboxes) labelled by their field label */
 	private static final String TEXT_GENERATION_MODEL_LABEL = "Text Generation Model";
 	private static final String CODE_GENERATION_MODEL_LABEL = "Code Generation Model";

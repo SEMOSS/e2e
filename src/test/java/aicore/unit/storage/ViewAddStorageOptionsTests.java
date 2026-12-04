@@ -25,33 +25,21 @@ public class ViewAddStorageOptionsTests extends AbstractPlaywrightTestBase {
 	private final String STORAGE_OPTIONS_NAME = "STORAGE_OPTIONS";
 	private final String catalog = "storage";
 	private final String storageOptions = "Amazon S3, CEPH, Dreamhost, Dropbox, Google Cloud, Google Drive, Local File System, Microsoft Azure Blob Storage, Microsoft OneDrive, MinIO, Network File System, SFTP";
-	
-//	| GROUP        | STORAGE_OPTIONS                                                                                                                                                        |
-//	| Storage      | Amazon S3, CEPH, Dreamhost, Dropbox, Google Cloud, Google Drive, Local File System, Microsoft Azure Blob Storage, Microsoft OneDrive, MinIO, Network File System, SFTP |
 
-//	private List<List<String>> raw = Arrays.asList(
 //		    Arrays.asList(GROUP_NAME, STORAGE_OPTION_NAMES),
 //		    Arrays.asList(
 //		        "Storage",
 //		        "Amazon S3, CEPH, Dreamhost, Dropbox, Google Cloud, Google Drive, Local File System, Microsoft Azure Blob Storage, Microsoft OneDrive, MinIO, Network File System, SFTP"
-//		    )
-//		);
 	
 	
 //	// Create test data structure to replace DataTable
 //	// Each entry: [section name, expected count]
-//	Object[][] testData = {
 //		{"How to use in Pixel", 5},
 //		{"How to use in Python", 1},
 //		{"How to use with LangChain API", 1},
 //		{"How to use externally with OpenAI API (with or without our Python SDK)", 4},
 //		{"How to use in Java", 1}
-//	};
-//	
 //	// Validate model catalog id occurences in each section
-//	for (Object[] data : testData) {
-//		String sectionName = (String) data[0];
-//		int expectedCount = (int) data[1];
 	
 	
 	@BeforeEach
@@ -80,11 +68,8 @@ public class ViewAddStorageOptionsTests extends AbstractPlaywrightTestBase {
 		List<Map<String, String>> rows = List.of(
 			    Map.of(GROUP_NAME, catalog, STORAGE_OPTIONS_NAME, storageOptions)
 			);
-//		AbstractAddCatalogBase.validateOptionsWithIcon(catalog, GROUP_NAME, STORAGE_OPTION_NAMES, rows, SetupHooks.getPage());
 		
 		validateOptionsWithIcon(catalog, GROUP_NAME, STORAGE_OPTIONS_NAME, rows, page);
-		
-//		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_STORAGE, catalog));
 
 	}
 	
@@ -94,8 +79,6 @@ public class ViewAddStorageOptionsTests extends AbstractPlaywrightTestBase {
 			// storage has a single group, so the add page shows its options without a group tab
 			String expectedOptions = row.get(supportedOptions);
 			// Verify section is visible
-//			boolean isSectionVisible = AddCatalogPageBaseUtils.verifySectionIsVisible(page, catalog, sectionName);
-//			Assertions.assertTrue(isSectionVisible, sectionName + " section not visible");
 			String[] expectedOptionsArray = expectedOptions.split(", ");
 			for (String optionName : expectedOptionsArray) {
 				// Verify option is visible

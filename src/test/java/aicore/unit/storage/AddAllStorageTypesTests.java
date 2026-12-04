@@ -53,24 +53,12 @@ public class AddAllStorageTypesTests extends AbstractPlaywrightTestBase {
 	}
 
 	private String timestamp = CommonUtils.getTimeStampName();
-	
-	//private final String storageOptions = "Amazon S3, CEPH, Dreamhost, Dropbox, Google Cloud, Google Drive, Local File System, Microsoft Azure Blob Storage, Microsoft OneDrive, MinIO, Network File System, SFTP";
 
 	
-//	| SECTION_NAME | FIELDS      |
-//	| <S1_NAME>    | <S1_FIELDS> |
-//	| <S2_NAME>    | <S2_FIELDS> |
-//	| <S3_NAME>    | <S3_FIELDS> |
-	
-//	private List<List<String>> raw = Arrays.asList(
 //		    Arrays.asList("SECTION_NAME", "FIELDS"),
 //		    Arrays.asList("<S1_NAME>", "<S1_FIELDS>"),
 //		    Arrays.asList("<S2_NAME>", "<S2_FIELDS>"),
 //		    Arrays.asList("<S3_NAME>", "<S3_FIELDS>")
-//		);
-//	
-	
-//	private DataTable dataTable = DataTable.create(raw);	
 	
 	
 	@BeforeEach
@@ -100,10 +88,6 @@ public class AddAllStorageTypesTests extends AbstractPlaywrightTestBase {
 			AddStorageFormUtils.selectStorage(page, storageName);
 			
 			// User can see '<STORAGE_TYPE>' storage creation form with following sections with fields:
-			// | SECTION_NAME | FIELDS      |
-			// | <S1_NAME>    | <S1_FIELDS> |
-			// | <S2_NAME>    | <S2_FIELDS> |
-			// | <S3_NAME>    | <S3_FIELDS> |
 
 			String sectionName = store.s1Name();
 			String fieldsValue = store.s1Fields();
@@ -118,7 +102,6 @@ public class AddAllStorageTypesTests extends AbstractPlaywrightTestBase {
 			checker(page, sectionName, fieldsValue, storageName, storageType);
 						
 			// User can see '<STORAGE_TYPE>' storage creation form with following mandatory fields
-			// | <MANDATORY_FIELDS> |
 			String[] mandatoryFields = store.mandatoryFields().split(", ");
 			for (String field : mandatoryFields) {
 				boolean isFieldMandatory = AddStorageFormUtils.isFieldMandatory(page, storageType, field);
@@ -126,7 +109,6 @@ public class AddAllStorageTypesTests extends AbstractPlaywrightTestBase {
 			}
 			
 			// User fills the '<STORAGE_TYPE>' storage creation form with:
-			// | <FORM_FIELDS> |
 			String[] formFields = store.formFields().split(", ");
 			for (String field : formFields) {
 				if (!field.contains("=")) {

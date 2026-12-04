@@ -42,8 +42,6 @@ public class DragAndDropAppSettingsTests extends AbstractPlaywrightTestBase {
 		Assertions.assertEquals("Welcome to the UI Builder! Drag and drop blocks to use in your app.",
 				DragAndDropBlocksPageUtils.verifyWelcomeText(page), "Mismatch between the expected and actual message");
 
-		// BlockSettingsUtils.closeBlockSettings(page);
-
 		
 		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
 
@@ -143,9 +141,7 @@ public class DragAndDropAppSettingsTests extends AbstractPlaywrightTestBase {
 				"Delete App section is not visible on the Settings page");
 
 		// Is Already in aftermethod
-		//ModelAccessSettingsUtils.clickOnDeleteButton(page);
 		//Assertions.assertTrue(SettingsModelPageUtils.isDeleteSuccessful(page),
-				//"Admin should be able to delete the catalog, but permission error appeared.");
 	}
 
 	@Test

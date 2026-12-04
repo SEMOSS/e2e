@@ -31,7 +31,6 @@ public class PlaygroundTourTests extends AbstractPlaywrightTestBase {
 		//post login, navigate to playground app and verify the tour steps using next button
         loginNativeAdmin(page);
         HomePageUtils.navigateToHomePage(page);
-//		HomePageUtils.clickOnBuildButton(page);
 		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
 		int totalSteps = PlaygroundPageUtils.getTotalSteps(page);
 		Assertions.assertTrue(totalSteps > 0, "Total steps in the tour should be greater than 0.");
@@ -43,7 +42,6 @@ public class PlaygroundTourTests extends AbstractPlaywrightTestBase {
 		}
 		//navigate to playground app and verify the tour steps using skip button
 		HomePageUtils.navigateToHomePage(page);
-//		HomePageUtils.clickOnBuildButton(page);
 		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
 		// launchTour waits for the user menu to be visible
 		PlaygroundPageUtils.openSideBar(page);

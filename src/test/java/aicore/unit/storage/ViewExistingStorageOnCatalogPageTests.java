@@ -95,12 +95,6 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 		MainMenuUtils.clickOnOpenStorage(page);
 		SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
 		
-//		| FILTER_CATEGORY     | FILTER_VALUE      |
-//	    | Tag                 | embeddings, Test1 |
-//	    | Domain              | SAP, AI           |
-//	    | Data Classification | PUBLIC            |
-//	    | Data Restrictions   | FOUO ALLOWED      |
-		
 		String engineName = "storage";
 		final String FILTER_CATEGORY_NAME = "FILTER_CATEGORY";
 		final String FILTER_VALUE_NAME = "FILTER_VALUE";
@@ -136,10 +130,6 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 		MainMenuUtils.clickOnOpenStorage(page);
 		SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
 		StoragePageUtils.clickOnDiscoverableStoragesButton(page);
-		
-//		| FILTER_CATEGORY     | FILTER_VALUE     |
-//	    | Data Classification | RESTRICTED       |
-//	    | Data Restrictions   | INTERNAL ALLOWED |
 		
 		final String FILTER_CATEGORY_NAME = "FILTER_CATEGORY";
 		final String FILTER_VALUE_NAME = "FILTER_VALUE";
@@ -198,11 +188,6 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 		Assertions.assertEquals(expectedTagList, actualTagList);
 		boolean isCreatedDateVisible = EditModelPageUtils.isCreatedDateVisibleOnCard(page);
 		Assertions.assertTrue(isCreatedDateVisible, "Catalog created date is not visible on the catalog card");
-	
-//		| lock                |
-//	    | bookmark            |
-//	    | view logs dashboard |
-//	    | delete              |
 		
 		// the "View Logs Dashboard" card icon was removed from the UI
 		List<String> icons = List.of("lock", "bookmark", "delete");
@@ -247,9 +232,7 @@ public class ViewExistingStorageOnCatalogPageTests extends AbstractPlaywrightTes
 		
 		String expectedToastMessage = "Successfully deleted Amazon S3 Storage";
 		catalogType = "Storage";
-		// commented out due to failing assert
-//		actualMessage = (page.locator(DELETE_TOAST_MESSAGE_XPATH).first()).textContent().trim();
-//		Assertions.assertEquals(expectedToastMessage + timestamp, actualMessage, "Delete message doesn't match");
+		// TODO check the expectedToastMessage toast (the old check failed)
 		
 		// we already deleted the storage,
 		// so we are re-adding the storage so the tearDown() method doesn't break

@@ -88,13 +88,11 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 	}
 
 	// TODO
-//	@Test
 	void testVector(@PWPage Page page) {
 
 	}
 	
 	// TODO
-//	@Test
 	void testStorage(@PWPage Page page) {
 
 	}
@@ -106,7 +104,6 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 		String dbName = "CSV db" + timestamp;
 		String dbID = null;
 		try {
-			// a precondition of the search, so through the API (the import page is tested by the database tests;
 			// it currently creates the database but then fails on its metadata step and stays on the form)
 			dbID = DatabaseTestUtils.createDiabetesCsvDatabase(page, dbName);
 			searchTests(page, dbID);

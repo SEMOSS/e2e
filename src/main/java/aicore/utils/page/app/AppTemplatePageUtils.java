@@ -50,7 +50,6 @@ public class AppTemplatePageUtils {
 	private static final String AREA_CHART_SEE_ON_LANDING_PAGE_XPATH = "//div[@class='vega-embed']";
 	private static final String RESOURCE_TITLE_TEXT = "Resources";
 	private static final String ABOUT_TITLE_TEXT = "About";
-//	private static final String PREVIEWBUTTON_XPATH = "//button//*[name()='svg'][contains(@class,'lucide-eye')]";
 	private static final String PREVIEWBUTTON_XPATH = "//button[.//*[name()='svg' and contains(concat(' ', normalize-space(@class), ' '), ' lucide-eye ')]]";
 
 	private static final String VARIABLE_GUIDE_BLOCKS_TITLE_XAPTH = "//h1[text()='{blockTitle}']";
@@ -168,7 +167,6 @@ public class AppTemplatePageUtils {
 		Locator isPreviewButtonVisible = page.locator(PREVIEW_APP_CANCEL_XPATH).first();
 		if (!isPreviewButtonVisible.isVisible()) {
 			page.locator("body").click();
-			// throw new AssertionError("Preview button is not visible");
 		}
 		isPreviewButtonVisible.click();
 	}
@@ -416,7 +414,6 @@ public class AppTemplatePageUtils {
 	}
 
 	public static void clickOnFetchDataButton(Page page) {
-//		Locator fetchDataButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Fetch Data"));
 		Locator fetchDataButton = page.locator(FETCH_DATA_BUTTON_XPATH).nth(2);
 		AICorePageUtils.waitFor(fetchDataButton);
 		fetchDataButton.click();
@@ -495,14 +492,6 @@ public class AppTemplatePageUtils {
 	}
 	
 	public static void clickSelectUniqueIDDropdownButton(Page page) {
-		
-//		Locator previewDialog = page.getByRole(AriaRole.DIALOG).filter(
-//			    new Locator.FilterOptions().setHas(page.getByRole(AriaRole.HEADING,
-//			        new Page.GetByRoleOptions().setName("Preview")))
-//			);
-//
-//			Locator dropdown = previewDialog.locator("div[data-block='page-1'] div[data-block='select--9490'] button[data-slot='select-trigger'][role='combobox']");
-//			dropdown.click();
 		
 		Locator dropdownButton = page.locator(SELECT_UNIQUE_ID_DROPDOWN_BUTTON_XPATH).nth(2);
 		dropdownButton.click();

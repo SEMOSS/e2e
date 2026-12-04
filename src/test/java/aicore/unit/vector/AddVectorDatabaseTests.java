@@ -127,7 +127,6 @@ public class AddVectorDatabaseTests extends AbstractPlaywrightTestBase {
 
 		ViewUsagePageUtils.clickOnUsageTab(page);
 		// TODO: the Cucumber step "User sees an example of {string} with example code
-		// for Vector DB" calls verifyExample() but never asserts its boolean result;
 		// kept as-is to stay faithful. Consider wrapping these in assertTrue.
 		ViewUsagePageUtils.verifyExample(page, "How to use in Javascript");
 		ViewUsagePageUtils.verifyExample(page, "How to use in Python");

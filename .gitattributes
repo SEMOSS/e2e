@@ -1,0 +1,11 @@
+# Store text files with LF in the repo; checkouts use the platform's line endings (binary files are detected)
+* text=auto
+
+# Scripts that a shell runs must keep LF, also on Windows checkouts
+hooks/* text eol=lf
+mvnw text eol=lf
+*.sh text eol=lf
+
+# Windows scripts keep CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf

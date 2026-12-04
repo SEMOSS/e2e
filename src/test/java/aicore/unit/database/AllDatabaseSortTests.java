@@ -35,12 +35,8 @@ public class AllDatabaseSortTests extends AbstractPlaywrightTestBase {
 		// add 2 zip db
 //		acquireTestDatabaseZipLock(() ->
 		TEST_DB_ID = DatabaseTestUtils.uploadDatabaseZip(page, TestResources.TEST_DATABASE_NAME, TestResources.TEST_DATABASE_ZIP);
-		//);
-//		TEST_DB_ID = DatabaseTestUtils.getDatabaseID(page, TestResources.TEST_DATABASE_NAME);
 //		acquireDiabetesDatabaseZipLock(()->
 		DIABETES_DB_ID = DatabaseTestUtils.uploadDatabaseZip(page, TestResources.DIABETES_DATABASE_NAME, TestResources.DIABETES_DATABASE_ZIP);
-//		);
-//		DIABETES_DB_ID = DatabaseTestUtils.getDatabaseID(page, TestResources.DIABETES_DATABASE_NAME);
 		// need to return back to main engine page
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
@@ -88,10 +84,8 @@ public class AllDatabaseSortTests extends AbstractPlaywrightTestBase {
 		loginNativeAdmin(page);
 //		releaseDiabetesDatabaseZipLock(()-> 
 		CommonUtils.deleteCatalogForCleanup(page, TEST_DB_ID); // failures are logged; a test's result isn't replaced by its cleanup's
-		//);
 //		releaseTestDatabaseZipLock(()-> 
 		CommonUtils.deleteCatalogForCleanup(page, DIABETES_DB_ID); // failures are logged; a test's result isn't replaced by its cleanup's
-//		);
 		logout(page);
 	}
 }

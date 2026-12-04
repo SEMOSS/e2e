@@ -1,13 +1,7 @@
 package aicore.utils;
 
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.awt.image.BufferedImageOp;
-import java.awt.image.ConvolveOp;
-import java.awt.image.Kernel;
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -29,8 +23,6 @@ import javax.imageio.ImageIO;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import com.github.romankh3.image.comparison.ImageComparison;
-import com.github.romankh3.image.comparison.model.ImageComparisonResult;
 import com.microsoft.playwright.JSHandle;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
@@ -225,57 +217,6 @@ public class CommonUtils {
 			logger.error("icon validation failed", e);
 			return false;
 		}
-	}
-
-	public static boolean compareImages(String actualImagePath, String expectedImagePath, String diffImagePath)
-			throws Exception {
-		File actualFile = new File(actualImagePath);
-		File expectedFile = new File(expectedImagePath);
-		File diffFile = new File(diffImagePath);
-		diffFile.getParentFile().mkdirs();
-		if (!expectedFile.exists()) {
-			throw new IllegalStateException("Expected image not found at: " + expectedImagePath);
-		}
-		BufferedImage expected = ImageIO.read(expectedFile);
-		BufferedImage actual = ImageIO.read(actualFile);
-		if (expected.getWidth() != actual.getWidth() || expected.getHeight() != actual.getHeight()) {
-			logger.info("Resizing actual image to match expected dimensions...");
-			actual = resizeImage(actual, expected.getWidth(), expected.getHeight());
-		}
-		expected = applyBlur(expected);
-		actual = applyBlur(actual);
-		ImageComparison imageComparison = new ImageComparison(expected, actual);
-		ImageComparisonResult result = imageComparison.compareImages();
-		double diffPercent = result.getDifferencePercent();
-		logger.info(String.format("Image comparison completed. Difference: %.3f%%", diffPercent));
-		double threshold = 1.5;
-		boolean areSimilar = diffPercent <= threshold;
-		if (!areSimilar) {
-			logger.warn("Images differ beyond acceptable threshold. Creating diff image...");
-			imageComparison.setDestination(diffFile);
-			imageComparison.compareImages();
-		}
-		return areSimilar;
-	}
-
-	private static BufferedImage resizeImage(BufferedImage originalImage, int targetWidth, int targetHeight) {
-		int imageType = originalImage.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB
-				: BufferedImage.TYPE_INT_RGB;
-		BufferedImage resized = new BufferedImage(targetWidth, targetHeight, imageType);
-		Graphics2D g2d = resized.createGraphics();
-		// Consistent cross-platform rendering settings
-		g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-		g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-		g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		g2d.drawImage(originalImage, 0, 0, targetWidth, targetHeight, null);
-		g2d.dispose();
-		return resized;
-	}
-
-	private static BufferedImage applyBlur(BufferedImage image) {
-		float[] kernel = { 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f };
-		BufferedImageOp op = new ConvolveOp(new Kernel(3, 3, kernel));
-		return op.filter(image, null);
 	}
 
 	public static void moveMouseToCenter(Page page, Locator locator, int steps) {

@@ -293,14 +293,6 @@ public class PlaywrightExtension implements BeforeAllCallback, AfterAllCallback,
 			Allure.addAttachment("Test Logs - " + testName, "text/plain", logs, ".log");
 		}
 
-//		try {
-//			if (GenericSetupUtils.useVideo() && page != null) {
-//				Path og = page.video().path();
-//				Files.deleteIfExists(og);
-//			}
-//		} catch (Exception e) {
-//			logger.warn("Failed to clean up video: {}", e.getMessage());
-//		}
 		if (page != null)
 			page.close();
 		if (ctx != null)
