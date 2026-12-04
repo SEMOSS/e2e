@@ -176,8 +176,8 @@ public final class SemossApi {
 		if (teamName == null || teamName.isBlank()) {
 			return false;
 		}
-		APIResponse response = page.request().post(UrlUtils.getApi("api/auth/admin/group/deleteGroup"),
-				RequestOptions.create().setForm(FormData.create().set("groupId", teamName).set("type", "CUSTOM")));
+		APIResponse response = page.request().post(UrlUtils.getApi("api/auth/admin/group/deleteGroup"), withCsrfToken(page,
+				RequestOptions.create().setForm(FormData.create().set("groupId", teamName).set("type", "CUSTOM"))));
 		if (!response.ok()) {
 			logger.warn("Could not delete team {}: HTTP {} {}", teamName, response.status(), response.text());
 			return false;
@@ -306,12 +306,33 @@ public final class SemossApi {
 	}
 
 	private static JsonElement post(Page page, String path, RequestOptions options) {
-		APIResponse response = page.request().post(UrlUtils.getApi(path), options);
+		APIResponse response = page.request().post(UrlUtils.getApi(path), withCsrfToken(page, options));
 		String body = response.text();
 		if (!response.ok()) {
 			throw new IllegalStateException("POST " + path + " returned HTTP " + response.status() + ": " + body);
 		}
 		return JsonParser.parseString(body);
+	}
+
+	/** Header the server's CSRF protection (Tomcat's RestCsrfPreventionFilter) reads the token from */
+	public static final String CSRF_HEADER = "X-CSRF-Token";
+	/** Answers a GET sent with the {@link #CSRF_HEADER} "Fetch" with the session's token, as the UI does */
+	public static final String CSRF_FETCH_PATH = "api/config/fetchCsrf";
+
+	/**
+	 * Adds the session's CSRF token to a request. With CSRF protection on, the server answers every POST without the
+	 * token with HTTP 403; with it off, there is no token and the request is left as it is. The token belongs to the
+	 * browser context's session, which page.request() shares, so it is fetched for each request (the session changes
+	 * on login and logout).
+	 */
+	private static RequestOptions withCsrfToken(Page page, RequestOptions options) {
+		APIResponse response = page.request().get(UrlUtils.getApi(CSRF_FETCH_PATH),
+				RequestOptions.create().setHeader(CSRF_HEADER, "Fetch"));
+		String token = response.headers().get(CSRF_HEADER.toLowerCase());
+		if (token != null && !token.isBlank()) {
+			options.setHeader(CSRF_HEADER, token);
+		}
+		return options;
 	}
 
 	/**

@@ -13,11 +13,11 @@ In CMD line open C:\workspace and run the command:
 git clone https://github.com/SEMOSS/e2e.git 
 ```
 
-## Java JDK 21 
+## Java JDK 25 
 
-Install java21 
+Install Java 25 
 
-Scroll down to Java 21 and click on Download next to Windows x86 64-bit 
+Scroll down to Java 25 and click on Download next to Windows x86 64-bit 
 
 Use the MSI installer 
 
@@ -26,7 +26,7 @@ In Windows, from your start menu/search bar, navigate to your Control Panel > Sy
 
 On the Systems Properties window, select Environment Variables
 
-Under system variables (bottom section), select "New...", and create a new variable with name "JAVA_HOME" (without the quotation marks) and select the jdk folder for the directory (For example, C:\Program Files\Zulu\zulu-21). Select "OK" once you are done.
+Under system variables (bottom section), select "New...", and create a new variable with name "JAVA_HOME" (without the quotation marks) and select the jdk folder for the directory (For example, C:\Program Files\Zulu\zulu-25). Select "OK" once you are done.
 
 Next, update the path variable. Under system variables, find locate the "path" variable, select it, and click "edit"
 In the window that appears, click New, and in the new row that appears, type "%JAVA_HOME%\bin" without the quotation marks.  

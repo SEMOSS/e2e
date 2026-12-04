@@ -25,6 +25,7 @@ import com.microsoft.playwright.options.AriaRole;
 
 import aicore.framework.AICoreTestConstants;
 import aicore.framework.ConfigUtils;
+import aicore.framework.SemossApi;
 import aicore.framework.UrlUtils;
 import aicore.utils.extensions.PlaywrightExtension;
 
@@ -140,7 +141,12 @@ public final class TestUsersSetup {
 
 	/** Whether these native credentials log in; uses its own HTTP client so no browser session logs in */
 	private static boolean canLogin(String userName, String password) {
-		return nativeLogin(HttpClient.newHttpClient(), userName, password);
+		return nativeLogin(newSessionClient(), userName, password);
+	}
+
+	/** An HTTP client that keeps the server session's cookie, which the CSRF token and the login belong to */
+	private static HttpClient newSessionClient() {
+		return HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
 	}
 
 	/**
@@ -161,7 +167,7 @@ public final class TestUsersSetup {
 	 * email and phone with whatever it is sent, so this sends the user's current record with only admin changed
 	 */
 	private static void makeUserAdmin(String adminUser, String adminPassword, String userName) {
-		HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+		HttpClient client = newSessionClient();
 		int loginStatus = nativeLoginStatus(client, adminUser, adminPassword);
 		if (loginStatus != 200) {
 			throw new IllegalStateException("Could not log in as " + adminUser + " to make " + userName
@@ -200,7 +206,7 @@ public final class TestUsersSetup {
 		if (response.statusCode() == 401 || response.statusCode() == 403) {
 			// the initial admin is whoever was named first on the setAdmin page, e.g. by hand when the server came up
 			throw new IllegalStateException("The logged-in user is not an admin (HTTP " + response.statusCode()
-					+ "): the server's initial admin was set to someone else before this ran. Log in as that admin, make "
+					+ "): the server's initial admin may have been set to someone else before this ran. Log in as an admin, make "
 					+ ConfigUtils.getValue(AICoreTestConstants.NATIVE_USERNAME) + " and " + userName
 					+ " admins (Settings > Admin > Members), then run this again");
 		}
@@ -217,7 +223,10 @@ public final class TestUsersSetup {
 		throw new IllegalStateException("Native user " + userName + " not found in the admin user list");
 	}
 
-	/** POSTs url-encoded name/value pairs to a Monolith API path; returns the HTTP status (-1 on error) */
+	/**
+	 * POSTs url-encoded name/value pairs to a Monolith API path, with the session's CSRF token when the server has CSRF
+	 * protection on (it answers a POST without one with HTTP 403); returns the HTTP status (-1 on error)
+	 */
 	private static int postForm(HttpClient client, String apiPath, String... nameValues) {
 		StringBuilder form = new StringBuilder();
 		for (int i = 0; i < nameValues.length; i += 2) {
@@ -226,21 +235,31 @@ public final class TestUsersSetup {
 			}
 			form.append(nameValues[i]).append('=').append(URLEncoder.encode(nameValues[i + 1], StandardCharsets.UTF_8));
 		}
-		HttpRequest request = HttpRequest.newBuilder(URI.create(UrlUtils.getApi(apiPath)))
+		HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(UrlUtils.getApi(apiPath)))
 				.header("Content-Type", "application/x-www-form-urlencoded")
-				.POST(HttpRequest.BodyPublishers.ofString(form.toString())).build();
+				.POST(HttpRequest.BodyPublishers.ofString(form.toString()));
 		try {
+			csrfToken(client).ifPresent(token -> builder.header(SemossApi.CSRF_HEADER, token));
+			HttpRequest request = builder.build();
 			HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 			if (response.statusCode() >= 400) {
 				logger.info("POST to {} answered HTTP {}: {}", apiPath, response.statusCode(), response.body());
 			}
 			return response.statusCode();
 		} catch (IOException e) {
-			logger.warn("POST to {} ({}) failed", apiPath, request.uri(), e);
+			logger.warn("POST to {} failed", apiPath, e);
 			return -1;
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 			return -1;
 		}
+	}
+
+	/** The CSRF token of the client's server session, fetched as the UI does; empty when CSRF protection is off */
+	private static java.util.Optional<String> csrfToken(HttpClient client) throws IOException, InterruptedException {
+		HttpRequest fetch = HttpRequest.newBuilder(URI.create(UrlUtils.getApi(SemossApi.CSRF_FETCH_PATH)))
+				.header(SemossApi.CSRF_HEADER, "Fetch").GET().build();
+		return client.send(fetch, HttpResponse.BodyHandlers.discarding()).headers().firstValue(SemossApi.CSRF_HEADER)
+				.filter(token -> !token.isBlank());
 	}
 }

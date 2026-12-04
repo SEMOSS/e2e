@@ -27,24 +27,20 @@ jobs:
     - name: Set environment variables
       run: echo "UID=$(id -u)" >> $GITHUB_ENV && echo "GID=$(id -g)" >> $GITHUB_ENV
 
-    - name: Set up JDK 21
+    - name: Set up JDK 25
       uses: actions/setup-java@v4
       with:
-        java-version: '21'
+        java-version: '25'
         distribution: 'temurin'
         cache: maven
 
-    - name: Install Maven
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y maven
-
+    # the Maven wrapper pins the Maven version (.mvn/wrapper/maven-wrapper.properties)
     - name: Install deps
-      run: mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install-deps"
+      run: ./mvnw exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install-deps"
 
     - name: Run Tests with mvn
       run: |
-        mvn clean test
+        ./mvnw clean test
 
     - name: Upload Test Results
       if: always()
