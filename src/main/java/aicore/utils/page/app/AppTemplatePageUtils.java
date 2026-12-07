@@ -45,7 +45,6 @@ public class AppTemplatePageUtils {
 	private static final String AREA_CHART_SEE_ON_LANDING_PAGE_XPATH = "//div[@class='vega-embed']";
 	private static final String RESOURCE_TITLE_TEXT = "Resources";
 	private static final String ABOUT_TITLE_TEXT = "About";
-//	private static final String PREVIEWBUTTON_XPATH = "//button//*[name()='svg'][contains(@class,'lucide-eye')]";
 	private static final String PREVIEWBUTTON_XPATH = "//button[.//*[name()='svg' and contains(concat(' ', normalize-space(@class), ' '), ' lucide-eye ')]]";
 
 	private static final String VARIABLE_GUIDE_BLOCKS_TITLE_XAPTH = "//h1[text()='{blockTitle}']";
@@ -79,10 +78,14 @@ public class AppTemplatePageUtils {
 	}
 
 	public static void clickOnQuestionBlock(Page page, String blockName) {
-		page.locator(INPUT_BOX_XPATH.replace("{blockName}", blockName.toLowerCase()))
-				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-		page.locator(INPUT_BOX_XPATH.replace("{blockName}", blockName.toLowerCase())).isVisible();
-		page.locator(INPUT_BOX_XPATH.replace("{blockName}", blockName.toLowerCase())).click();
+		Locator block = page.locator(INPUT_BOX_XPATH.replace("{blockName}", blockName.toLowerCase()));
+		block.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		try {
+			block.click(new Locator.ClickOptions().setTimeout(5000));
+		} catch (RuntimeException e) {
+			page.locator("//div[@id='page-1']").click(new Locator.ClickOptions().setPosition(2, 2));
+			block.click();
+		}
 	}
 
 	public static void addDescription(String description, Page page) {
@@ -264,13 +267,16 @@ public class AppTemplatePageUtils {
 	}
 
 	public static void changeAppPageTitle(String oldTitle, String newTitle, Page page) {
-		Locator pageTitle = page.locator(APP_BLOCK_TITLE_XPATH.replace("{text}", oldTitle));
-		if (!pageTitle.isVisible()) {
+		Locator titleInput = page.locator(APP_BLOCK_TITLE_XPATH.replace("{text}", oldTitle));
+		try {
+			titleInput.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(10000));
+		} catch (RuntimeException e) {
 			throw new AssertionError("App page title '" + oldTitle + "' is not visible");
 		}
-		pageTitle.click();
-		page.locator(APP_BLOCK_TITLE_XPATH.replace("{text}", oldTitle)).fill(newTitle);
-		page.locator(APP_BLOCK_TITLE_XPATH.replace("{text}", newTitle)).press("Enter");
+		titleInput.first().click();
+		titleInput.first().fill(newTitle);
+		page.locator(APP_BLOCK_TITLE_XPATH.replace("{text}", newTitle)).first().press("Enter");
+		page.locator("//div[@id='page-1']//p[text()='" + newTitle + "']").first().waitFor();
 	}
 
 	public static void verifyAppPageSubTitle(String title, Page page) {
@@ -384,7 +390,6 @@ public class AppTemplatePageUtils {
 	}
 
 	public static void clickOnFetchDataButton(Page page) {
-//		Locator fetchDataButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Fetch Data"));
 		Locator fetchDataButton = page.locator(FETCH_DATA_BUTTON_XPATH).nth(2);
 		AICorePageUtils.waitFor(fetchDataButton);
 		fetchDataButton.click();
