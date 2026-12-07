@@ -125,10 +125,17 @@ public class CreateAppPopupUtils {
         Locator createButton = page.getByTestId(CREATE_BUTTON_DATATESTID);
         Waits.waitForElementClickable(createButton);
         createButton.click();
-        Waits.waitForElementHidden(createButton);
+        // app creation on stage can take longer than the 30s default
+        Waits.waitForElementHidden(createButton, 120_000);
         logger.info("Create button clicked successfully");
     }
     
+    public static boolean isCreateButtonEnabled(Page page) {
+        Locator createButton = page.getByTestId(CREATE_BUTTON_DATATESTID);
+        Waits.waitForElementVisible(createButton);
+        return createButton.isEnabled();
+    }
+
     @Step("Click on Cancel button")
     public static void clickOnCancelButton(Page page) {
         logger.info("Clicking on Cancel button");
