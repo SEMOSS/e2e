@@ -6,7 +6,9 @@ import org.apache.logging.log4j.Logger;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.BoundingBox;
+import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.utils.AICorePageUtils;
 import aicore.utils.CommonUtils;
@@ -25,10 +27,10 @@ public class LayersPageUtils {
 	private static final String LAYER_BLOCK_XPATH = "//div[contains(@data-id,'{layerName}')]//div[@role='button']";
 	private static final String LAYER_BLOCK_ABOVE_XPATH = "//div[contains(@data-id,'{baseLayer}')]/preceding-sibling::div[contains(@data-id,'{reorderedLayer}')]";
 	private static final String LAYER_BLOCK_BELOW_XPATH = "//div[contains(@data-id,'{baseLayer}')]/following-sibling::div[contains(@data-id,'{reorderedLayer}')]";
+	private static final String LAYER_ITEM_XPATH = "//div[contains(@data-id,'{layerName}')]";
+	private static final String COLLAPSED_LAYER_XPATH = "//button[@aria-label='Expand']";
 	private static final String LAYER_MORE_VERT_ICON_XPATH = "//div[contains(@data-id,'{layerName}')]//button[@aria-label='more']";
-//	private static final String DELETE_LAYER_XPATH = "//div[text()='Delete']";
 	private static final String DUPLICATE_LAYER_XPATH = "//div[text()='Duplicate']";
-//	private static final String CONTAINER_OUTSIDE_DROP_ZONE = "//div[contains(@style,'position: absolute') and contains(@style,'height: 8px')]";
 	private static final String DELETE_LAYER_MENU_ITEM_XPATH =
 	        "//*[@role='menuitem' and contains(.,'Delete')]";
 	
@@ -181,43 +183,49 @@ public class LayersPageUtils {
 	}
 
 	public static void deleteLayer(Page page, String layerName) {
-
-	    Locator moreButton = page.locator(
-	            LAYER_MORE_VERT_ICON_XPATH.replace("{layerName}", layerName.toLowerCase())
-	    ).first();
-
-	    AICorePageUtils.waitFor(moreButton);
-
-	    moreButton.click();
-
-	    Locator deleteButton = page.locator(DELETE_LAYER_MENU_ITEM_XPATH);
-
-	    AICorePageUtils.waitFor(deleteButton);
-
-	    deleteButton.click();
+		expandCollapsedLayers(page);
+		Locator moreButton = page.locator(LAYER_MORE_VERT_ICON_XPATH.replace("{layerName}", layerName.toLowerCase())).first();
+		AICorePageUtils.waitFor(moreButton);
+		moreButton.click();
+		Locator deleteButton = page.locator(DELETE_LAYER_MENU_ITEM_XPATH);
+		AICorePageUtils.waitFor(deleteButton);
+		deleteButton.click();
 	}
 
 	public static void duplicateLayer(Page page, String layerName) {
-		Locator moreVertIcon = page.locator(LAYER_MORE_VERT_ICON_XPATH.replace("{layerName}", layerName.toLowerCase()))
-				.first();
+		expandCollapsedLayers(page);
+		Locator moreVertIcon = page.locator(LAYER_MORE_VERT_ICON_XPATH.replace("{layerName}", layerName.toLowerCase())).first();
 		AICorePageUtils.waitFor(moreVertIcon);
-		for (int i = 1; i <= 5; i++) {
-			moreVertIcon.click();
-			Locator duplicate = page.locator(DUPLICATE_LAYER_XPATH);
-			AICorePageUtils.waitFor(duplicate);
-			if (duplicate.isVisible()) {
-				duplicate.click();
-				break;
-			}
-		}
+		moreVertIcon.click();
+		page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName("Duplicate")).click();
 	}
 
 	public static boolean isLayerDeleted(Page page, String layerName) {
-		return page.locator(LAYER_MORE_VERT_ICON_XPATH.replace("link", layerName.toLowerCase())).first().isVisible();
+		expandCollapsedLayers(page);
+		try {
+			page.locator("//div[@data-id='" + layerName.toLowerCase() + "']").first()
+					.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED).setTimeout(5000));
+			return true;
+		} catch (RuntimeException e) {
+			return false;
+		}
 	}
 
 	public static boolean isLayerDuplicated(Page page, String layerName) {
-		return page.locator(LAYER_BLOCK_XPATH.replace("{layerName}", layerName.toLowerCase())).count() > 1;
+		expandCollapsedLayers(page);
+		return page.locator(LAYER_ITEM_XPATH.replace("{layerName}", layerName.toLowerCase())).count() > 1;
+	}
+
+	public static Locator layerItems(Page page) {
+		expandCollapsedLayers(page);
+		return page.locator("//div[@data-id]");
+	}
+
+	private static void expandCollapsedLayers(Page page) {
+		Locator collapsed = page.locator(COLLAPSED_LAYER_XPATH);
+		for (int i = 0; i < 5 && collapsed.count() > 0; i++) {
+			collapsed.first().click();
+		}
 	}
 
 }
