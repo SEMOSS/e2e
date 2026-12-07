@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 import com.microsoft.playwright.Keyboard;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.WaitForSelectorState;
@@ -112,6 +113,17 @@ public class NotebookPageUtils {
 		logger.info("Completed: clickOnNotebooksOption");
 	}
 
+	public static void openNotebooksPanelIfClosed(Page page) {
+		logger.info("Starting: openNotebooksPanelIfClosed");
+		Locator createButton = page.getByTitle(CREATE_NEW_NOTEBOOK_TEXT);
+		try {
+			createButton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(5000));
+		} catch (TimeoutError e) {
+			clickOnNotebooksOption(page);
+		}
+		logger.info("Completed: openNotebooksPanelIfClosed");
+	}
+
 	public static void clickOnCreateNewNotebook(Page page) {
 		logger.info("Starting: clickOnCreateNewNotebook");
 		Waits.waitForPageLoad(page);
@@ -123,23 +135,24 @@ public class NotebookPageUtils {
 
 	public static void enterQueryName(Page page, String queryName) {
 	    logger.info("Starting: enterQueryName with value '{}'", queryName);
-	    Locator queryTextbox = page.locator("//label[text()='Id']/following::input").first();
+	    Locator queryTextbox = newQueryDialog(page).locator("input").first();
 	    Waits.waitForElementVisible(queryTextbox);
-	    queryTextbox.click(new Locator.ClickOptions().setForce(true));
-	    queryTextbox.focus();
-	    page.keyboard().type(queryName);
+	    queryTextbox.fill(queryName);
 	    logger.info("Entered value: {}", queryTextbox.inputValue());
 	    logger.info("Completed: enterQueryName");
+	}
+
+	private static Locator newQueryDialog(Page page) {
+	    return page.locator("[role='dialog']").filter(new Locator.FilterOptions().setHasText("New Query")).last();
 	}
 
 
 	
 	public static void clickOnQuerySubmitButton(Page page) {
 	    logger.info("Starting: clickOnQuerySubmitButton");
-	    Locator submitButton = page.locator(QUERY_SUBMIT_BUTTON_XPATH).first();
+	    Locator submitButton = newQueryDialog(page).locator("xpath=." + QUERY_SUBMIT_BUTTON_XPATH);
 	    Waits.waitForElementVisible(submitButton);
-	    submitButton.click(new Locator.ClickOptions().setForce(true));
-	    //submitButton.click();
+	    submitButton.click();
 	    logger.info("Completed: clickOnQuerySubmitButton");
 	}
 
@@ -271,9 +284,18 @@ public class NotebookPageUtils {
 	    Waits.waitForElementVisible(firstCell);
 	    firstCell.hover();
 	    Locator deleteIcon = page.locator(DELETE_CELL_DATA_XAPTH).first();
-	    Waits.waitForElementVisible(deleteIcon);
-	    deleteIcon.hover();
-	    deleteIcon.click(new Locator.ClickOptions().setForce(true));
+	    if (deleteIcon.isVisible()) {
+	        deleteIcon.click();
+	    } else {
+	        // A narrow notebook panel hides the inline delete button; it is then in the cell's "More actions" menu
+	        Locator moreActions = page.getByTitle("More actions").first();
+	        Waits.waitForElementClickable(moreActions);
+	        moreActions.click();
+	        Locator deleteOption = page.getByRole(AriaRole.MENUITEM,
+	                new Page.GetByRoleOptions().setName("Delete cell"));
+	        Waits.waitForElementClickable(deleteOption);
+	        deleteOption.click();
+	    }
 	    logger.info("Completed: deleteFirstCell");
 	}
 
@@ -718,44 +740,37 @@ public class NotebookPageUtils {
 	
 	
 	public static void selectColumnForTransformation(Page page, String columnName) {
-	    logger.info("Starting: selectColumnFromTableHeader with columnName '{}'", columnName);
-
-	    Locator columnHeader = page.locator(
-	            "th[data-slot='table-head']:has-text('" + columnName + "'), " +
-	            "th:has-text('" + columnName + "'), " +
-	            "[data-slot='table-head']:has-text('" + columnName + "')"
-	    ).first();
-
-	    columnHeader.waitFor(new Locator.WaitForOptions()
-	            .setState(WaitForSelectorState.VISIBLE)
-	            .setTimeout(10000));
-
-	    columnHeader.scrollIntoViewIfNeeded();
-	    columnHeader.click();
-	    page.waitForTimeout(600);
-
-	    logger.info("Completed: selectColumnFromTableHeader - clicked on '{}'", columnName);
-	}
+        logger.info("Starting: selectColumnForTransformation with columnName '{}'", columnName);
+        Locator columnsTrigger = page.locator("button[data-slot='popover-trigger']:has-text('Columns')").last();
+        Waits.waitForElementVisible(columnsTrigger);
+        columnsTrigger.click();
+        Locator option = page.locator("[data-slot='popover-content']")
+                .getByText(columnName, new Locator.GetByTextOptions().setExact(true)).first();
+        Waits.waitForElementVisible(option);
+        option.click();
+        page.keyboard().press("Escape");
+        logger.info("Completed: selectColumnForTransformation - selected '{}'", columnName);
+    }
 
 	public static boolean isColumnDataInUppercase(Page page, String columnName) {
-		logger.info("Starting: isColumnDataInUppercase with columnName '{}'", columnName);
-		Locator table = page.locator(OUTPUT_TABLE).last();
-		Waits.waitForElementVisible(table);
-		String columnNameText = table.locator("//th").textContent().trim();
-		if (columnNameText.equals(columnName)) {
-			Locator value = table.locator("//tbody//tr/td");
-			int rowCount = value.count();
-			for (int i = 0; i < rowCount; i++) {
-				String cellText = value.nth(i).textContent().trim();
-				if (!cellText.equals(cellText.toUpperCase())) {
-					logger.info("Completed: isColumnDataInUppercase - mismatch found");
-					return false;
-				}
-			}
-		}
-		logger.info("Completed: isColumnDataInUppercase");
-		return true;
-	}
+            logger.info("Starting: isColumnDataInUppercase with columnName '{}'", columnName);
+            Locator table = page.locator(OUTPUT_TABLE).last();
+            Waits.waitForElementVisible(table);
+            if (!table.locator("//th").textContent().trim().equals(columnName)) {
+                    return true;
+            }
+            // the table can still show the pre-transformation rows right after the run
+            for (int attempt = 0; attempt < 10; attempt++) {
+                    List<String> cells = table.locator("//tbody//tr/td").allTextContents();
+                    if (cells.stream().map(String::trim).allMatch(c -> c.equals(c.toUpperCase()))) {
+                            logger.info("Completed: isColumnDataInUppercase");
+                            return true;
+                    }
+                    logger.info("Not uppercase yet, sample: {}", cells.subList(0, Math.min(3, cells.size())));
+                    page.waitForTimeout(1500);
+            }
+            return false;
+    }
 
 
 	public static void enterColumnName(Page page, String columnName) {
@@ -1086,7 +1101,7 @@ public class NotebookPageUtils {
 			Locator searchLocator = page.getByPlaceholder(NOTEBOOK_SEARCH_TEXT);
 			Waits.waitForElementVisible(searchLocator);
 			searchLocator.fill(notebookName);
-			Locator notebookLocator = page.getByText(notebookName);
+			Locator notebookLocator = page.locator(NOTEBOOK_LIST_XPATH.replace("{NotebookName}", notebookName)).first();
 			Waits.waitForElementVisible(notebookLocator);
 			if (!notebookLocator.isVisible()) {
 				logger.error("Notebook '{}' is not present in the notebook search result list", notebookName);
@@ -1099,7 +1114,7 @@ public class NotebookPageUtils {
 		public static void duplicateNotebook(Page page, String notebookName) {
 			logger.info("Starting: duplicateNotebook with notebookName '{}'", notebookName);
 			Locator notebookDuplicateButton = page
-					.locator(NOTEBOOK_MENU_DUPLICATE_BUTTON_XPATH.replace("{notebookName}", notebookName));
+					.locator(NOTEBOOK_MENU_DUPLICATE_BUTTON_XPATH.replace("{notebookName}", notebookName)).first();
 			Waits.waitForElementVisible(notebookDuplicateButton);
 			if (!notebookDuplicateButton.isVisible()) {
 				logger.error("Duplicate button is not present in the notebook Menu list");
@@ -1305,4 +1320,35 @@ public class NotebookPageUtils {
 			selectDatabaseDropdown.click();
 			logger.info("Completed: clickOnImportDropdown");
 		}
+
+        public static boolean isNotebookPresentInList(Page page, String notebookName) {
+                try {
+                        page.locator(NOTEBOOK_LIST_XPATH.replace("{NotebookName}", notebookName)).first()
+                                        .waitFor(new Locator.WaitForOptions().setTimeout(10000));
+                        return true;
+                } catch (RuntimeException e) {
+                        return false;
+                }
+        }
+
+        public static boolean isNotebookAbsentFromList(Page page, String notebookName) {
+                try {
+                        page.locator(NOTEBOOK_LIST_XPATH.replace("{NotebookName}", notebookName)).first().waitFor(
+                                        new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN).setTimeout(10000));
+                        return true;
+                } catch (RuntimeException e) {
+                        return false;
+                }
+        }
+
+        public static int countNotebooksContaining(Page page, String text) {
+                return page.locator("//li//span[contains(text(),'" + text + "')]").count();
+        }
+
+        public static boolean isQuerySubmitButtonEnabled(Page page) {
+                Locator submitButton = page.locator(QUERY_SUBMIT_BUTTON_XPATH).first();
+                Waits.waitForElementVisible(submitButton);
+                return submitButton.isEnabled();
+        }
+
 }
