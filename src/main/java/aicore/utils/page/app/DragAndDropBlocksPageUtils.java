@@ -46,6 +46,7 @@ public class DragAndDropBlocksPageUtils {
 	private static final String APPLY_BTN_XPATH = "//button[text()='Apply']";
 	private static final String CLEAR_ALL_BTN_XPATH = "//button[text()='Clear All']";
 	private static final String BLOCKS_OPTION_XPATH = "//div[contains(@class,'flexlayout__border_button')][@title='Blocks']";
+    private static final String LEFT_PANEL_TAB_XPATH = "//div[contains(@class,'flexlayout__border_button')][@title='{tabName}']";
 	private static final String LINK_BLOCK_DATA_TESTID = "blockMenuCardContent-card-Link";
 	private static final String HEADING_1_BLOCK_DATA_TESTID = "blockMenuCardContent-card-Text-(h1)";
 	private static final String HEADING_2_BLOCK_DATA_TESTID = "blockMenuCardContent-card-Text-(h2)";
@@ -75,9 +76,10 @@ public class DragAndDropBlocksPageUtils {
 	private static final String DATA_GRID_DATA_TESTID = "blockMenuCardContent-card-Data-Grid";
 	private static final String COLUMN_HEADERS_XPATH = "//div[contains(@class,'MuiDataGrid-columnHeaderTitleContainerContent')]//div";
 	private static final String DELETE_COLUMN_BUTTON_XPATH = "//div[span[@title='{columnName}']]//following-sibling::div";
-	private static final String DATA_GRID_ROWS_COUNT_XPATH = "//div[contains(@role,'rowgroup')]//div[contains(@role,'row')]";
-	private static final String DATA_GRID_INFO_XPATH = ".MuiTablePagination-displayedRows";
-	private static final String PAGINATION_DROP_DOWN_XPATH = "//*[text()='Rows per page:']/parent::div//following-sibling::div//div[@aria-haspopup='listbox']";
+    private static final String DATA_GRID_ROWS_COUNT_XPATH = "//tbody//tr";
+    private static final String DATA_GRID_INFO_XPATH = "//span[text()='Rows per page:']/parent::div/following-sibling::span";
+    private static final String PAGINATION_DROP_DOWN_XPATH = "//span[text()='Rows per page:']/following-sibling::button[@role='combobox']";
+    private static final String PAGINATION_CONTROLS_XPATH = "//span[text()='Rows per page:']/parent::div/following-sibling::div/button";
 	private static final String CHIP_BLOCK_DATA_TESTID = "blockMenuCardContent-card-Chip";
 	private static final String ICON_BLOCK_DATA_TESTID = "blockMenuCardContent-card-Icon";
 
@@ -105,7 +107,7 @@ public class DragAndDropBlocksPageUtils {
 	private static final String DROPPED_PROGRESS_BLOCK_XPATH = "//div[@data-block='progress--1']";
 	// Area Chart
 	private static final String AREA_CHART_DATA_TESTID = "blockMenuCardContent-card-Area-Chart";
-	private static final String DUPLICATE_ICON_XPATH = "//button[@aria-label='Duplicate']";
+	private static final String DUPLICATE_ICON_XPATH = "//button[@aria-label='Duplicate' or .//img[@alt='Duplicate Icon']]";
 	private static final String DELETE_ICON_XPATH = "//button[.//*[name()='svg' and contains(@class,'lucide-trash2')]]";
 	private static final String CLICK_ON_AREA_CHART_VIEW_OPTIONS = "//div[@aria-label='Vega visualization']";
 	private static final String DUPLICATE_TOOLTIP_MESSAGE_XPATH = "//div[contains(@class, 'MuiTooltip-tooltip') and text()='Duplicate']";
@@ -135,18 +137,18 @@ public class DragAndDropBlocksPageUtils {
 	private static final String ADD_COLOR_XPATH ="//button[normalize-space()='Add']";
 	private static final String ADDED_COLOR_PALETTE_XPATH = "//div[normalize-space()='MyPalette']";
 	private static final String LEGEND_OPTION_XPATH = "//span[text()='Legend']";
-	private static final String LEGEND_OPTION_CHECKBOX_XPATH = "//p[normalize-space()='Show Legend']/preceding-sibling::span//input[@type='checkbox']";
+	private static final String LEGEND_OPTION_CHECKBOX_XPATH = "//span[normalize-space(.)='Show Legend']/preceding-sibling::button[@role='switch']";
 	private static final String EDIT_AXIS_OPTION_XPATH = "//span[text()='Edit {axis}']";
 	public static final String VALUE_LABELS_DROPDOWN_XPATH = "//li[normalize-space()='{valueLabelPosition}']";
-	private static final String SHOW_AXIS_TITLE_XPATH = "//p[normalize-space(.)='Show Axis Title']/preceding-sibling::span//input[@type='checkbox']";
-	private static final String AXIS_TITLE_XPATH = "//p[contains(text(),'Set Axis Title')]/parent::div//input[@type='text']";
-	private static final String AXIS_FONT_SIZE_XPATH = "//p[contains(text(),'Edit Axis Title Font Size')]/parent::div//input[@type='number']";
-	private static final String AXIS_GAP_XPATH = "//p[contains(text(),'Axis Gap')]/parent::div//input[@type='number']";
-	private static final String AXIS_LABEL_FONT_SIZE_XPATH = "//p[contains(text(),'Edit Label Font Size:')]/parent::div//input[@type='number']";
-	private static final String AXIS_SHOW_LABELS_XPATH = "//p[normalize-space(.)='Show {axis} Labels']/preceding-sibling::span//input[@type='checkbox']";
-	private static final String AXIS_ROATATE_VALUE_XPATH = "//p[normalize-space(.)='Rotate {axis} Values:']/following::input[@type='range']";
-	private static final String AXIS_LINE_TICK_XPATH = "//p[normalize-space(.)='Show {axis} Line Ticks']/preceding-sibling::span//input[@type='checkbox']";
-	private static final String AXIS_ZOOM_XPATH = "//p[normalize-space(.)='Show / Hide {axis} Zoom']/preceding-sibling::span//input[@type='checkbox']";
+	private static final String SHOW_AXIS_TITLE_XPATH = "//span[normalize-space(.)='Show Axis Title']/preceding-sibling::button[@role='switch']";
+	private static final String AXIS_TITLE_XPATH = "//span[contains(text(),'Set Axis Title')]/parent::div//input";
+	private static final String AXIS_FONT_SIZE_XPATH = "//span[contains(text(),'Edit Axis Title Font Size')]/parent::div//input";
+	private static final String AXIS_GAP_XPATH = "//span[normalize-space(.)='Axis Gap']/parent::div//input";
+	private static final String AXIS_LABEL_FONT_SIZE_XPATH = "//span[contains(text(),'Edit Label Font Size:')]/parent::div//input";
+	private static final String AXIS_SHOW_LABELS_XPATH = "//span[normalize-space(.)='Show {axis} Labels']/preceding-sibling::button[@role='switch']";
+	private static final String AXIS_ROATATE_VALUE_XPATH = "//span[normalize-space(.)='Rotate {axis} Values:']/parent::div//span[@role='slider']";
+	private static final String AXIS_LINE_TICK_XPATH = "//span[normalize-space(.)='Show {axis} Line Ticks']/preceding-sibling::button[@role='switch']";
+	private static final String AXIS_ZOOM_XPATH = "//span[normalize-space(.)='Show / Hide {axis} Zoom']/preceding-sibling::button[@role='switch']";
 	private static final String SHOW_VALUE_LABEL_XPATH = "//p[normalize-space()='Show Value Labels']/preceding-sibling::span//input[@type='checkbox']";
 	private static final String SHOW_VALUE_LABEL_POSITION_XPATH = "//div[@id='label-position']";
 	private static final String SHOW_VALUE_LABEL_SELECT_ALIGNMENT_XPATH = "//div[@id='alignment-label']";
@@ -159,13 +161,15 @@ public class DragAndDropBlocksPageUtils {
 	private static final String SHOW_ROATATE_VALUE_LABEL_XPATH = "//input[@id='rotate-label']";
 	private static final String CHART_TOOL_NAME_XPATH = "//span[text()='{toolName}']";
 	private static final String BAR_STYLE_WIDTH_OPTION_XPATH = "//label[normalize-space()='Bar Width']/following::input[@aria-orientation='horizontal']";
-	private static final String CHART_TITLE_SELECT_ALIGNMENT_XPATH = "//div[@id='alignment']";
-	private static final String CHART_TITLE_SELECT_FONT_FAMILY_XPATH = "//div[@id='font-family']";
+	private static final String CHART_TITLE_SELECT_ALIGNMENT_XPATH = "//span[normalize-space(.)='Select Alignment']/following-sibling::button[@role='combobox']";
+	private static final String CHART_TITLE_SELECT_FONT_FAMILY_XPATH = "//span[normalize-space(.)='Select Font Family']/following-sibling::button[@role='combobox']";
+	private static final String CHART_TITLE_FONT_WEIGHT_XPATH = "//span[normalize-space(.)='Select Font Weight']/following-sibling::button[@role='combobox']";
+	private static final String SELECT_OPTION_XPATH = "//*[@role='option'][normalize-space()='{option}']";
 	private static final String CHART_TITLE_NAME_XPATH = "//input[@id='name']";
 	private static final String CHART_TITLE_SIZE_XPATH = "//input[@id='size']";
-	private static final String CHART_SHOW_TITLE_XPATH = "//span[@title='Show Title']//input";
-	private static final String RESIZING_HEIGHT_XPATH = "//p[normalize-space()='Height']/ancestor::div[contains(@class,'base-setting-section')]//input[@type='text']";
-	private static final String RESIZING_WIDTH_XPATH = "//p[normalize-space()='Width']/ancestor::div[contains(@class,'base-setting-section')]//input[@type='text']";
+	private static final String CHART_SHOW_TITLE_XPATH = "//span[normalize-space(.)='Show Title']/preceding-sibling::button[@role='switch']";
+	private static final String RESIZING_HEIGHT_XPATH = "//span[normalize-space(.)='Height']/parent::div/following-sibling::div//input";
+	private static final String RESIZING_WIDTH_XPATH = "//span[normalize-space(.)='Width']/parent::div/following-sibling::div//input";
 	private static final String BLOCK_SETTINGS_XPATH = "//div[@class='flexlayout__border_button_content' and text()='Block Settings']/parent::div";
 	private static final String CONTAINER_SETTING_DATATESTID = "blockMenuCardContent-card-Container";
 	private static final String BLOCK_SECTION_XPATH = "//p[text()='{textName}'] | //div[text()='{textName}']";
@@ -227,6 +231,20 @@ public class DragAndDropBlocksPageUtils {
         logger.info("Completed :Successfully clicked on Edit button");
     }
     
+    @Step("Click on left panel tab: {tabName}")
+    public static void clickOnLeftPanelTab(Page page, String tabName) {
+        Locator tab = page.locator(LEFT_PANEL_TAB_XPATH.replace("{tabName}", tabName)).first();
+        Waits.waitForElementClickable(tab);
+        tab.click();
+    }
+
+    public static boolean isLeftPanelTabSelected(Page page, String tabName) {
+        Locator tab = page.locator(LEFT_PANEL_TAB_XPATH.replace("{tabName}", tabName)).first();
+        Waits.waitForElementVisible(tab);
+        String classAttr = tab.getAttribute("class");
+        return classAttr != null && classAttr.contains("flexlayout__border_button--selected");
+    }
+
     public static void clickOnBlocksOption(Page page) {
         logger.info("Starting: clickOnBlocksOption");
         Locator blocksOption = page.locator(BLOCKS_OPTION_XPATH);
@@ -294,10 +312,10 @@ public class DragAndDropBlocksPageUtils {
 	            CommonUtils.moveMouseToCenterWithMargin(page, targetBox1, 0, 20);
 	            page.mouse().up();
 	        }
-	        break; // <-- كان ناقص! ده كان bug تاني: من غير break كان بيقع في الـ default case كمان
+	        break;
 	    default:
 	        Locator targetBox1 = page.getByText(WELCOME_TEXT_BLOCK_TEXT);
-	        Waits.waitForElementVisible(targetBox1); // <-- الإصلاح الأساسي: استنى العنصر قبل ما تتفاعل معاه
+	        Waits.waitForElementVisible(targetBox1); 
 	        if (!targetBox1.isVisible()) {
 	            logger.error("Drop target (welcome textbox / canvas) is not visible");
 	            throw new AssertionError("Drop target is not visible - canvas may not be rendered");
@@ -518,10 +536,14 @@ public class DragAndDropBlocksPageUtils {
 
 	public static void clickOnSaveAppButton(Page page) {
         logger.info("Starting: clickOnSaveAppButton ");
-		page.locator(SAVE_APP_BUTTON_XPATH).click();
-		logger.info("Completed: clickOnSaveAppButton ");
-
-	}
+        page.locator(SAVE_APP_BUTTON_XPATH).click();
+        try {
+            page.waitForLoadState(LoadState.NETWORKIDLE, new Page.WaitForLoadStateOptions().setTimeout(5000));
+        } catch (RuntimeException e) {
+            page.waitForTimeout(1500);
+        }
+        logger.info("Completed: clickOnSaveAppButton ");
+    }
 
 	public static void clickOnSaveQueryButton(Page page) {
 		Locator saveQueryButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save"));
@@ -646,7 +668,6 @@ public class DragAndDropBlocksPageUtils {
 		chartLocator.screenshot(new Locator.ScreenshotOptions().setPath(path));
 	}
 	
-	// Duplicate and delete Area Chart
 	public static void clickOnAreaChartTOViewOptions(Page page) {
 		page.locator(CLICK_ON_AREA_CHART_VIEW_OPTIONS).click();
 	}
@@ -686,15 +707,18 @@ public class DragAndDropBlocksPageUtils {
 
 
 	public static void clickOnDuplicateIcon(Page page) {
-	    Locator moreActionsButton = page.getByTitle("More actions");
+		Locator duplicateButton = page.locator(DUPLICATE_ICON_XPATH).first();
+		if (duplicateButton.isVisible()) {
+			duplicateButton.click();
+			return;
+		}
+		Locator moreActionsButton = page.getByTitle("More actions");
+		AICorePageUtils.waitFor(moreActionsButton);
+		moreActionsButton.click();
 
-	    AICorePageUtils.waitFor(moreActionsButton);
-	    moreActionsButton.click();
-
-	    Locator duplicateOption = page.getByText("Duplicate", new Page.GetByTextOptions().setExact(true));
-
-	    AICorePageUtils.waitFor(duplicateOption);
-	    duplicateOption.click();
+		Locator duplicateOption = page.getByText("Duplicate", new Page.GetByTextOptions().setExact(true));
+		AICorePageUtils.waitFor(duplicateOption);
+		duplicateOption.click();
 	}
 
 
@@ -724,13 +748,10 @@ public class DragAndDropBlocksPageUtils {
 			logger.error("Invalid block name: " + blockName);
 			throw new IllegalArgumentException("Invalid block name: " + blockName);
 		}
-		// Wait until chart count increases
 		page.waitForCondition(() -> droppedBlockLocator.count() == previousCount + 1);
-		// Scroll the newly added chart into view (last one)
 		if (droppedBlockLocator.count() > 0) {
 			droppedBlockLocator.last().scrollIntoViewIfNeeded();
 		}
-		// Re-check the updated count
 		int updatedChartCount = droppedBlockLocator.count();
 		return updatedChartCount == previousCount + 1;
 	}
@@ -769,7 +790,6 @@ public class DragAndDropBlocksPageUtils {
 			logger.error("Invalid block name: " + chartName);
 			throw new IllegalArgumentException("Invalid block name: " + chartName);
 		}
-		// Wait until chart count decrease
 		page.waitForCondition(() -> chartLocator.count() == previousCount - 1);
 		int updatedChartCount = chartLocator.count(); // Count charts again
 		return updatedChartCount == previousCount - 1;
@@ -798,13 +818,13 @@ public class DragAndDropBlocksPageUtils {
 			Locator duplicateIcon = page.locator(DUPLICATE_ICON_XPATH); // Step 1: Click on Duplicate icon
 			duplicateIcon.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
 			duplicateIcon.click();
-			page.waitForTimeout(500); // Step 2: Wait for UI to new chart
+			page.waitForTimeout(500); 
 			if (i < count - 1) {
 				Locator firstChart = page.locator(CHART_COUNT_ON_PAGE_XPATH).first();
 
 				firstChart.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
 				firstChart.click();
-				page.waitForTimeout(300); // slight wait for UI response
+				page.waitForTimeout(300); 
 			}
 		}
 	}
@@ -842,11 +862,20 @@ public class DragAndDropBlocksPageUtils {
 		page.locator(DELETE_COLUMN_BUTTON_XPATH.replace("{columnName}", columnName)).click();
 	}
 
+        private static int waitForRowsAtMost(Page page, int maxRows) {
+                int count = page.locator(DATA_GRID_ROWS_COUNT_XPATH).count();
+                for (int attempt = 0; attempt < 20 && count > maxRows; attempt++) {
+                        page.waitForTimeout(500);
+                        count = page.locator(DATA_GRID_ROWS_COUNT_XPATH).count();
+                }
+                return count;
+        }
+
 	public static void validatePaginationForRowsPerPageOptions(Page page, List<String> rowsPerPageOptions) {
 		for (String rowsPerPage : rowsPerPageOptions) {
 			page.locator(PAGINATION_DROP_DOWN_XPATH).click();
 			page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(rowsPerPage).setExact(true)).click();
-			int actualRowsCount = page.locator(DATA_GRID_ROWS_COUNT_XPATH).count();
+                    int actualRowsCount = waitForRowsAtMost(page, Integer.parseInt(rowsPerPage));
 			if (actualRowsCount > Integer.parseInt(rowsPerPage)) {
 				throw new AssertionError(
 						"Displayed record rows " + actualRowsCount + " exceed selected rows per page " + rowsPerPage);
@@ -855,25 +884,21 @@ public class DragAndDropBlocksPageUtils {
 			String[] parts = displayedRowsText.split("of");
 			String secondValue = parts[1].trim();
 			int totalRows = Integer.parseInt(secondValue);
-			// Calculate expected total pages
 			int expectedPages = (int) Math.ceil((double) totalRows / Integer.parseInt(rowsPerPage));
 
-			// Check forward navigation
 			for (int i = 1; i < expectedPages; i++) {
-				page.getByLabel("Go to previous page").isVisible();
-				page.getByLabel("Go to next page").isEnabled();
-				page.getByLabel("Go to next page").click();
+				page.locator(PAGINATION_CONTROLS_XPATH).first().isVisible();
+				page.locator(PAGINATION_CONTROLS_XPATH).last().isEnabled();
+				page.locator(PAGINATION_CONTROLS_XPATH).last().click();
 			}
-			// Check backward navigation
 			for (int i = 1; i < expectedPages; i++) {
-				page.getByLabel("Go to previous page").isVisible();
-				page.getByLabel("Go to previous page").isEnabled();
-				page.getByLabel("Go to previous page").click();
+				page.locator(PAGINATION_CONTROLS_XPATH).first().isVisible();
+				page.locator(PAGINATION_CONTROLS_XPATH).first().isEnabled();
+				page.locator(PAGINATION_CONTROLS_XPATH).first().click();
 			}
 		}
 	}
 
-	// bookmarksection
 	public static void clickBookmarkIcon(Page page, String appName) {
 		Locator bookmarkIcon = page.locator(APP_BOOKMARK_FOR_APP_XPATH.replace("{appName}", appName)).first();
 		AICorePageUtils.waitFor(bookmarkIcon);
@@ -905,7 +930,6 @@ public class DragAndDropBlocksPageUtils {
 		unbookmarkIcon.click();
 	}
 
-	// created app display in all apps section
 	public static boolean isAppDisplayedInAllAppsSection(Page page, String appName) {
 		Locator appInAllAppsSection = page.locator(APP_DISPALY_APP_SECTION.replace("{appName}", appName));
 		AICorePageUtils.waitFor(appInAllAppsSection);
@@ -931,7 +955,6 @@ public class DragAndDropBlocksPageUtils {
 		return page.getByTestId(APP_DISPLAY_IN_SYSTEM_SECTION_DATATESTID.replace("{appName}", appName)).isVisible();
 	}
 
-	// bar chart tool
 	public static void clickOnToolTab(Page page) {
 		page.locator("//button[normalize-space()='Tools']").click();
 	}
@@ -960,8 +983,8 @@ public class DragAndDropBlocksPageUtils {
 	}
 
 	public static void performCheckColor(Page page) {
+		page.waitForTimeout(3000);
 		page.locator(ADDED_COLOR_PALETTE_XPATH).first().click();
-
 	}
 
 	public static void clickOnLegendOptionAndTurnOnTheToggle(Page page) {
@@ -971,6 +994,18 @@ public class DragAndDropBlocksPageUtils {
 
 	public static void clickOnEditXAxisOption(Page page, String axis) {
 		page.locator(EDIT_AXIS_OPTION_XPATH.replace("{axis}", axis)).click();
+	}
+
+	private static void setSliderValue(Locator thumb, int target) {
+		thumb.focus();
+		for (int i = 0; i < 400; i++) {
+			int current = Integer.parseInt(thumb.getAttribute("aria-valuenow"));
+			if (current == target) {
+				return;
+			}
+			thumb.press(current < target ? "ArrowRight" : "ArrowLeft");
+		}
+		throw new AssertionError("Slider did not reach " + target);
 	}
 
 	public static void updateToolSettings(Page page, String valueName, String values) {
@@ -1019,7 +1054,7 @@ public class DragAndDropBlocksPageUtils {
 
 			case "Rotate X-Axis Values":
 			case "Rotate Y-Axis Values":
-				page.locator(AXIS_ROATATE_VALUE_XPATH.replace("{axis}", axisNameWithDash)).fill(value);
+				setSliderValue(page.locator(AXIS_ROATATE_VALUE_XPATH.replace("{axis}", axisNameWithDash)), Integer.parseInt(value));
 				break;
 
 			case "Show XAxis Line Ticks":
@@ -1054,21 +1089,21 @@ public class DragAndDropBlocksPageUtils {
 				break;
 			case "Select Font Family":
 				page.locator(CHART_TITLE_SELECT_FONT_FAMILY_XPATH).click();
-				page.locator(VALUE_LABELS_DROPDOWN_XPATH.replace("{valueLabelPosition}", value)).click();
+				page.locator(SELECT_OPTION_XPATH.replace("{option}", value)).click();
 				break;
 
 			case "Select Font Weight":
-				page.locator(SHOW_VALUE_LABEL_FONT_WEIGHT_XPATH).click();
-				page.locator(VALUE_LABELS_DROPDOWN_XPATH.replace("{valueLabelPosition}", value)).click();
+				page.locator(CHART_TITLE_FONT_WEIGHT_XPATH).click();
+				page.locator(SELECT_OPTION_XPATH.replace("{option}", value)).click();
 				break;
 			case "Select Colour":
 				page.locator(SHOW_VALUE_LABEL_SELECT_COLOR_XPATH).click();
-				page.locator(SHOW_VALUE_LABEL_CHOOSE_COLOR_XPATH).click();
+				page.locator("//input[@type='color']").fill("#000000");
 				page.keyboard().press("Escape");
 				break;
 			case "Select Alignment":
 				page.locator(CHART_TITLE_SELECT_ALIGNMENT_XPATH).click();
-				page.locator(VALUE_LABELS_DROPDOWN_XPATH.replace("{valueLabelPosition}", value)).click();
+				page.locator(SELECT_OPTION_XPATH.replace("{option}", value)).click();
 				break;
 			case "Height":
 				page.locator(RESIZING_HEIGHT_XPATH).fill(value);
@@ -1304,7 +1339,6 @@ public class DragAndDropBlocksPageUtils {
 			} catch (IOException e) {
 				throw new RuntimeException("Failed to save downloaded file", e);
 			}
-			// return downloadPath;
 		}
 		exportOptionLocator.click();
 
