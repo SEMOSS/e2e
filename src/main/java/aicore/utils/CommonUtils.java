@@ -75,7 +75,6 @@ public class CommonUtils {
 		String actualName = null;
 		if (keyValueString != null && !keyValueString.isEmpty()) {
 			keyValueString = keyValueString.replaceAll("\\u00A0", " ");
-			// Now split the text on "NAME" and get the second part (after NAME)
 			if (keyValueString.contains(key)) {
 
 				String[] parts = keyValueString.split(key + "\\s+");
@@ -88,13 +87,8 @@ public class CommonUtils {
 	}
 
 	public static String getTodayDateFormatted() {
-		// Get today's date
 		LocalDate today = LocalDate.now();
-
-		// Define the formatter
 		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-
-		// Return formatted date
 		return today.format(formatter);
 	}
 
@@ -123,9 +117,7 @@ public class CommonUtils {
 
 	public static List<String> getAppliedStyles(Locator element) {
 		List<String> appliedStyles = new ArrayList<>();
-
-		// Font Weight - Bold
-		String fontWeight = element.evaluate("el => el.style.fontWeight || getComputedStyle(el).fontWeight").toString();
+		String fontWeight = element.evaluate("el => getComputedStyle(el).fontWeight").toString();
 		String numericPart = fontWeight.replaceAll("[^0-9]", "");
 
 		if (!numericPart.isEmpty()) {
@@ -137,13 +129,11 @@ public class CommonUtils {
 			appliedStyles.add("Bold");
 		}
 
-		// Font Style - Italic
 		String fontStyle = element.evaluate("el => el.style.fontStyle || getComputedStyle(el).fontStyle").toString();
 		if (fontStyle.equalsIgnoreCase("italic")) {
 			appliedStyles.add("Italic");
 		}
 
-		// Text Decoration - Underline
 		String textDecoration = element
 				.evaluate("el => el.style.textDecorationLine || getComputedStyle(el).textDecorationLine").toString();
 		if (textDecoration.toLowerCase().contains("underline")) {
@@ -166,7 +156,7 @@ public class CommonUtils {
 		if (input != null && !input.isEmpty()) {
 			return input.trim().split("\\s+"); // Split by one or more spaces
 		}
-		return new String[index]; // Return an empty array if the string is null or empty
+		return new String[index]; 
 	}
 
 	public static boolean deleteCatalog(Page page, String accessControlXpath, String deleteButtonXpath,
@@ -190,7 +180,7 @@ public class CommonUtils {
 				try {
 					imageBytes = Base64.getDecoder().decode(base64Data);
 				} catch (IllegalArgumentException e) {
-					return false; // invalid base64
+					return false; 
 				}
 				if (!iconUrl.startsWith("data:image/svg+xml")) {
 					// PNG, JPEG, etc.
@@ -200,11 +190,9 @@ public class CommonUtils {
 					}
 					return false;
 				} else {
-					// SVG image
 					return true;
 				}
 			}
-			// Handle traditional image URLs (http, https, file)
 			HttpClient client = HttpClient.newHttpClient();
 			HttpRequest request = HttpRequest.newBuilder().uri(URI.create(iconUrl))
 					.method("GET", HttpRequest.BodyPublishers.noBody()).build();
@@ -252,7 +240,6 @@ public class CommonUtils {
 				: BufferedImage.TYPE_INT_RGB;
 		BufferedImage resized = new BufferedImage(targetWidth, targetHeight, imageType);
 		Graphics2D g2d = resized.createGraphics();
-		// Consistent cross-platform rendering settings
 		g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 		g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 		g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -332,6 +319,15 @@ public class CommonUtils {
 	}
 
 	
+	private static boolean waitForToast(Locator toast) {
+		try {
+			toast.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(10000));
+			return true;
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
 	public static boolean navigateAndDeleteApp(Page page, String appName) {
 		try {
 			page.navigate(UrlUtils.getUrl("#/"));
@@ -343,13 +339,7 @@ public class CommonUtils {
 			page.locator(AppPageUtils.MORE_VERTICAL_OPTIONS_ICON_XPATH).first().click();  
 			page.locator(APP_DELETE_BUTTON_XPATH).click();
 			page.locator(DELETE_CONFIRMATION_POPUP_BUTTON_XPATH).click();
-			Locator toasterMessage = page.getByTestId(UserManagementPageUtils.TOASTER_ALERT_MESSAGE_TEXT);
-			if (toasterMessage.isVisible()) {
-				page.locator(AICorePageUtils.TOAST_CLOSE_XPATH).click();
-				toasterMessage.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
-				return true;
-			}
-			return false;
+			return waitForToast(page.locator("//li[@data-sonner-toast]").filter(new Locator.FilterOptions().setHasText("Successfully deleted")));
 		} catch (Exception e) {
 			logger.warn("App deletion failed due to an exception", e);
 			return false;
