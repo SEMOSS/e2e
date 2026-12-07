@@ -125,7 +125,6 @@ public class CreateAppPopupUtils {
         Locator createButton = page.getByTestId(CREATE_BUTTON_DATATESTID);
         Waits.waitForElementClickable(createButton);
         createButton.click();
-        // app creation on stage can take longer than the 30s default
         Waits.waitForElementHidden(createButton, 120_000);
         logger.info("Create button clicked successfully");
     }
@@ -216,7 +215,6 @@ public class CreateAppPopupUtils {
     
     // ==================== ACTIONS - Bulk Operations ====================
     
-    //**Move to TemplateCreationUtils class  **//
     @Step("Create multiple apps")
     public static void createMultipleApps(Page page, String appType, String appName, 
                                          String appDescription, String appTags) {
