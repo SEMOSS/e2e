@@ -17,11 +17,11 @@ public class BlockSettingsUtils {
 	private static final String APP_SETTINGS_DATA_TEST_ID = "MenuIcon";
 	private static final String BLOCK_SETTINGS_XPATH = "//div[@class='flexlayout__border_button_content' and text()='Block Settings']/parent::div";
 	public static final String PERMISSION_SETTINGS_DATA_TEST_ID = "SettingsIcon";
-	private static final String DESTINATION_TEXTBOX_XPATH = "//p[text()='Destination']/parent::div/following-sibling::div//div[contains(@class,'MuiInputBase-root')]//input[@type='text']";
-	private static final String TEXT_TEXTBOX_XPATH = "//p[text()='Text']/parent::div/following-sibling::div//div[contains(@class,'MuiInputBase-root')]//input[@type='text']";
-	private static final String FONT_LIST_XPATH = "//p[text()='Font']/parent::div/following-sibling::div//div[contains(@class,'MuiInputBase-root')]//input[@type='text']";
+	private static final String DESTINATION_TEXTBOX_XPATH = "//input[starts-with(@data-testid,'inputSettings-Destination-')]";
+	private static final String TEXT_TEXTBOX_XPATH = "//input[starts-with(@data-testid,'inputSettings-Text-')] | //p[text()='Text']/parent::div/following-sibling::div//input";
+	private static final String FONT_LIST_XPATH = "//input[starts-with(@data-testid,'selectInputSettings-Font-')]";
 	private static final String COLOR_BOX_XPATH = "//input[@type='color']";
-	private static final String MARKDOWN_TEXTBOX_XPATH = "//p[text()='Markdown']/parent::div/following-sibling::div//div[contains(@class,'MuiInputBase-root')]//input[@type='text']";
+	private static final String MARKDOWN_TEXTBOX_XPATH = "//p[text()='Markdown']/parent::div/following-sibling::div//input";
 	private static final String QUERY_DROPDOWN_XPATH = "//span[@data-slot='select-value' and text()='Query']/ancestor::button[@role='combobox']";
 
 	private static final String DATA_TAB_XPATH = "//button[normalize-space()='Data']";
@@ -31,7 +31,7 @@ public class BlockSettingsUtils {
 	private static final String DROP_FIELD_XPATH = "//span[normalize-space()= '{fieldName}']/parent::div/following-sibling::div";
 	private static final String SEARCH_FRAME_PLACEHOLDER = "Select frame";
 	
-	private static final String SELECT_FRAME_IN_NOTEBOOK_XPATH = "//select[option[@value='Select frame'] or option[normalize-space()='Select frame']]";
+	private static final String SELECT_FRAME_IN_NOTEBOOK_SELECTOR = "button[data-slot='select-trigger']:has-text('Select frame')";
 
 	private static final String DROPPED_COLUMN_IN_FIELD_XPATH = "//span[contains(normalize-space(), '{fieldName}')]/parent::div/following-sibling::div[contains(@id,'{columnName}')]";
 	private static final String OPTION_XPATH = "//p[text()='{optionName}']/../following-sibling::div//button";
@@ -141,7 +141,8 @@ public class BlockSettingsUtils {
 
 	public static void selectTextAlign(Page page, String textAlign) {
 		logger.info("Starting: selectTextAlign with textAlign '{}'", textAlign);
-		Locator alignButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(textAlign));
+		Locator alignButton = page.getByRole(AriaRole.BUTTON,
+				new Page.GetByRoleOptions().setName(textAlign).setExact(true));
 		Waits.waitForElementClickable(alignButton);
 		alignButton.click();
 		logger.info("Completed: selectTextAlign with textAlign '{}'", textAlign);
@@ -171,27 +172,13 @@ public class BlockSettingsUtils {
 
 
 	public static void selectFrame(Page page, String frameId) {
-		logger.info("Starting: selectFrame with frameId '{}'", frameId);
-		Locator trigger = page.locator("span[data-slot='select-value']")
-				.filter(new Locator.FilterOptions().setHasText("Select frame"))
-				.locator("xpath=ancestor::button | ancestor::*[@data-slot='select-trigger']")
-				.first();
-		if (trigger.count() == 0) {
-			trigger = page.locator("span[data-slot='select-value']:has-text('Select frame')").first();
-		}
-		Waits.waitForElementVisible(trigger);
-		trigger.scrollIntoViewIfNeeded();
-		trigger.click();
-		page.waitForTimeout(500);
-		Locator option = page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(frameId));
-		if (option.count() == 0) {
-			option = page.locator("[role='option']").filter(new Locator.FilterOptions().setHasText(frameId));
-		}
-		Waits.waitForElementVisible(option.first(), Waits.SHORT_TIMEOUT);
-		option.first().click();
-		page.waitForTimeout(800);
-		logger.info("Completed: selectFrame with frameId '{}'", frameId);
-	}
+            logger.info("Starting: selectFrame with frameId '{}'", frameId);
+            Locator frameSelect = page.locator(SELECT_FRAME_IN_NOTEBOOK_SELECTOR).first();
+            Waits.waitForElementVisible(frameSelect);
+            frameSelect.click();
+            page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(frameId).setExact(true)).click();
+            logger.info("Completed: selectFrame with frameId '{}'", frameId);
+    }
 
 
 
