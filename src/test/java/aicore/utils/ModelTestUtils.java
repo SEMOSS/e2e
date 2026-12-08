@@ -71,14 +71,11 @@ public class ModelTestUtils {
 		assertTrue(AddCatalogPageBaseUtils.isSearchBarPresent(page));
 
 		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
-		CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
+		String uploadedFileName = CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		assertTrue(uploadedFileName != null && uploadedFileName.contains(".zip"),
+				"Unexpected uploaded file name: " + uploadedFileName);
+		CatalogCreationFromZipUtil.clickOnUploadButton_New(page);
 
-        // Wait for page to stabilize
-		page.waitForLoadState();
-		page.waitForTimeout(500); // Small buffer for any animations
-
-		//return null;
 		return getModelID(page, modelName);
 	}
 

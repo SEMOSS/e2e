@@ -2,7 +2,6 @@ package aicore.pages.vector;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.utils.AICorePageUtils;
 
@@ -38,7 +37,7 @@ public class VectorQnAPageUtils {
 		Locator hoverIcon = page.locator(HOVER_ON_ICON_XPATH.replace("{iconName}", optionName)).first();
 		hoverIcon.hover();
 		Locator tooltip = page.locator(SLIDER_TOOLTIP_XPATH).first();
-		tooltip.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(tooltip);
 		String actualTooltip = tooltip.innerText();
 		actualTooltip = actualTooltip.replaceAll("\\s+", " ").trim();
 		expectedTooltip = expectedTooltip.replaceAll("\\s+", " ").trim();

@@ -9,7 +9,6 @@ import org.apache.logging.log4j.Logger;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.AddModelFormUtils;
@@ -24,6 +23,7 @@ public class ModelPageUtils {
 
 	private static final String SUBMIT_BUTTON_DATA_TESTID = "importForm-submit-btn";
 	private static final String SMSS_TAB_XPATH = "engineLayout-SMSS-tab";
+	private static final String SMSS_EDITOR_TEXT_XPATH = "//div[@class='view-line']//span[@class='mtk1']";
 
 	public static List<String> createdModelIds = new ArrayList<>();
 	private static final String SEARCH_CATALOG_DATA_TESTID = "search-bar";
@@ -41,7 +41,7 @@ public class ModelPageUtils {
 
 	public static void clickOnSMSSTab(Page page) {
 		page.getByTestId(SMSS_TAB_XPATH).click();
-		page.waitForTimeout(2000);
+		AICorePageUtils.waitFor(page.locator(SMSS_EDITOR_TEXT_XPATH).first());
 	}
 
 	public static void createModel(Page page, String modelType, String modelName, String catalogName,
@@ -72,7 +72,7 @@ public class ModelPageUtils {
 
 	public static String verifyModelTitle(Page page, String modelTitle) {
 		Locator actualmodelTitle = page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName(modelTitle));
-		actualmodelTitle.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(actualmodelTitle);
 		return actualmodelTitle.textContent().trim();
 	}
 

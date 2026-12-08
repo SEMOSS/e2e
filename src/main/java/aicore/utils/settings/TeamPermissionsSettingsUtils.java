@@ -248,7 +248,7 @@ public class TeamPermissionsSettingsUtils {
 
 	public static void addmultipleMembers(Page page, String members) {
 		Locator search = page.locator(STRING_INPUT_BOX_XPATH);
-		search.waitFor();
+		AICorePageUtils.waitFor(search);
 		search.fill(members);
 		page.waitForTimeout(1000);
 		Locator users = page.locator(USER_LIST_XPATH);
@@ -256,7 +256,7 @@ public class TeamPermissionsSettingsUtils {
 		for (int i = 1; i <= count; i++) {
 			String userName = members + i;
 			Locator row = page.locator(SELECT_USER_FROM_LIST_XPATH.replace("{userName}", userName));
-			row.waitFor();
+			AICorePageUtils.waitFor(row);
 			Locator checkbox = row.getByRole(AriaRole.CHECKBOX).first();
 			checkbox.click();
 		}
