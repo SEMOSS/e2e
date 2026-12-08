@@ -8,7 +8,6 @@ import org.apache.logging.log4j.Logger;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.framework.ConfigUtils;
 import aicore.utils.AICorePageUtils;
@@ -100,7 +99,7 @@ public class SettingsModelPageUtils {
 	public static List<String> verifyRowsPerPageDropdownOptions(Page page) {
 		Locator ROWS_PER_PAGE_DROPDOWN = page.locator(ROWS_PER_PAGE_DROPDOWN_XPATH);
 		ROWS_PER_PAGE_DROPDOWN.scrollIntoViewIfNeeded();
-		ROWS_PER_PAGE_DROPDOWN.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(ROWS_PER_PAGE_DROPDOWN);
 		ROWS_PER_PAGE_DROPDOWN.click();
 		page.waitForTimeout(1000);
 		List<String> actualOptions = page.locator(ROWS_PER_PAGE_DROPDOWN_OPTIONS_LIST_XPATH).allTextContents();
@@ -164,7 +163,7 @@ public class SettingsModelPageUtils {
 	public static void clickOnAddMembersButton(Page page) {
 		logger.info("Starting: clickOnAddMembersButton ");
 		Locator locator = page.locator(ADD_MEMBERS_BUTTON_XPATH).first();
-		locator.waitFor();
+		AICorePageUtils.waitFor(locator);
 		locator.scrollIntoViewIfNeeded();
 		locator.click();
 		logger.info("Completed: clickOnAddMembersButton ");
@@ -239,18 +238,14 @@ public class SettingsModelPageUtils {
 	            .first();
 	    Locator deleteIcon = row.locator("button:has(svg[class*='lucide-trash'])").first();
 
-	    deleteIcon.waitFor(new Locator.WaitForOptions()
-	            .setState(WaitForSelectorState.VISIBLE)
-	            .setTimeout(15000));
+	    AICorePageUtils.waitFor(deleteIcon, 15000);
 	    deleteIcon.scrollIntoViewIfNeeded();
 	    deleteIcon.hover();
 	    deleteIcon.click();
 	    Locator confirmDelete = page.locator("div[role='dialog']")
 	            .locator("button:has-text('Delete')")
 	            .first();
-	    confirmDelete.waitFor(new Locator.WaitForOptions()
-	            .setState(WaitForSelectorState.VISIBLE)
-	            .setTimeout(10000));
+	    AICorePageUtils.waitFor(confirmDelete, 10000);
 	    confirmDelete.click();
 	    page.waitForTimeout(1500);
 	    logger.info("Completed: deleteAddedMember for role: {}", role);

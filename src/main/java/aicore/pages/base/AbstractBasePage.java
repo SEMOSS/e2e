@@ -20,4 +20,9 @@ public class AbstractBasePage {
 		AICorePageUtils.waitFor(locator);
 		locator.fill(content);
 	}
+
+	protected static void waitForEnabled(Page page, Locator locator) {
+		AICorePageUtils.waitFor(locator);
+		page.waitForCondition(() -> !locator.isDisabled(), new Page.WaitForConditionOptions().setTimeout(30000));
+	}
 }

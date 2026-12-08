@@ -169,7 +169,7 @@ public class UploadCatalogUtils {
 	public static boolean isAppVisibleOnNewTab(String appName) {
 		Locator appLocator = newTab.frameLocator("iframe[data-test^='iframe--']").getByRole(AriaRole.HEADING,
 				new FrameLocator.GetByRoleOptions().setName(appName));
-		appLocator.waitFor();
+		AICorePageUtils.waitFor(appLocator);
 		return appLocator.isVisible();
 	}
 

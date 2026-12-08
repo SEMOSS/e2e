@@ -7,8 +7,8 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 
+import aicore.utils.AICorePageUtils;
 import aicore.utils.CommonUtils;
-import aicore.utils.waitLayer.Waits;
 
 public class BlockSettingsUtils {
 
@@ -39,7 +39,7 @@ public class BlockSettingsUtils {
 	public static void clickOnBlockSettingsOption(Page page) {
 		logger.info("Starting: clickOnBlockSettingsOption");
 		Locator blockSettingsOption = page.locator(BLOCK_SETTINGS_XPATH);
-		Waits.waitForElementVisible(blockSettingsOption);
+		AICorePageUtils.waitFor(blockSettingsOption);
 		if (!blockSettingsOption.getAttribute("class").contains("flexlayout__border_button--selected")) {
 			blockSettingsOption.click();
 			page.waitForTimeout(1000);
@@ -50,14 +50,14 @@ public class BlockSettingsUtils {
 	public static Locator clickOnAppSettingsOption(Page page) {
 		logger.info("Starting: clickOnAppSettingsOption");
 		Locator locator = page.getByTestId(APP_SETTINGS_DATA_TEST_ID);
-		Waits.waitForElementVisible(locator);
+		AICorePageUtils.waitFor(locator);
 		if (!page.getByTestId("MenuOpenIcon").isVisible()) {
 			if (!locator.getAttribute("class").contains("flexlayout__border_button--selected")) {
 				locator.click();
 			}
 		} else {
 			Locator openIcon = page.getByTestId("MenuOpenIcon");
-			Waits.waitForElementVisible(openIcon);
+			AICorePageUtils.waitFor(openIcon);
 			logger.info("Completed: clickOnAppSettingsOption - settings already open");
 			return openIcon;
 		}
@@ -68,7 +68,7 @@ public class BlockSettingsUtils {
 	public static Locator clickOnPermissionSettingsOption(Page page) {
 		logger.info("Starting: clickOnPermissionSettingsOption");
 		Locator locator = page.getByTestId(PERMISSION_SETTINGS_DATA_TEST_ID);
-		Waits.waitForElementClickable(locator);
+		AICorePageUtils.waitFor(locator);
 		locator.click();
 		logger.info("Completed: clickOnPermissionSettingsOption");
 		return locator;
@@ -77,7 +77,7 @@ public class BlockSettingsUtils {
 	public static void userSelectsTheAppearanceTab(Page page) {
 		logger.info("Starting: userSelectsTheAppearanceTab");
 		Locator appearanceTab = page.getByText("Appearance");
-		Waits.waitForElementClickable(appearanceTab);
+		AICorePageUtils.waitFor(appearanceTab);
 		appearanceTab.click();
 		logger.info("Completed: userSelectsTheAppearanceTab");
 	}
@@ -85,7 +85,7 @@ public class BlockSettingsUtils {
 	public static void enterDestination(Page page, String destination) {
 		logger.info("Starting: enterDestination with destination '{}'", destination);
 		Locator loc = page.locator(DESTINATION_TEXTBOX_XPATH);
-		Waits.waitForElementVisible(loc);
+		AICorePageUtils.waitFor(loc);
 		loc.click();
 		loc.fill(destination);
 		logger.info("Completed: enterDestination with destination '{}'", destination);
@@ -94,7 +94,7 @@ public class BlockSettingsUtils {
 	public static void enterText(Page page, String text) {
 		logger.info("Starting: enterText with text '{}'", text);
 		Locator loc = page.locator(TEXT_TEXTBOX_XPATH);
-		Waits.waitForElementVisible(loc);
+		AICorePageUtils.waitFor(loc);
 		loc.click();
 		loc.fill(text);
 		logger.info("Completed: enterText with text '{}'", text);
@@ -103,7 +103,7 @@ public class BlockSettingsUtils {
 	public static void enterMarkdown(Page page, String markdown) {
 		logger.info("Starting: enterMarkdown with markdown '{}'", markdown);
 		Locator loc = page.locator(MARKDOWN_TEXTBOX_XPATH);
-		Waits.waitForElementVisible(loc);
+		AICorePageUtils.waitFor(loc);
 		loc.fill(markdown);
 		logger.info("Completed: enterMarkdown with markdown '{}'", markdown);
 	}
@@ -114,7 +114,7 @@ public class BlockSettingsUtils {
 		for (String style : textStyle) {
 			Locator styleButton = page.getByRole(AriaRole.BUTTON,
 					new Page.GetByRoleOptions().setName(style.trim()).setExact(true));
-			Waits.waitForElementClickable(styleButton);
+			AICorePageUtils.waitFor(styleButton);
 			styleButton.click();
 		}
 		logger.info("Completed: selectTextStyle with textStyles '{}'", textStyles);
@@ -123,7 +123,7 @@ public class BlockSettingsUtils {
 	public static void selectTextFont(Page page, String fontName) {
 		logger.info("Starting: selectTextFont with fontName '{}'", fontName);
 		Locator fontList = page.locator(FONT_LIST_XPATH);
-		Waits.waitForElementVisible(fontList);
+		AICorePageUtils.waitFor(fontList);
 		fontList.click();
 		fontList.fill(fontName);
 		fontList.press("ArrowDown");
@@ -134,7 +134,7 @@ public class BlockSettingsUtils {
 	public static void selectTextColor(Page page, String hexColor) {
 		logger.info("Starting: selectTextColor with hexColor '{}'", hexColor);
 		Locator colorBox = page.locator(COLOR_BOX_XPATH);
-		Waits.waitForElementVisible(colorBox);
+		AICorePageUtils.waitFor(colorBox);
 		colorBox.fill(hexColor);
 		logger.info("Completed: selectTextColor with hexColor '{}'", hexColor);
 	}
@@ -143,7 +143,7 @@ public class BlockSettingsUtils {
 		logger.info("Starting: selectTextAlign with textAlign '{}'", textAlign);
 		Locator alignButton = page.getByRole(AriaRole.BUTTON,
 				new Page.GetByRoleOptions().setName(textAlign).setExact(true));
-		Waits.waitForElementClickable(alignButton);
+		AICorePageUtils.waitFor(alignButton);
 		alignButton.click();
 		logger.info("Completed: selectTextAlign with textAlign '{}'", textAlign);
 	}
@@ -153,10 +153,10 @@ public class BlockSettingsUtils {
 	public static void selectQueryFromList(Page page, String queryName) {
 	    logger.info("Starting: selectQueryFromList with queryName '{}'", queryName);
 	    Locator queryDropdown = page.locator(QUERY_DROPDOWN_XPATH);
-	    Waits.waitForElementVisible(queryDropdown);
+	    AICorePageUtils.waitFor(queryDropdown);
 	    queryDropdown.click();
 	    Locator option = page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(queryName));
-	    Waits.waitForElementClickable(option);
+	    AICorePageUtils.waitFor(option);
 	    option.click();
 	    logger.info("Completed: selectQueryFromList with queryName '{}'", queryName);
 	}
@@ -165,7 +165,7 @@ public class BlockSettingsUtils {
 	public static void clickOnDataTab(Page page) {
 		logger.info("Starting: clickOnDataTab");
 		Locator dataTab = page.locator(DATA_TAB_XPATH);
-		Waits.waitForElementClickable(dataTab);
+		AICorePageUtils.waitFor(dataTab);
 		dataTab.click();
 		logger.info("Completed: clickOnDataTab");
 	}
@@ -174,7 +174,7 @@ public class BlockSettingsUtils {
 	public static void selectFrame(Page page, String frameId) {
             logger.info("Starting: selectFrame with frameId '{}'", frameId);
             Locator frameSelect = page.locator(SELECT_FRAME_IN_NOTEBOOK_SELECTOR).first();
-            Waits.waitForElementVisible(frameSelect);
+            AICorePageUtils.waitFor(frameSelect);
             frameSelect.click();
             page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(frameId).setExact(true)).click();
             logger.info("Completed: selectFrame with frameId '{}'", frameId);
@@ -186,7 +186,7 @@ public class BlockSettingsUtils {
 		logger.info("Starting: dragColumnToTargetField with columnName '{}' and targetField '{}'", columnName,
 				targetField);
 		Locator sourceLocator = page.locator(DRAG_COLUMN_NAME_XPATH.replace("{columnName}", columnName));
-		Waits.waitForElementVisible(sourceLocator);
+		AICorePageUtils.waitFor(sourceLocator);
 		sourceLocator.evaluate("el => el.scrollIntoView({ block: 'center', behavior: 'instant' })");
 		page.waitForTimeout(300);
 		sourceLocator.hover();
@@ -195,7 +195,7 @@ public class BlockSettingsUtils {
 		page.mouse().down();
 		page.waitForTimeout(300);
 		Locator targetLocator = page.locator(DROP_FIELD_XPATH.replace("{fieldName}", targetField)).first();
-		Waits.waitForElementVisible(targetLocator);
+		AICorePageUtils.waitFor(targetLocator);
 		targetLocator.evaluate("el => el.scrollIntoView({ block: 'center', behavior: 'instant' })");
 		page.waitForTimeout(300);
 		CommonUtils.moveMouseToCenter(page, sourceLocator, 0);
@@ -223,7 +223,7 @@ public class BlockSettingsUtils {
 	public static void enterValueInGraphTD(Page page, String value) {
 		logger.info("Starting: enterValueInGraphTD with value '{}'", value);
 		Locator editor = page.locator(".monaco-editor");
-		Waits.waitForElementVisible(editor);
+		AICorePageUtils.waitFor(editor);
 		editor.click();
 		// Locator inputArea = page.locator(".monaco-editor textarea.inputarea");
 		// inputArea.click();
@@ -237,8 +237,7 @@ public class BlockSettingsUtils {
 	public static void closeBlockSettings(Page page) {
 		logger.info("Starting: closeBlockSettings");
 		Locator blockSettingsOption = page.locator(BLOCK_SETTINGS_XPATH);
-		Waits.waitForPageLoad(page);
-		Waits.waitForElementVisible(blockSettingsOption);
+		AICorePageUtils.waitFor(blockSettingsOption);
 		blockSettingsOption.click();
 		logger.info("Completed: closeBlockSettings");
 	}
@@ -246,7 +245,7 @@ public class BlockSettingsUtils {
 	public static void clickOnOption(Page page, String option) {
 		logger.info("Starting: clickOnOption with option '{}'", option);
 		Locator optionLocator = page.locator(OPTION_XPATH.replace("{optionName}", option));
-		Waits.waitForElementClickable(optionLocator);
+		AICorePageUtils.waitFor(optionLocator);
 		optionLocator.click();
 		logger.info("Completed: clickOnOption with option '{}'", option);
 	}

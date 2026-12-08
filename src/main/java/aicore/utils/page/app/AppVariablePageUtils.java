@@ -6,7 +6,7 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.WaitForSelectorState;
 import java.util.regex.Pattern;
-import aicore.utils.waitLayer.Waits;
+import aicore.utils.AICorePageUtils;
 
 public class AppVariablePageUtils {
 	private static final String COLLAPSED_VARIABLE_GROUP = "//button[@data-slot='accordion-trigger'][@aria-expanded='false']";
@@ -39,7 +39,7 @@ public class AppVariablePageUtils {
 
 	public static void clickOnAddVariableButton(Page page) {
 		Locator addButton = page.locator(AddVariableButton);
-		Waits.waitForElementClickable(addButton);
+		AICorePageUtils.waitFor(addButton);
 		addButton.click();
 	}
 
@@ -87,7 +87,7 @@ public class AppVariablePageUtils {
 
 	public static void enterVariable(Page page, String variableValue) {
 		Locator VariableTextArea = page.locator(VariableText);
-		VariableTextArea.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(10000));
+		AICorePageUtils.waitFor(VariableTextArea, 10000);
 		if (VariableTextArea.isVisible()) {
 			VariableTextArea.click();
 			String textContent = VariableTextArea.textContent();
@@ -111,7 +111,7 @@ public class AppVariablePageUtils {
 
 	public static void clickOnCreateVariableButton(Page page) {
 		Locator createButton = page.locator(CreateVariableButton);
-		Waits.waitForElementClickable(createButton);
+		AICorePageUtils.waitFor(createButton);
 		createButton.click();
 	}
 
@@ -131,7 +131,7 @@ public class AppVariablePageUtils {
 		Locator toast = page.locator(ToastMessage).filter(new Locator.FilterOptions()
 				.setHasText("Successfully added " + variableName + ", remember to save your app.")).first();
 		try {
-			toast.waitFor(new Locator.WaitForOptions().setTimeout(10000));
+			AICorePageUtils.waitFor(toast, 10000);
 		} catch (RuntimeException e) {
 			throw new AssertionError("Toast message for variable '" + variableName + "' was not visible.");
 		}
@@ -150,13 +150,13 @@ public class AppVariablePageUtils {
 	public static boolean isVariablePresentInList(Page page, String variableName) {
 		expandVariableGroups(page);
 		Locator item = page.locator(VariableListItem.replace("{variableName}", variableName)).first();
-		item.waitFor(new Locator.WaitForOptions().setTimeout(10000));
+		AICorePageUtils.waitFor(item, 10000);
 		return item.isVisible();
 	}
 
 	public static boolean isCreateVariableButtonEnabled(Page page) {
 		Locator button = page.locator(CreateVariableButton).first();
-		button.waitFor(new Locator.WaitForOptions().setTimeout(10000));
+		AICorePageUtils.waitFor(button, 10000);
 		return button.isEnabled();
 	}
 
@@ -192,8 +192,8 @@ public class AppVariablePageUtils {
 
         public static boolean isVariableAbsentFromList(Page page, String variableName) {
                 try {
-                        page.locator(VariableListItem.replace("{variableName}", variableName)).first()
-                                        .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN).setTimeout(10000));
+                        AICorePageUtils.waitFor(page.locator(VariableListItem.replace("{variableName}", variableName)).first(),
+                                        WaitForSelectorState.HIDDEN, 10000);
                         return true;
                 } catch (RuntimeException e) {
                         return false;

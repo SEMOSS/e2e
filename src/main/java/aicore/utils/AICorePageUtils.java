@@ -29,7 +29,7 @@ public class AICorePageUtils {
 	public static final String TOAST_CLOSE_XPATH = "//div[@data-testid='notification-success-alert']//button[@aria-label='Close']";
 
 	public static String verifySuccessToastMessage(Page page, Locator locator) {
-		locator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(20000));
+		AICorePageUtils.waitFor(locator, 20000);
 		String toastMessage = locator.textContent().trim();
 		return toastMessage;
 	}
@@ -37,7 +37,7 @@ public class AICorePageUtils {
 	public static void closeToastMessage(Page page) {
 		Locator closeToaster = page.locator(TOAST_CLOSE_XPATH);
 		closeToaster.click();
-		closeToaster.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+		AICorePageUtils.waitFor(closeToaster.first(), WaitForSelectorState.DETACHED);
 	}
 
 	public static String readStringFromClipboard(Page page) {
@@ -64,13 +64,24 @@ public class AICorePageUtils {
 		Locator buttonLocator = page.getByRole(AriaRole.TAB,
 				new Page.GetByRoleOptions().setName(buttonLabel).setExact(true));
 		buttonLocator.scrollIntoViewIfNeeded();
-		buttonLocator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(buttonLocator);
 		buttonLocator.click();
 	}
 
 	public static void waitFor(Locator locator) {
-		Double timeout = Double.parseDouble(ConfigUtils.getValue(AICoreTestConstants.TIMEOUT));
-		locator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(timeout));
+		waitFor(locator, Double.parseDouble(ConfigUtils.getValue(AICoreTestConstants.TIMEOUT)));
+	}
+
+	public static void waitFor(Locator locator, double timeoutMs) {
+		waitFor(locator, WaitForSelectorState.VISIBLE, timeoutMs);
+	}
+
+	public static void waitFor(Locator locator, WaitForSelectorState state) {
+		waitFor(locator, state, Double.parseDouble(ConfigUtils.getValue(AICoreTestConstants.TIMEOUT)));
+	}
+
+	public static void waitFor(Locator locator, WaitForSelectorState state, double timeoutMs) {
+		locator.waitFor(new Locator.WaitForOptions().setState(state).setTimeout(timeoutMs));
 	}
 
 	public static void refreshPage(Page page) {

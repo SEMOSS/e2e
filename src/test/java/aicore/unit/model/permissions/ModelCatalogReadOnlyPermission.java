@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.base.GenericSetupUtils;
 import aicore.pages.home.HomePageUtils;
@@ -16,6 +15,7 @@ import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.AddModelFormUtils;
 import aicore.pages.model.EditModelPageUtils;
 import aicore.pages.model.SettingsModelPageUtils;
+import aicore.utils.AICorePageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
@@ -75,8 +75,7 @@ public class ModelCatalogReadOnlyPermission  extends AbstractPlaywrightTestBase 
 	
 	private void clickAddModelButton(Page page) {
 	    Locator addModelButton = page.getByTestId("engineIndex-add-Model-btn");
-	    addModelButton.waitFor(
-	            new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+	    AICorePageUtils.waitFor(addModelButton);
 	    addModelButton.click();
 	}
 
@@ -84,8 +83,7 @@ public class ModelCatalogReadOnlyPermission  extends AbstractPlaywrightTestBase 
 
     private void clickOnCopyCatalogId(Page page) {
         Locator copyCatalogIdButton = page.getByTestId("engineHeader-copy-Model-id-btn");
-        copyCatalogIdButton.waitFor(
-                new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+        AICorePageUtils.waitFor(copyCatalogIdButton);
         copyCatalogIdButton.click();
     }
 

@@ -321,7 +321,7 @@ public class CommonUtils {
 	
 	private static boolean waitForToast(Locator toast) {
 		try {
-			toast.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(10000));
+			AICorePageUtils.waitFor(toast.first(), 10000);
 			return true;
 		} catch (RuntimeException e) {
 			return false;
@@ -366,7 +366,7 @@ public class CommonUtils {
 			Locator toasterMessage = page.getByTestId("notification-success-alert");
 			if (toasterMessage.isVisible()) {
 				page.locator(AICorePageUtils.TOAST_CLOSE_XPATH).click();
-				toasterMessage.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+				AICorePageUtils.waitFor(toasterMessage.first(), WaitForSelectorState.DETACHED);
 				return true;
 			}
 			return false;

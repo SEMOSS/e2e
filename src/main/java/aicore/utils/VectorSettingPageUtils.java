@@ -2,7 +2,6 @@ package aicore.utils;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 public class VectorSettingPageUtils {
 
@@ -12,7 +11,7 @@ public class VectorSettingPageUtils {
 
 	public static void verifyVectorSettingTitle(Page page, String title) {
 		Locator titleLocator = page.locator("h1:has-text('" + title + "')");
-		titleLocator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(titleLocator);
 		if (!titleLocator.isVisible()) {
 			throw new AssertionError("Vector settings title '" + title + "' is not visible on the page.");
 		}
@@ -40,7 +39,7 @@ public class VectorSettingPageUtils {
 
 	public static void verifySearchedVector(Page page, String vectorName) {
 		Locator vectorLocator = page.locator(VECTOR_NAME_XPATH.replace("{vectorName}", vectorName));
-		vectorLocator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(vectorLocator);
 		if (!vectorLocator.isVisible()) {
 			throw new AssertionError("Searched vector '" + vectorName + "' is not visible on the page.");
 		}

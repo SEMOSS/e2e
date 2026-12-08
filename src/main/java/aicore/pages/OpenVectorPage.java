@@ -3,7 +3,6 @@ package aicore.pages;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.framework.ConfigUtils;
 import aicore.utils.AICorePageUtils;
@@ -49,7 +48,7 @@ public class OpenVectorPage extends AbstractAddCatalogPageBase {
 
 	public void verifyVectorTitle(String vectorTitle) {
 		Locator vector = page.getByTestId("Title");
-		vector.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(vector);
 		if (!vector.isVisible()) {
 			throw new AssertionError("Vector title '" + vectorTitle + "' is not visible on the page.");
 		}
@@ -66,8 +65,7 @@ public class OpenVectorPage extends AbstractAddCatalogPageBase {
 	}
 
 	public void confirmationPopUp() {
-		page.locator(CONFIRMATION_POPUP_XPATH)
-				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(page.locator(CONFIRMATION_POPUP_XPATH));
 		page.locator(CONFIRMATION_POPUP_DELETE_BUTTON_XPATH).isVisible();
 		page.locator(CONFIRMATION_POPUP_DELETE_BUTTON_XPATH).click();
 	}

@@ -5,10 +5,8 @@ import org.apache.logging.log4j.Logger;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.framework.ConfigUtils;
-import aicore.utils.waitLayer.Waits;
 import io.qameta.allure.Step;
 
 public class CatlogAccessPageUtility {
@@ -97,7 +95,7 @@ public class CatlogAccessPageUtility {
 	    Locator searchInput = page.locator("input[placeholder='Search']")
 	                              .filter(new Locator.FilterOptions().setVisible(true))
 	                              .first();
-	    searchInput.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+	    AICorePageUtils.waitFor(searchInput);
 	    searchInput.fill(role);
 	    page.waitForTimeout(1000);
 
@@ -106,8 +104,9 @@ public class CatlogAccessPageUtility {
 
 
 	public static boolean canViewExportOption(Page page) {
-		page.waitForSelector(EXPORT_OPTION_TEXT);
-		return page.locator(EXPORT_OPTION_TEXT).isVisible();
+		Locator exportOption = page.locator(EXPORT_OPTION_TEXT);
+		AICorePageUtils.waitFor(exportOption);
+		return exportOption.isVisible();
 	}
 
 	// create app class
@@ -148,9 +147,7 @@ public class CatlogAccessPageUtility {
 	public static void setToggleStateForPrivate(Page page) {
 	    logger.info("Starting: setToggleStateForPrivate");
 	    Locator toggle = page.locator(PRIVATE_TOGGLE_XPATH).first();
-	    toggle.waitFor(new Locator.WaitForOptions()
-	            .setState(WaitForSelectorState.VISIBLE)
-	            .setTimeout(10000));
+	    AICorePageUtils.waitFor(toggle, 10000);
 	    toggle.scrollIntoViewIfNeeded();
 	    toggle.click();
 	    page.waitForTimeout(800); 
@@ -171,9 +168,7 @@ public class CatlogAccessPageUtility {
 	public static void setToggleStateForNonDiscovrable(Page page) {
 	    logger.info("Starting: setToggleStateForNonDiscovrable");
 	    Locator toggle = page.locator(DISCOVERABLE_TOGGLE_XPATH).first();
-	    toggle.waitFor(new Locator.WaitForOptions()
-	            .setState(WaitForSelectorState.VISIBLE)
-	            .setTimeout(10000));
+	    AICorePageUtils.waitFor(toggle, 10000);
 	    toggle.scrollIntoViewIfNeeded();
 	    toggle.click();
 	    page.waitForTimeout(800);
@@ -204,8 +199,7 @@ public class CatlogAccessPageUtility {
 	}
 
 	public static String editorUserSeeToastMessageText(Page page) {
-		page.locator(EDITOR_SEE_TOASTER_MESSAGE_XPATH).first()
-				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(page.locator(EDITOR_SEE_TOASTER_MESSAGE_XPATH).first());
 		String toasterMessage = page.locator(EDITOR_SEE_TOASTER_MESSAGE_XPATH).first().innerText();
 		page.locator(CLICK_ON_CANCEL_BUTTON_XPATH).click();
 		return toasterMessage;
@@ -214,12 +208,11 @@ public class CatlogAccessPageUtility {
 	@Step("Get Catalog ID and copy it for type")
 	public static String getCatalogAndCopyId(Page page) {
 	    logger.info("To get catalog ID and copy it");
-	        Waits.waitForPageLoad(page);
 	        Locator idLocator = page.locator(CATALOG_ID_XPATH);
-	        Waits.waitForElementVisible(idLocator, 60000);
+	        AICorePageUtils.waitFor(idLocator, 60000);
 	        String copiedId = idLocator.innerText();
 	        Locator typeLocator = page.locator(CATALOG_TYPE_XPATH);
-	        Waits.waitForElementVisible(typeLocator, 30000);
+	        AICorePageUtils.waitFor(typeLocator, 30000);
 	        String catalogTypeText = typeLocator.innerText();
 	        String catalogType = catalogTypeText.trim().split("\\s+")[0];
 	        TestResourceTrackerHelper.getInstance().setCatalogId(catalogType, copiedId);

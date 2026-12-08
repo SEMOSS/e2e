@@ -79,7 +79,7 @@ public class AppTemplatePageUtils {
 
 	public static void clickOnQuestionBlock(Page page, String blockName) {
 		Locator block = page.locator(INPUT_BOX_XPATH.replace("{blockName}", blockName.toLowerCase()));
-		block.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(block);
 		try {
 			block.click(new Locator.ClickOptions().setTimeout(5000));
 		} catch (RuntimeException e) {
@@ -269,14 +269,14 @@ public class AppTemplatePageUtils {
 	public static void changeAppPageTitle(String oldTitle, String newTitle, Page page) {
 		Locator titleInput = page.locator(APP_BLOCK_TITLE_XPATH.replace("{text}", oldTitle));
 		try {
-			titleInput.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(10000));
+			AICorePageUtils.waitFor(titleInput.first(), 10000);
 		} catch (RuntimeException e) {
 			throw new AssertionError("App page title '" + oldTitle + "' is not visible");
 		}
 		titleInput.first().click();
 		titleInput.first().fill(newTitle);
 		page.locator(APP_BLOCK_TITLE_XPATH.replace("{text}", newTitle)).first().press("Enter");
-		page.locator("//div[@id='page-1']//p[text()='" + newTitle + "']").first().waitFor();
+		AICorePageUtils.waitFor(page.locator("//div[@id='page-1']//p[text()='" + newTitle + "']").first());
 	}
 
 	public static void verifyAppPageSubTitle(String title, Page page) {
@@ -356,8 +356,7 @@ public class AppTemplatePageUtils {
 	public static void clickOnResponseBlock(Page page) {
 		page.waitForTimeout(5000);
 		if (page.locator(ASK_LOADER_XPATH).isVisible()) {
-			page.locator(ASK_LOADER_XPATH)
-					.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN).setTimeout(60000));
+			AICorePageUtils.waitFor(page.locator(ASK_LOADER_XPATH), WaitForSelectorState.HIDDEN, 60000);
 		}
 		Locator responseBlock = page.locator(RESPONSE_BOX_XPATH);
 		AICorePageUtils.waitFor(responseBlock);

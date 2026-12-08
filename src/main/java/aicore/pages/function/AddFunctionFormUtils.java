@@ -7,9 +7,9 @@ import java.util.Map;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.pages.base.AbstractBasePage;
+import aicore.utils.AICorePageUtils;
 
 
 public class AddFunctionFormUtils extends AbstractBasePage{
@@ -240,7 +240,7 @@ public class AddFunctionFormUtils extends AbstractBasePage{
 	
 	public static boolean verifyMissingInputField(Page page) {
 		Locator missingFieldParent = page.getByTestId(URL_DATA_TESTID).locator("..");
-		missingFieldParent.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(missingFieldParent);
 		String missingFieldClass = missingFieldParent.getAttribute("class");
 		return missingFieldClass.contains("Mui-focused");
 	}

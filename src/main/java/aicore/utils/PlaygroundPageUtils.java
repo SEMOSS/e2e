@@ -13,7 +13,6 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.LoadState;
-import com.microsoft.playwright.options.WaitForSelectorState;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 
 import io.qameta.allure.Step;
@@ -152,10 +151,8 @@ public class PlaygroundPageUtils {
 
 	@Step("Click on new create workspace button")
 	public static void clickOnNewCreateWorkspaceButton(Page page) {
-		// 'Create' on the new agent page, 'Save' on the edit page
 		Locator submitButton = page.locator(WORKSPACE_SUBMIT_SELECTOR);
 		AICorePageUtils.waitFor(submitButton);
-		// leaving the page before the save request finishes drops the change
 		page.waitForResponse(PlaygroundPageUtils::isWorkspaceChange, submitButton::click);
 	}
 
@@ -544,8 +541,7 @@ public class PlaygroundPageUtils {
 		page.waitForLoadState(LoadState.LOAD);
 		Locator answer = page.locator(RESPONSE_XPATH).last();
 		Locator tokenLimitError = page.getByText(TOKEN_LIMIT_ERROR_TEXT).first();
-		answer.or(tokenLimitError).first()
-				.waitFor(new Locator.WaitForOptions().setTimeout(MODEL_RESPONSE_TIMEOUT_MS));
+		AICorePageUtils.waitFor(answer.or(tokenLimitError).first(), MODEL_RESPONSE_TIMEOUT_MS);
 		if (tokenLimitError.isVisible()) {
 			throw new AssertionError("Playground returned an error instead of an answer: " + tokenLimitError.innerText());
 		}
@@ -819,7 +815,7 @@ public class PlaygroundPageUtils {
 		// 'Take a Tour' is hidden while the sidebar is collapsed
 		openSideBar(page);
 		Locator nextTourButton = page.locator("//button[@data-tour='tour-take-tour']");
-		nextTourButton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(5000));
+		AICorePageUtils.waitFor(nextTourButton, 5000);
 		nextTourButton.click();
 	}
 
@@ -863,7 +859,7 @@ public class PlaygroundPageUtils {
 	public static void closeTourButton(Page page) {
 		Locator closeTourButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Close tour"));
 		try {
-			closeTourButton.waitFor(new Locator.WaitForOptions().setTimeout(3000));
+			AICorePageUtils.waitFor(closeTourButton, 3000);
 			if (closeTourButton.isVisible()) {
 				closeTourButton.click();
 			}

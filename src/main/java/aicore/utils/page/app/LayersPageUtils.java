@@ -203,8 +203,8 @@ public class LayersPageUtils {
 	public static boolean isLayerDeleted(Page page, String layerName) {
 		expandCollapsedLayers(page);
 		try {
-			page.locator("//div[@data-id='" + layerName.toLowerCase() + "']").first()
-					.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED).setTimeout(5000));
+			AICorePageUtils.waitFor(page.locator("//div[@data-id='" + layerName.toLowerCase() + "']").first(),
+					WaitForSelectorState.DETACHED, 5000);
 			return true;
 		} catch (RuntimeException e) {
 			return false;

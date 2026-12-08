@@ -21,7 +21,6 @@ import aicore.framework.AICoreTestConstants;
 import aicore.framework.ConfigUtils;
 import aicore.utils.AICorePageUtils;
 import aicore.utils.CommonUtils;
-import aicore.utils.waitLayer.Waits;
 import io.qameta.allure.Step;
 
 public class DragAndDropBlocksPageUtils {
@@ -196,7 +195,7 @@ public class DragAndDropBlocksPageUtils {
 
 	public static boolean verifyPage1IsVisible(Page page) {
 		Locator element = page.locator(PAGE_1_XPATH).first();
-		element.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(element);
 		return element.isVisible();
 	}
 	
@@ -225,22 +224,21 @@ public class DragAndDropBlocksPageUtils {
     public static void clickOnEditButton(Page page) {
         logger.info("Starting: Attempting to click on Edit button");
         Locator editButton = page.getByTestId(EDIT_BUTTON_DATATESTID);
-        Waits.waitForElementClickable(editButton);
+        AICorePageUtils.waitFor(editButton);
         editButton.click();
-        Waits.waitForPageLoad(page);
         logger.info("Completed :Successfully clicked on Edit button");
     }
     
     @Step("Click on left panel tab: {tabName}")
     public static void clickOnLeftPanelTab(Page page, String tabName) {
         Locator tab = page.locator(LEFT_PANEL_TAB_XPATH.replace("{tabName}", tabName)).first();
-        Waits.waitForElementClickable(tab);
+        AICorePageUtils.waitFor(tab);
         tab.click();
     }
 
     public static boolean isLeftPanelTabSelected(Page page, String tabName) {
         Locator tab = page.locator(LEFT_PANEL_TAB_XPATH.replace("{tabName}", tabName)).first();
-        Waits.waitForElementVisible(tab);
+        AICorePageUtils.waitFor(tab);
         String classAttr = tab.getAttribute("class");
         return classAttr != null && classAttr.contains("flexlayout__border_button--selected");
     }
@@ -248,7 +246,7 @@ public class DragAndDropBlocksPageUtils {
     public static void clickOnBlocksOption(Page page) {
         logger.info("Starting: clickOnBlocksOption");
         Locator blocksOption = page.locator(BLOCKS_OPTION_XPATH);
-        Waits.waitForElementVisible(blocksOption);
+        AICorePageUtils.waitFor(blocksOption);
         String classAttr = blocksOption.getAttribute("class");
         if (classAttr == null || !classAttr.contains("flexlayout__border_button--selected")) {
             blocksOption.click();
@@ -297,7 +295,7 @@ public class DragAndDropBlocksPageUtils {
 	    switch (blockName) {
 	    case "Container":
 	        Locator targetBox = page.getByText(WELCOME_TEXT_BLOCK_TEXT);
-	        Waits.waitForElementVisible(targetBox);
+	        AICorePageUtils.waitFor(targetBox);
 	        CommonUtils.moveMouseToCenterWithMargin(page, targetBox, 0, 35);
 	        page.mouse().up();
 	        break;
@@ -308,14 +306,14 @@ public class DragAndDropBlocksPageUtils {
 	            page.mouse().up();
 	        } else {
 	            Locator targetBox1 = page.getByText(WELCOME_TEXT_BLOCK_TEXT);
-	            Waits.waitForElementVisible(targetBox1);
+	            AICorePageUtils.waitFor(targetBox1);
 	            CommonUtils.moveMouseToCenterWithMargin(page, targetBox1, 0, 20);
 	            page.mouse().up();
 	        }
 	        break;
 	    default:
 	        Locator targetBox1 = page.getByText(WELCOME_TEXT_BLOCK_TEXT);
-	        Waits.waitForElementVisible(targetBox1); 
+	        AICorePageUtils.waitFor(targetBox1);
 	        if (!targetBox1.isVisible()) {
 	            logger.error("Drop target (welcome textbox / canvas) is not visible");
 	            throw new AssertionError("Drop target is not visible - canvas may not be rendered");
@@ -515,7 +513,7 @@ public class DragAndDropBlocksPageUtils {
 	        logger.error("Invalid block name: " + blockName);
 	        throw new IllegalArgumentException("Invalid block name: " + blockName);
 	    }
-	    Waits.waitForElementVisible(blockLocator);
+	    AICorePageUtils.waitFor(blockLocator);
 	    blockLocator.scrollIntoViewIfNeeded();
 	    if (!blockLocator.isVisible()) {
 	        logger.error("Block '{}' is not visible after scrollIntoView", blockName);
@@ -578,8 +576,7 @@ public class DragAndDropBlocksPageUtils {
 	}
 
 	public static String getBlockText(Page page, String blockName, String blockText) {
-		textSectionDragAndDroppedBlockLocator(page, blockName, blockText)
-				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(textSectionDragAndDroppedBlockLocator(page, blockName, blockText));
 		return textSectionDragAndDroppedBlockLocator(page, blockName, blockText).textContent().trim();
 	}
 
@@ -610,7 +607,7 @@ public class DragAndDropBlocksPageUtils {
 	public static void clickOnLink(Page page, String blockText) {
 		logger.info("Starting: clickOnLink ");
 		Locator link = page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName(blockText));
-		link.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(link);
 		link.click();
 		logger.info("Completed: clickOnLink ");
 	}
@@ -816,13 +813,13 @@ public class DragAndDropBlocksPageUtils {
 	public static void clickOnDuplicateIconMultipleTimes(int count, Page page) {
 		for (int i = 0; i < count; i++) {
 			Locator duplicateIcon = page.locator(DUPLICATE_ICON_XPATH); // Step 1: Click on Duplicate icon
-			duplicateIcon.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+			AICorePageUtils.waitFor(duplicateIcon);
 			duplicateIcon.click();
 			page.waitForTimeout(500); 
 			if (i < count - 1) {
 				Locator firstChart = page.locator(CHART_COUNT_ON_PAGE_XPATH).first();
 
-				firstChart.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+				AICorePageUtils.waitFor(firstChart);
 				firstChart.click();
 				page.waitForTimeout(300); 
 			}
@@ -853,7 +850,7 @@ public class DragAndDropBlocksPageUtils {
 
 	public static List<String> checkDataGridColumnNamesOnUI(Page page) {
 		Locator columnNames = page.locator(COLUMN_HEADERS_XPATH);
-		columnNames.last().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(columnNames.last());
 		return columnNames.allTextContents();
 	}
 
@@ -1201,7 +1198,7 @@ public class DragAndDropBlocksPageUtils {
 	public static void clickOnBlockSettingsOption(Page page) {
 		logger.info("Starting: clickOnBlockSettingsOption");
 		Locator blockSetting = page.locator(BLOCK_SETTINGS_XPATH);
-		Waits.waitForElementVisible(blockSetting);
+		AICorePageUtils.waitFor(blockSetting);
 		if (blockSetting.isVisible()) {
 			blockSetting.click(new Locator.ClickOptions().setForce(true));
 		}
@@ -1215,7 +1212,7 @@ public class DragAndDropBlocksPageUtils {
 
 	public static void searchBlockFromBlocksSection(Page page, String blockName) {
 		Locator block = page.locator(SEARCH_BLOCKS_SECTION_XPATH.replace("{blockName}", blockName));
-		block.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+		AICorePageUtils.waitFor(block, WaitForSelectorState.ATTACHED);
 		block.scrollIntoViewIfNeeded();
 	}
 
@@ -1356,7 +1353,7 @@ public class DragAndDropBlocksPageUtils {
 
 	public static String getExportDataSuccessToastMessage(Page page) {
 		Locator toastMessage = page.locator(EXPORT_DATA_SUCCESS_TOAST_MESSAGE_XPATH).first();
-		toastMessage.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(toastMessage);
 		return toastMessage.textContent().trim();
 	}
 

@@ -7,7 +7,6 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitForSelectorState;
 import aicore.pages.base.AbstractBasePage;
 import aicore.pages.home.MainMenuUtils;
-import aicore.utils.waitLayer.Waits;
 import io.qameta.allure.Step;
 
 public class CatalogCreationFromZipUtil extends AbstractBasePage {
@@ -58,14 +57,12 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         logger.info("Starting: clickOnUploadButton");
         Locator buttonLocator = page.locator(UPLOAD_FILE_BUTTON_XPATH);
         buttonLocator.scrollIntoViewIfNeeded();
-        buttonLocator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+        AICorePageUtils.waitFor(buttonLocator);
         buttonLocator.click();
 
         Locator loadingSpinner = page.locator("//span[@role='progressbar']").first();
         if (loadingSpinner.isVisible()) {
-            loadingSpinner.waitFor(new Locator.WaitForOptions()
-                    .setState(WaitForSelectorState.HIDDEN)
-                    .setTimeout(120000));
+            AICorePageUtils.waitFor(loadingSpinner, WaitForSelectorState.HIDDEN, 120000);
         }
         logger.info("Completed: clickOnUploadButton");
     }
@@ -119,11 +116,11 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         logger.info("STEP: Click on File Upload Icon");
 
         Locator icon = page.locator("button[data-testid*='upload-file-button']");
-        Waits.waitForElementVisible(icon, 30000);
-        Waits.waitAndClick(icon);
+        AICorePageUtils.waitFor(icon, 30000);
+        icon.click();
 
         Locator modal = page.locator(ZIP_UPLOAD_MODAL_SELECTOR);
-        Waits.waitForElementVisible(modal, 15000);
+        AICorePageUtils.waitFor(modal, 15000);
 
         logger.info("File upload icon clicked and modal displayed");
         logger.info("Completed: clickOnFileUploadIcon");
@@ -135,7 +132,7 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         logger.info("STEP: Upload File: {}", fileName);
 
         Locator modal = page.locator(ZIP_UPLOAD_MODAL_SELECTOR);
-        Waits.waitForElementVisible(modal, 15000);
+        AICorePageUtils.waitFor(modal, 15000);
 
         String relativePath = "src/test/resources/data/";
         String fullPath = relativePath + fileName;
@@ -152,21 +149,10 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
 
         page.waitForTimeout(1500);
 
-        Locator uploadButton = page.locator(ZIP_UPLOAD_SUBMIT_SELECTOR);
-        Waits.waitForCondition(
-                page,
-                p -> {
-                    try {
-                        return !uploadButton.isDisabled();
-                    } catch (Exception e) {
-                        return false;
-                    }
-                },
-                30000
-        );
+        waitForEnabled(page, page.locator(ZIP_UPLOAD_SUBMIT_SELECTOR));
 
         Locator fileTextLocator = page.locator("//div[contains(@class, 'text-center')]/p[contains(@class, 'text-foreground')]");
-        Waits.waitForElementVisible(fileTextLocator, 5000);
+        AICorePageUtils.waitFor(fileTextLocator, 5000);
         String uploadedFileName = fileTextLocator.textContent();
 
         logger.info("File uploaded successfully: {}", uploadedFileName);
@@ -179,25 +165,14 @@ public class CatalogCreationFromZipUtil extends AbstractBasePage {
         logger.info("Starting: clickOnUploadButton_New");
         logger.info("STEP: Click on Upload Button");
 
-        Waits.waitForPageLoad(page);
-
         Locator uploadButton = page.locator(ZIP_UPLOAD_SUBMIT_SELECTOR);
-        Waits.waitForCondition(
-                page,
-                p -> {
-                    try {
-                        return !uploadButton.isDisabled();
-                    } catch (Exception e) {
-                        return false;
-                    }
-                },
-                30000);
+        waitForEnabled(page, uploadButton);
 
-        Waits.waitForElementVisible(uploadButton, 5000);
-        Waits.waitAndClick(uploadButton);
+        AICorePageUtils.waitFor(uploadButton, 5000);
+        uploadButton.click();
 
         Locator modal = page.locator(ZIP_UPLOAD_MODAL_SELECTOR);
-        Waits.waitForElementHidden(modal, 30000);
+        AICorePageUtils.waitFor(modal, WaitForSelectorState.HIDDEN, 30000);
 
         logger.info("Upload button clicked and modal closed");
         logger.info("Completed: clickOnUploadButton_New");

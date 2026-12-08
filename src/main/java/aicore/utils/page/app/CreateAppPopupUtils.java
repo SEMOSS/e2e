@@ -7,11 +7,11 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.LoadState;
+import com.microsoft.playwright.options.WaitForSelectorState;
 import aicore.pages.home.MainMenuUtils;
+import aicore.utils.AICorePageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.TestResourceTrackerHelper;
-import aicore.utils.waitLayer.Waits;
 import io.qameta.allure.Step;
 
 public class CreateAppPopupUtils {
@@ -51,14 +51,13 @@ public class CreateAppPopupUtils {
 	@Step("Click on Get Started button for app type: {appType}")
 	public static void clickOnGetStartedButton(Page page, String appType) {
 	    logger.info("Attempting to click on 'Get Started' button for app type: {}", appType);
-	    Waits.waitForPageLoad(page);
-		if (appType.toLowerCase().contains("agent")) {
-			page.locator(AGENT_BUILDER_GET_STARTED_XPATH).click();
-		} else if (appType.toLowerCase().contains("drag and drop")) {
-			page.locator(DRAG_AND_DROP_GET_STARTED_XPATH).click();
-		} else {
-			page.locator(CODE_APP_GET_STARTED_BUTTON_XPATH).click();
-		}
+	    String normalizedType = appType.toLowerCase();
+	    String getStartedXpath = normalizedType.contains("agent") ? AGENT_BUILDER_GET_STARTED_XPATH
+	            : normalizedType.contains("drag and drop") ? DRAG_AND_DROP_GET_STARTED_XPATH
+	            : CODE_APP_GET_STARTED_BUTTON_XPATH;
+	    Locator getStartedButton = page.locator(getStartedXpath);
+	    AICorePageUtils.waitFor(getStartedButton);
+	    getStartedButton.click();
         logger.info("Successfully clicked on 'Get Started' button for app type: {}", appType);
 	}
 	
@@ -68,7 +67,7 @@ public class CreateAppPopupUtils {
     public static void enterAppName(Page page, String appName) {
         logger.info("Entering app name: {}", appName);
         Locator nameField = page.getByTestId(NAME_TEXTBOX_DATATESTID);
-        Waits.waitForElementVisible(nameField);
+        AICorePageUtils.waitFor(nameField);
         nameField.fill(appName);
         logger.info("App name entered: {}", appName);
     }
@@ -77,7 +76,7 @@ public class CreateAppPopupUtils {
     public static void enterAppDescription(Page page, String appDescription) {
         logger.info("Entering app description");
         Locator descriptionField = page.getByTestId(DESCRIPTION_TEXTBOX_DATATESTID);
-        Waits.waitForElementVisible(descriptionField);
+        AICorePageUtils.waitFor(descriptionField);
         descriptionField.fill(appDescription);
         logger.info("App description entered");
     }
@@ -101,7 +100,7 @@ public class CreateAppPopupUtils {
     public static void enterTag(Page page, String tag) {
         logger.info("Entering tag: {}", tag);
         Locator tagField = page.getByTestId(TAG_TEXTBOX_DATATESTID);
-        Waits.waitForElementVisible(tagField);
+        AICorePageUtils.waitFor(tagField);
         tagField.fill(tag);
         page.keyboard().press("Enter");
         page.waitForTimeout(300); 
@@ -112,7 +111,7 @@ public class CreateAppPopupUtils {
     public static void uploadImage(Page page, Path imagePath) {
         logger.info("Uploading image: {}", imagePath);
         Locator fileInput = page.getByTestId(FILE_INPUT_DATATESTID);
-        Waits.waitForElementAttached(fileInput);
+        AICorePageUtils.waitFor(fileInput, WaitForSelectorState.ATTACHED);
         fileInput.setInputFiles(imagePath);
         logger.info("Image uploaded: {}", imagePath);
     }
@@ -123,15 +122,15 @@ public class CreateAppPopupUtils {
     public static void clickOnCreateButton(Page page) {
         logger.info("Clicking on Create button");
         Locator createButton = page.getByTestId(CREATE_BUTTON_DATATESTID);
-        Waits.waitForElementClickable(createButton);
+        AICorePageUtils.waitFor(createButton);
         createButton.click();
-        Waits.waitForElementHidden(createButton, 120_000);
+        AICorePageUtils.waitFor(createButton, WaitForSelectorState.HIDDEN, 120_000);
         logger.info("Create button clicked successfully");
     }
     
     public static boolean isCreateButtonEnabled(Page page) {
         Locator createButton = page.getByTestId(CREATE_BUTTON_DATATESTID);
-        Waits.waitForElementVisible(createButton);
+        AICorePageUtils.waitFor(createButton);
         return createButton.isEnabled();
     }
 
@@ -139,7 +138,7 @@ public class CreateAppPopupUtils {
     public static void clickOnCancelButton(Page page) {
         logger.info("Clicking on Cancel button");
         Locator cancelButton = page.getByTestId(CANCEL_BUTTON_DATATESTID);
-        Waits.waitForElementClickable(cancelButton);
+        AICorePageUtils.waitFor(cancelButton);
         cancelButton.click();
         logger.info("Cancel button clicked");
     }
@@ -150,7 +149,7 @@ public class CreateAppPopupUtils {
     public static void clickOnShareAppButton(Page page) {
         logger.info("Clicking on Share App button");
         Locator shareButton = page.getByTestId(SHARE_ICON_DATATESTID);
-        Waits.waitForElementClickable(shareButton);
+        AICorePageUtils.waitFor(shareButton);
         shareButton.click();
         logger.info("Share button clicked");
     }
@@ -176,7 +175,7 @@ public class CreateAppPopupUtils {
     public static void clickOnUploadButton(Page page) {
         logger.info("Clicking on Upload button");
         Locator uploadButton = page.getByTestId(UPLOAD_BUTTON_DATATESTID);
-        Waits.waitForElementClickable(uploadButton);
+        AICorePageUtils.waitFor(uploadButton);
         uploadButton.click();
         logger.info("Upload button clicked");
     }
@@ -189,12 +188,12 @@ public class CreateAppPopupUtils {
         String appNameWithTimestamp = appName + " " + timestamp;
         
         Locator projectInput = page.getByPlaceholder("Project");
-        Waits.waitForElementVisible(projectInput);
+        AICorePageUtils.waitFor(projectInput);
         projectInput.click();
         projectInput.fill(appNameWithTimestamp);
         
         Locator appOption = page.locator(SELECT_APP_XPATH.replace("{Select_App}", appNameWithTimestamp));
-        Waits.waitForElementVisible(appOption);
+        AICorePageUtils.waitFor(appOption);
         appOption.click();
         
         logger.info("App selected: {}", appNameWithTimestamp);
@@ -208,7 +207,7 @@ public class CreateAppPopupUtils {
             : appName;
             
         Locator breadcrumbLink = page.locator(BREADCRUMB_LINK_XPATH.replace("{appName}", fullAppName)).first();
-        Waits.waitForElementClickable(breadcrumbLink);
+        AICorePageUtils.waitFor(breadcrumbLink);
         breadcrumbLink.click();
         logger.info("Breadcrumb link clicked: {}", fullAppName);
     }
@@ -222,7 +221,7 @@ public class CreateAppPopupUtils {
         MainMenuUtils.openMainMenu(page);
         MainMenuUtils.clickOnOpenAppLibrary(page);
         Locator createNewAppBtn = page.getByTestId(CREATE_NEW_APP_BTN_DATATESTID);
-        Waits.waitForElementClickable(createNewAppBtn);
+        AICorePageUtils.waitFor(createNewAppBtn);
         createNewAppBtn.click();
         clickOnGetStartedButton(page, appType);
         enterAppName(page, appName);
@@ -242,7 +241,7 @@ public class CreateAppPopupUtils {
         page.waitForTimeout(5000);
         
         Locator appNameLocator = page.locator(USER_FETCH_APP_NAME_XPATH);
-        Waits.waitForElementVisible(appNameLocator);
+        AICorePageUtils.waitFor(appNameLocator);
         
         String actualAppName = appNameLocator.textContent().trim();
         TestResourceTrackerHelper.getInstance().setAppName(actualAppName);
