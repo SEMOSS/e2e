@@ -1,7 +1,11 @@
 package aicore.unit.documentation.platformnavigation;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.pages.app.AppSettingsPageUtils;
 import aicore.utils.TestTags;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.logging.log4j.LogManager;
@@ -27,6 +31,7 @@ import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -42,6 +47,7 @@ import aicore.utils.settings.SettingsPageUtils;
  * the current test, so it is a no-op for the scenarios without those tags.
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class AppLibraryDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final Logger logger = LogManager.getLogger(AppLibraryDocumentationTests.class);
@@ -50,6 +56,8 @@ public class AppLibraryDocumentationTests extends AbstractPlaywrightTestBase {
 	private static final String WELCOME_TEXT = "Welcome to the UI Builder! Drag and drop blocks to use in your app.";
 
 	private String timestamp;
+	/** Every app the test created, deleted afterwards */
+	private final List<String> createdApps = new ArrayList<>();
 	private DocumentationScreenshots screenshots;
 
 	@BeforeEach
@@ -57,6 +65,7 @@ public class AppLibraryDocumentationTests extends AbstractPlaywrightTestBase {
 		loginAdmin(page);
 		TestResourceTrackerHelper.getInstance().clearCatalogResources();
 		TestResourceTrackerHelper.getInstance().setAppName(null);
+		createdApps.clear();
 		Assumptions.assumeFalse(CommonUtils.getVersion(page), "Skipping scenario due to version match.");
 		timestamp = CommonUtils.getTimeStampName();
 		screenshots = new DocumentationScreenshots(page);
@@ -70,214 +79,185 @@ public class AppLibraryDocumentationTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
-	@Test
-	@DisplayName("Creating a new app")
-	void creatingANewApp(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/App Library");
-		MainMenuUtils.openMainMenu(page);
-		screenshots.captureAndHighlight("button", "Apps");
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		screenshots.captureAndHighlight("button", "Discoverable");
-		screenshots.captureAndHighlight("testidelement", AppPageUtils.CREATE_NEW_APP_DATA_TEST_ID, "Create New App");
-		screenshots.captureAndHighlight("SearchBar", "Search");
-		AppPageUtils.clickOnCreateNewAppButton(page);
-		screenshots.captureAndHighlight("appTypeTile", "Drag and drop blocks", "Start build with a template");
-		CreateAppPopupUtils.clickOnGetStartedButton(page, "Drag and Drop");
-		CreateAppPopupUtils.enterAppName(page, "Travel Itinerary" + " " + timestamp);
-		CreateAppPopupUtils.enterAppDescription(page, "Created by automation script");
-		CreateAppPopupUtils.enterTags(page, "travel planner, itinerary creator");
-		screenshots.captureScreenshot("New App Popup");
-		CreateAppPopupUtils.clickOnCreateButton(page);
-		String appName = fetchAppName(page);
-		screenshots.captureAndHighlight("button", "Preview App");
-		screenshots.captureAndHighlight("button", "Save App");
-		screenshots.captureAndHighlight("button", "Share App");
-		CreateAppPopupUtils.clickOnShareAppButton(page);
-		screenshots.captureAndHighlight("button", "Copy");
-		CreateAppPopupUtils.clickOnIframeButton(page);
-		screenshots.captureAndHighlight("copycta", "CopyURL");
-		CreateAppPopupUtils.clickOnCloseButton(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.searchApp(page, appName, "");
-		Assertions.assertTrue(AppPageUtils.isAppDisplayedOnPage(page, appName, ""), "Application is not displayed on page");
-		AppPageUtils.clickOnAppCard(page, appName, "");
-		// Export moved into the header's Actions menu
-		screenshots.captureAndHighlight("button", "Actions", "Export");
-		screenshots.captureAndHighlight("button", "Edit");
-		DragAndDropBlocksPageUtils.clickOnEditButton(page);
-		CatalogAccessPageUtility.clickOnSettings(page);
-		screenshots.captureAndHighlight("button", "Access Control");
-		AppSettingsPageUtils.clickOnAccessControlButton(page);
-		screenshots.captureAndHighlight("text", "Pending Requests");
-		// the app's details (description, tags) are edited in its Settings tab
-		EditMetadataPageUtils.clickEditIcon(page);
-		screenshots.captureFormScreenshot("App Edit Options");
-		EditMetadataPageUtils.clickOnClose(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.clickOnCreateNewAppButton(page);
-		screenshots.captureAndHighlight("button", "Upload");
-		CreateAppPopupUtils.clickOnUploadButton(page);
-		screenshots.captureScreenshot("Uploading App");
-		HomePageUtils.navigateToHomePage(page);
-		MainMenuUtils.openMainMenu(page);
-		screenshots.captureAndHighlight("button", "Settings");
-		MainMenuUtils.clickOnOpenSettings(page);
-		screenshots.captureAndHighlight("button", "Skill Settings", "App Settings");
-		SettingsPageUtils.checkCardVisible(page, APP_SETTINGS_CARD);
-		SettingsPageUtils.clickOnCard(page, APP_SETTINGS_CARD);
-		enablesAdminMode(page);
-		screenshots.captureScreenshot("App Settings Page");
-		CreateAppPopupUtils.selectApp(page, "Travel Itinerary", timestamp);
-		screenshots.captureAndHighlight("button", "Delete");
-		screenshots.completeAndCompare("Settings Overview");
-	}
-
-	@Test
-	@DisplayName("Documentation for App Homepage")
-	void documentationForAppHomepage(@PWPage Page page) throws Exception {
-		screenshots.start("Navigating/Create New App");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		screenshots.captureAndHighlight("testidelement", AppPageUtils.CREATE_NEW_APP_DATA_TEST_ID, "AppHomepage");
-		screenshots.completeAndCompare("App Homepage");
-	}
-
-	@Test
-	@DisplayName("Documentation for Create New App - Home Page")
-	void documentationForCreateNewAppHomePage(@PWPage Page page) throws Exception {
-		screenshots.start("Navigating/Create New App");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		screenshots.captureAndHighlight("testidelement", AppPageUtils.CREATE_NEW_APP_DATA_TEST_ID, "AppHomepage");
-		screenshots.completeAndCompare("AppHomePage");
-	}
-
-	@Test
-	@DisplayName("Documentation for Create App Page")
-	void documentationForCreateAppPage(@PWPage Page page) throws Exception {
-		screenshots.start("Navigating/Create New App");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.clickOnCreateNewAppButton(page);
-		screenshots.captureScreenshot("AB14");
-	}
-
-	@Test
-	@DisplayName("Documentation for Create App Page")
-	void documentationForCreateAppPageConstructAnAgent(@PWPage Page page) throws Exception {
-		screenshots.start("Navigating/Create New App");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.clickOnCreateNewAppButton(page);
-		CreateAppPopupUtils.clickOnGetStartedButton(page, "Construct an agent");
-		screenshots.captureScreenshot("AB15");
-	}
-
-	@Test
-	@DisplayName("Documentation for Create New App - Home Page")
-	void documentationForCreateNewAppHomePageDuplicate(@PWPage Page page) throws Exception {
-		screenshots.start("Navigating/Create New App");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		screenshots.captureAndHighlight("testidelement", AppPageUtils.CREATE_NEW_APP_DATA_TEST_ID, "AppHomepage");
-		screenshots.completeAndCompare("AppHomePage");
-	}
-
-	@Test
-	@DisplayName("Documentation for Create new App - NB5 screenshot")
-	void documentationForCreateNewAppNB5Screenshot(@PWPage Page page) throws Exception {
-		screenshots.start("Navigating/Create New App");
-		createDiabetesDatabaseAndDragAndDropApp(page);
-		NotebookPageUtils.clickOnNotebooksOption(page);
-		NotebookPageUtils.clickOnCreateNewNotebook(page);
-		NotebookPageUtils.enterQueryName(page, "adding_numbs");
-		NotebookPageUtils.clickOnQuerySubmitButton(page);
-		NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
-		NotebookPageUtils.clickOnHiddenNotebookOption(page, "Import Data");
-		NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
-		NotebookPageUtils.selectDatabaseFromDropdown(page, "diabetes");
-		NotebookPageUtils.selectAllColumns(page);
-		NotebookPageUtils.clickOnImportButton(page);
-		NotebookPageUtils.deleteFirstCell(page);
-		NotebookPageUtils.selectTypeFromDropdown(page, "Python");
-		NotebookPageUtils.enterDataLimit(page, "20");
-		NotebookPageUtils.clickOnRunCellButton(page);
-		screenshots.captureScreenshot("NB5");
-		screenshots.completeAndCompare("CreateNewAppNB5");
-	}
-
-	@Test
-	@DisplayName("Documentation for App Library - Create new App - NB6 screenshot")
-	void documentationForAppLibraryCreateNewAppNB6Screenshot(@PWPage Page page) throws Exception {
-		screenshots.start("Navigating/Create New App");
-		createDiabetesDatabaseAndDragAndDropApp(page);
-		NotebookPageUtils.clickOnNotebooksOption(page);
-		NotebookPageUtils.clickOnCreateNewNotebook(page);
-		NotebookPageUtils.enterQueryName(page, "adding_numbs");
-		NotebookPageUtils.clickOnQuerySubmitButton(page);
-		NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
-		// The feature passes this code through a Cucumber {string}; "\n" is NOT unescaped there, so the literal
-		// backslash-n characters are sent (only \" is unescaped).
-		NotebookPageUtils.enterCodeInQuery(page, "from ai_server import ModelEngine\\nmodel = ModelEngine(engine_id =\\n\"4acbe913-df40-4ac0-b23a-da5ad91b172\")\\n\\n# Generation\\n5 question = \"{prompt}\"\\n6 output = model.ask(question = question, param_dict=");
-		NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
-		NotebookPageUtils.clickOnHiddenNotebookOption(page, "Import Data");
-		NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
-		NotebookPageUtils.selectDatabaseFromDropdown(page, "diabetes");
-		NotebookPageUtils.selectAllColumns(page);
-		NotebookPageUtils.clickOnImportButton(page);
-		NotebookPageUtils.selectTypeFromDropdown(page, "Python");
-		NotebookPageUtils.enterDataLimit(page, "20");
-		NotebookPageUtils.clickOnRunCellButton(page);
-		NotebookPageUtils.mouseHoverOnNotebookHiddenOptionsOnCurrentCell(page);
-		NotebookPageUtils.clickTransformationOnCurrentCell(page);
-		screenshots.captureScreenshot("NB6");
-		screenshots.completeAndCompare("CreateNewAppNB6");
-	}
-
-	@Test
-	@DisplayName("Documentation for App Library - Create new App - NB7 screenshot")
-	void documentationForAppLibraryCreateNewAppNB7Screenshot(@PWPage Page page) throws Exception {
-		screenshots.start("Navigating/Create New App");
-		createDiabetesDatabaseAndDragAndDropApp(page);
-		NotebookPageUtils.clickOnNotebooksOption(page);
-		NotebookPageUtils.clickOnCreateNewNotebook(page);
-		NotebookPageUtils.enterQueryName(page, "prompt_output");
-		NotebookPageUtils.clickOnQuerySubmitButton(page);
-		NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
-		NotebookPageUtils.clickOnHiddenNotebookOption(page, "Import Data");
-		NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
-		NotebookPageUtils.selectDatabaseFromDropdown(page, "diabetes");
-		NotebookPageUtils.selectAllColumns(page);
-		NotebookPageUtils.clickOnImportButton(page);
-		NotebookPageUtils.selectTypeFromDropdown(page, "Python");
-		NotebookPageUtils.enterDataLimit(page, "20");
-		NotebookPageUtils.clickOnRunCellButton(page);
-		NotebookPageUtils.mouseHoverOnNotebookHiddenOptionsOnCurrentCell(page);
-		NotebookPageUtils.clickTransformationOnCurrentCell(page);
-		NotebookPageUtils.selectTransformationOptionDropdown(page, "Uppercase");
-		NotebookPageUtils.deleteFirstCell(page);
-		screenshots.captureScreenshot("NB7");
-		screenshots.completeAndCompare("CreateNewAppNB7");
-	}
-
-	@Test
-	@DisplayName("Documentation for App Use Case Images - App Building Options")
-	void documentationForAppUseCaseImagesAppBuildingOptions(@PWPage Page page) throws Exception {
-		screenshots.start("AppUseCaseImages");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.clickOnCreateNewAppButton(page);
-		screenshots.captureScreenshot("app_building_options");
-		screenshots.completeAndCompare("App Building Options");
-	}
-
-	/*
-	 * Steps shared by the NB5/NB6/NB7 scenarios: upload the 'diabetes' database from zip, then create a Drag and
-	 * Drop app and open its Block Settings.
+	/**
+	 * The App Library and Create New App pages, creating and sharing an app, and notebooks of new apps reading the
+	 * diabetes database. Replaces the former tests documentationForAppHomepage,
+	 * documentationForCreateAppPageConstructAnAgent and documentationForAppUseCaseImagesAppBuildingOptions (the same
+	 * App Library and Create New App pages), creatingANewApp, and documentationForCreateNewAppNB5Screenshot,
+	 * documentationForAppLibraryCreateNewAppNB6Screenshot and documentationForAppLibraryCreateNewAppNB7Screenshot
+	 * (the diabetes database is now uploaded once; each still gets its own new app).
 	 */
-	private void createDiabetesDatabaseAndDragAndDropApp(Page page) {
+	@Test
+	@DisplayName("App Library, Creating a new app and notebook (NB5-NB7) documentation")
+	void appLibraryDocumentation(@PWPage Page page) throws Exception {
+		// each former test is a step, run in order; the first failure ends the test
+		Steps.run(
+				Steps.step("documentationForAppHomepage, documentationForCreateAppPageConstructAnAgent and documentationForAppUseCaseImagesAppBuildingOptions", () -> {
+					// former documentationForAppHomepage
+					screenshots.start("Navigating/Create New App");
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenAppLibrary(page);
+					screenshots.captureAndHighlight("testidelement", AppPageUtils.CREATE_NEW_APP_DATA_TEST_ID, "AppHomepage");
+					screenshots.completeAndCompare("App Homepage");
+
+					// former documentationForCreateAppPageConstructAnAgent and documentationForAppUseCaseImagesAppBuildingOptions:
+					// the same Create New App page
+					AppPageUtils.clickOnCreateNewAppButton(page);
+					screenshots.captureScreenshot("AB14");
+					screenshots.start("AppUseCaseImages");
+					screenshots.captureScreenshot("app_building_options");
+					screenshots.completeAndCompare("App Building Options");
+					screenshots.start("Navigating/Create New App");
+					CreateAppPopupUtils.clickOnGetStartedButton(page, "Construct an agent");
+					screenshots.captureScreenshot("AB15");
+				}),
+				Steps.step("documentationForCreateNewAppNB5Screenshot", () -> {
+					startSection(page);
+					screenshots.start("Navigating/Create New App");
+					uploadDiabetesDatabase(page);
+					createDragAndDropAppWithBlockSettings(page);
+					NotebookPageUtils.clickOnNotebooksOption(page);
+					NotebookPageUtils.clickOnCreateNewNotebook(page);
+					NotebookPageUtils.enterQueryName(page, "adding_numbs");
+					NotebookPageUtils.clickOnQuerySubmitButton(page);
+					NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
+					NotebookPageUtils.clickOnHiddenNotebookOption(page, "Import Data");
+					NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
+					NotebookPageUtils.selectDatabaseFromDropdown(page, "diabetes");
+					NotebookPageUtils.selectAllColumns(page);
+					NotebookPageUtils.clickOnImportButton(page);
+					NotebookPageUtils.deleteFirstCell(page);
+					NotebookPageUtils.selectTypeFromDropdown(page, "Python");
+					NotebookPageUtils.enterDataLimit(page, "20");
+					NotebookPageUtils.clickOnRunCellButton(page);
+					screenshots.captureScreenshot("NB5");
+					screenshots.completeAndCompare("CreateNewAppNB5");
+				}),
+				Steps.step("documentationForAppLibraryCreateNewAppNB6Screenshot", () -> {
+					// former documentationForAppLibraryCreateNewAppNB6Screenshot, with the database uploaded above
+					startSection(page);
+					createDragAndDropAppWithBlockSettings(page);
+					NotebookPageUtils.clickOnNotebooksOption(page);
+					NotebookPageUtils.clickOnCreateNewNotebook(page);
+					NotebookPageUtils.enterQueryName(page, "adding_numbs");
+					NotebookPageUtils.clickOnQuerySubmitButton(page);
+					NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
+					// The feature passes this code through a Cucumber {string}; "\n" is NOT unescaped there, so the literal
+					// backslash-n characters are sent (only \" is unescaped).
+					NotebookPageUtils.enterCodeInQuery(page, "from ai_server import ModelEngine\\nmodel = ModelEngine(engine_id =\\n\"4acbe913-df40-4ac0-b23a-da5ad91b172\")\\n\\n# Generation\\n5 question = \"{prompt}\"\\n6 output = model.ask(question = question, param_dict=");
+					NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
+					NotebookPageUtils.clickOnHiddenNotebookOption(page, "Import Data");
+					NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
+					NotebookPageUtils.selectDatabaseFromDropdown(page, "diabetes");
+					NotebookPageUtils.selectAllColumns(page);
+					NotebookPageUtils.clickOnImportButton(page);
+					NotebookPageUtils.selectTypeFromDropdown(page, "Python");
+					NotebookPageUtils.enterDataLimit(page, "20");
+					NotebookPageUtils.clickOnRunCellButton(page);
+					NotebookPageUtils.mouseHoverOnNotebookHiddenOptionsOnCurrentCell(page);
+					NotebookPageUtils.clickTransformationOnCurrentCell(page);
+					screenshots.captureScreenshot("NB6");
+					screenshots.completeAndCompare("CreateNewAppNB6");
+				}),
+				Steps.step("documentationForAppLibraryCreateNewAppNB7Screenshot", () -> {
+					// former documentationForAppLibraryCreateNewAppNB7Screenshot, with the database uploaded above
+					startSection(page);
+					createDragAndDropAppWithBlockSettings(page);
+					NotebookPageUtils.clickOnNotebooksOption(page);
+					NotebookPageUtils.clickOnCreateNewNotebook(page);
+					NotebookPageUtils.enterQueryName(page, "prompt_output");
+					NotebookPageUtils.clickOnQuerySubmitButton(page);
+					NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
+					NotebookPageUtils.clickOnHiddenNotebookOption(page, "Import Data");
+					NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
+					NotebookPageUtils.selectDatabaseFromDropdown(page, "diabetes");
+					NotebookPageUtils.selectAllColumns(page);
+					NotebookPageUtils.clickOnImportButton(page);
+					NotebookPageUtils.selectTypeFromDropdown(page, "Python");
+					NotebookPageUtils.enterDataLimit(page, "20");
+					NotebookPageUtils.clickOnRunCellButton(page);
+					NotebookPageUtils.mouseHoverOnNotebookHiddenOptionsOnCurrentCell(page);
+					NotebookPageUtils.clickTransformationOnCurrentCell(page);
+					NotebookPageUtils.selectTransformationOptionDropdown(page, "Uppercase");
+					NotebookPageUtils.deleteFirstCell(page);
+					screenshots.captureScreenshot("NB7");
+					screenshots.completeAndCompare("CreateNewAppNB7");
+				}),
+				Steps.step("creatingANewApp", () -> {
+					// former creatingANewApp, from the home page
+					startSection(page);
+					screenshots.start("PlatformNavigation/App Library");
+					MainMenuUtils.openMainMenu(page);
+					screenshots.captureAndHighlight("button", "Apps");
+					MainMenuUtils.clickOnOpenAppLibrary(page);
+					screenshots.captureAndHighlight("button", "Discoverable");
+					screenshots.captureAndHighlight("testidelement", AppPageUtils.CREATE_NEW_APP_DATA_TEST_ID, "Create New App");
+					screenshots.captureAndHighlight("SearchBar", "Search");
+					AppPageUtils.clickOnCreateNewAppButton(page);
+					screenshots.captureAndHighlight("appTypeTile", "Drag and drop blocks", "Start build with a template");
+					CreateAppPopupUtils.clickOnGetStartedButton(page, "Drag and Drop");
+					CreateAppPopupUtils.enterAppName(page, "Travel Itinerary" + " " + timestamp);
+					CreateAppPopupUtils.enterAppDescription(page, "Created by automation script");
+					CreateAppPopupUtils.enterTags(page, "travel planner, itinerary creator");
+					screenshots.captureScreenshot("New App Popup");
+					CreateAppPopupUtils.clickOnCreateButton(page);
+					String appName = fetchAppName(page);
+					screenshots.captureAndHighlight("button", "Preview App");
+					screenshots.captureAndHighlight("button", "Save App");
+					screenshots.captureAndHighlight("button", "Share App");
+					CreateAppPopupUtils.clickOnShareAppButton(page);
+					screenshots.captureAndHighlight("button", "Copy");
+					CreateAppPopupUtils.clickOnIframeButton(page);
+					screenshots.captureAndHighlight("copycta", "CopyURL");
+					CreateAppPopupUtils.clickOnCloseButton(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenAppLibrary(page);
+					AppPageUtils.searchApp(page, appName, "");
+					Assertions.assertTrue(AppPageUtils.isAppDisplayedOnPage(page, appName, ""), "Application is not displayed on page");
+					AppPageUtils.clickOnAppCard(page, appName, "");
+					// Export moved into the header's Actions menu
+					screenshots.captureAndHighlight("button", "Actions", "Export");
+					screenshots.captureAndHighlight("button", "Edit");
+					DragAndDropBlocksPageUtils.clickOnEditButton(page);
+					CatalogAccessPageUtility.clickOnSettings(page);
+					screenshots.captureAndHighlight("button", "Access Control");
+					AppSettingsPageUtils.clickOnAccessControlButton(page);
+					screenshots.captureAndHighlight("text", "Pending Requests");
+					// the app's details (description, tags) are edited in its Settings tab
+					EditMetadataPageUtils.clickEditIcon(page);
+					screenshots.captureFormScreenshot("App Edit Options");
+					EditMetadataPageUtils.clickOnClose(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenAppLibrary(page);
+					AppPageUtils.clickOnCreateNewAppButton(page);
+					screenshots.captureAndHighlight("button", "Upload");
+					CreateAppPopupUtils.clickOnUploadButton(page);
+					screenshots.captureScreenshot("Uploading App");
+					HomePageUtils.navigateToHomePage(page);
+					MainMenuUtils.openMainMenu(page);
+					screenshots.captureAndHighlight("button", "Settings");
+					MainMenuUtils.clickOnOpenSettings(page);
+					screenshots.captureAndHighlight("button", "Skill Settings", "App Settings");
+					SettingsPageUtils.checkCardVisible(page, APP_SETTINGS_CARD);
+					SettingsPageUtils.clickOnCard(page, APP_SETTINGS_CARD);
+					enablesAdminMode(page);
+					screenshots.captureScreenshot("App Settings Page");
+					CreateAppPopupUtils.selectApp(page, "Travel Itinerary", timestamp);
+					screenshots.captureAndHighlight("button", "Delete");
+					screenshots.completeAndCompare("Settings Overview");
+				}));
+	}
+
+	/** Back to the state a former test started in: the home page at the default viewport */
+	private void startSection(Page page) {
+		screenshots.resetViewport();
+		HomePageUtils.navigateToHomePage(page);
+		// a new timestamp per section, as each former test had its own: some apps share a name
+		timestamp = CommonUtils.getTimeStampName();
+	}
+
+	/* Steps the NB5/NB6/NB7 scenarios started with: upload the 'diabetes' database from zip */
+	private void uploadDiabetesDatabase(Page page) {
 		HomePageUtils.navigateToHomePage(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
@@ -290,6 +270,10 @@ public class AppLibraryDocumentationTests extends AbstractPlaywrightTestBase {
 		Assertions.assertTrue(AddDatabasePageUtils.verifyDatabaseTitle(page, "diabetes"), "Database title is not visible");
 		AddDatabasePageUtils.clickOnMetadataTab(page);
 		AddDatabasePageUtils.verifyMetaData(page);
+	}
+
+	/* Steps the NB5/NB6/NB7 scenarios did next: create a Drag and Drop app and open its Block Settings */
+	private void createDragAndDropAppWithBlockSettings(Page page) {
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		AppPageUtils.clickOnCreateNewAppButton(page);
@@ -307,6 +291,7 @@ public class AppLibraryDocumentationTests extends AbstractPlaywrightTestBase {
 	private String fetchAppName(Page page) {
 		String fetchName = CreateAppPopupUtils.userFetchAppName(page);
 		Assertions.assertFalse(fetchName.isEmpty(), "Fetched App Name is Empty");
+		createdApps.add(fetchName);
 		return fetchName;
 	}
 
@@ -332,16 +317,16 @@ public class AppLibraryDocumentationTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
-	/** Same cleanup as the @DeleteCreatedTestApp hook */
+	/** Same cleanup as the @DeleteCreatedTestApp hook, for every app the test created */
 	private void deleteCreatedTestApp(Page page) {
 		try {
-			String appName = TestResourceTrackerHelper.getInstance().getAppName();
-			if (appName != null && !appName.isBlank()) {
-				if (!CommonUtils.deleteAppForCleanup(page, appName)) {
+			for (String appName : createdApps) {
+				if (appName != null && !appName.isBlank() && !CommonUtils.deleteAppForCleanup(page, appName)) {
 					logger.warn("Failed to delete App: " + appName);
 				}
 			}
 		} finally {
+			createdApps.clear();
 			TestResourceTrackerHelper.getInstance().setAppName(null);
 		}
 	}

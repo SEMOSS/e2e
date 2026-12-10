@@ -1,5 +1,7 @@
 package aicore.unit.documentation.buildingapps;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -18,6 +20,7 @@ import aicore.unit.documentation.DocumentationScreenshots;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.AICorePageUtils;
 import aicore.utils.AgentBuilderAppsUtils;
@@ -31,12 +34,15 @@ import aicore.utils.page.model.ModelPageUtils;
  * scenario is @SkipIfVersionMatch (feature tags come first), so all scenarios log in as the native user.
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class AgentBuilderAppDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final String MODEL_NAME = "Model";
 
 	private String timestamp;
 	private String modelCatalogId;
+	/** An app a test created, deleted afterwards */
+	private String createdAppName;
 	private DocumentationScreenshots screenshots;
 
 	@BeforeEach
@@ -45,6 +51,7 @@ public class AgentBuilderAppDocumentationTests extends AbstractPlaywrightTestBas
 		skipIfVersionMatch(page);
 		timestamp = CommonUtils.getTimeStampName();
 		modelCatalogId = null;
+		createdAppName = null;
 		screenshots = new DocumentationScreenshots(page);
 
 		// Background: Create a Model - GPT-4.1
@@ -68,6 +75,9 @@ public class AgentBuilderAppDocumentationTests extends AbstractPlaywrightTestBas
 	void tearDown(@PWPage Page page) {
 		// leave any open dialog or editor so the sidebar is reachable for logout
 		HomePageUtils.navigateToHomePage(page);
+		if (createdAppName != null) {
+			CommonUtils.deleteAppForCleanup(page, createdAppName);
+		}
 		// @DeleteTestCatalog
 		if (modelCatalogId != null && !modelCatalogId.isBlank()) {
 			CommonUtils.deleteCatalogForCleanup(page, modelCatalogId);
@@ -87,62 +97,64 @@ public class AgentBuilderAppDocumentationTests extends AbstractPlaywrightTestBas
 		CreateAppPopupUtils.clickOnGetStartedButton(page, "Construct an agent");
 	}
 
+	/**
+	 * App building options, the agent builder's prompt context and prompt settings, and creating an agent app, all
+	 * with the one model the background creates. Replaces the former tests agentBuilderAppOptionsNewScreenshot,
+	 * agentBuilderPromptContextHighlightScreenshot, agentBuilderSettingPromptScreenshot and
+	 * agentBuilderCreateAppFlowScreenshots.
+	 */
 	@Test
-	@DisplayName("Agent builder app Setting Prompt screenshot")
-	void agentBuilderSettingPromptScreenshot(@PWPage Page page) throws Exception {
-		screenshots.start("BuildingApps/AgentBuilder");
-		openAgentBuilder(page);
-		AgentBuilderAppsUtils.enterName(page, "Demo app1", timestamp);
-		AgentBuilderAppsUtils.clickOnSelectLLM(page, MODEL_NAME + timestamp);
-		AgentBuilderAppsUtils.fillPrompt(page, "Prompt");
-		AICorePageUtils.clickOnButton(page, "Next");
-		AgentBuilderAppsUtils.clickOnElementUsingText(page, "Prompt");
-		screenshots.captureScreenshot("SettingPrompt");
-	}
-
-	@Test
-	@DisplayName("Agent builder app Setting Prompt screenshot")
-	void agentBuilderCreateAppFlowScreenshots(@PWPage Page page) throws Exception {
-		screenshots.start("BuildingApps/AgentBuilder");
-		openAgentBuilder(page);
-		AgentBuilderAppsUtils.enterName(page, "new demo", timestamp);
-		AgentBuilderAppsUtils.clickOnSelectLLM(page, MODEL_NAME + timestamp);
-		AgentBuilderAppsUtils.fillPrompt(page, "Suppose you are a travel agent. The user will provide the destination number Of days of travel and their Travel place preference (slow or fast). Prepare an itinerary for them.");
-		AICorePageUtils.clickOnButton(page, "Next");
-		AgentBuilderAppsUtils.setInputInPrompt(page, "destination");
-		AgentBuilderAppsUtils.setInputInPrompt(page, "number Of days");
-		AgentBuilderAppsUtils.setInputInPrompt(page, "Travel place");
-		screenshots.captureScreenshot("AB16");
-		AICorePageUtils.clickOnButton(page, "Next");
-		AgentBuilderAppsUtils.selectInputTypeForInput(page, "User Text", "number Of days");
-		AgentBuilderAppsUtils.selectInputTypeForInput(page, "User Text", "Travel place");
-		AgentBuilderAppsUtils.selectInputTypeForInput(page, "User Text", "destination");
-		screenshots.captureScreenshot("AB17");
-		AICorePageUtils.clickOnButton(page, "Next");
-		screenshots.captureScreenshot("AB18");
-		AgentBuilderAppsUtils.clickOnPreviewButton(page);
-		screenshots.captureScreenshot("AB19");
-		AgentBuilderAppsUtils.clickOnCreateAppButton(page);
-		screenshots.captureScreenshot("AB20");
-	}
-
-	@Test
-	@DisplayName("Agent builder Prompt context highlight screenshot")
-	void agentBuilderPromptContextHighlightScreenshot(@PWPage Page page) throws Exception {
-		screenshots.start("BuildingApps/AgentBuilder");
-		openAgentBuilder(page);
-		screenshots.captureAndHighlight("promptcontext", "Prompt Context", "AB3");
-		screenshots.completeAndCompare("Prompt context");
-	}
-
-	@Test
-	@DisplayName("Documentation for agent builder app options new screenshot")
-	void agentBuilderAppOptionsNewScreenshot(@PWPage Page page) throws Exception {
-		screenshots.start("BuildingApps/AgentBuilder");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.clickOnCreateNewAppButton(page);
-		screenshots.captureScreenshot("AppBuildingOptionsNew");
-		screenshots.completeAndCompare("AppBuildingOptionsNew");
+	@DisplayName("Agent builder app options, Prompt context, Setting Prompt and Create App screenshots")
+	void agentBuilderDocumentation(@PWPage Page page) throws Exception {
+		// each former test is a step, run in order; the first failure ends the test
+		Steps.run(
+				Steps.step("agentBuilderAppOptionsNewScreenshot", () -> {
+					screenshots.start("BuildingApps/AgentBuilder");
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenAppLibrary(page);
+					AppPageUtils.clickOnCreateNewAppButton(page);
+					screenshots.captureScreenshot("AppBuildingOptionsNew");
+					screenshots.completeAndCompare("AppBuildingOptionsNew");
+				}),
+				Steps.step("agentBuilderPromptContextHighlightScreenshot", () -> {
+					screenshots.start("BuildingApps/AgentBuilder");
+					openAgentBuilder(page);
+					screenshots.captureAndHighlight("promptcontext", "Prompt Context", "AB3");
+					screenshots.completeAndCompare("Prompt context");
+				}),
+				Steps.step("agentBuilderSettingPromptScreenshot", () -> {
+					screenshots.start("BuildingApps/AgentBuilder");
+					openAgentBuilder(page);
+					AgentBuilderAppsUtils.enterName(page, "Demo app1", timestamp);
+					AgentBuilderAppsUtils.clickOnSelectLLM(page, MODEL_NAME + timestamp);
+					AgentBuilderAppsUtils.fillPrompt(page, "Prompt");
+					AICorePageUtils.clickOnButton(page, "Next");
+					AgentBuilderAppsUtils.clickOnElementUsingText(page, "Prompt");
+					screenshots.captureScreenshot("SettingPrompt");
+				}),
+				Steps.step("agentBuilderCreateAppFlowScreenshots", () -> {
+					screenshots.start("BuildingApps/AgentBuilder");
+					openAgentBuilder(page);
+					AgentBuilderAppsUtils.enterName(page, "new demo", timestamp);
+					createdAppName = "new demo " + timestamp;
+					AgentBuilderAppsUtils.clickOnSelectLLM(page, MODEL_NAME + timestamp);
+					AgentBuilderAppsUtils.fillPrompt(page, "Suppose you are a travel agent. The user will provide the destination number Of days of travel and their Travel place preference (slow or fast). Prepare an itinerary for them.");
+					AICorePageUtils.clickOnButton(page, "Next");
+					AgentBuilderAppsUtils.setInputInPrompt(page, "destination");
+					AgentBuilderAppsUtils.setInputInPrompt(page, "number Of days");
+					AgentBuilderAppsUtils.setInputInPrompt(page, "Travel place");
+					screenshots.captureScreenshot("AB16");
+					AICorePageUtils.clickOnButton(page, "Next");
+					AgentBuilderAppsUtils.selectInputTypeForInput(page, "User Text", "number Of days");
+					AgentBuilderAppsUtils.selectInputTypeForInput(page, "User Text", "Travel place");
+					AgentBuilderAppsUtils.selectInputTypeForInput(page, "User Text", "destination");
+					screenshots.captureScreenshot("AB17");
+					AICorePageUtils.clickOnButton(page, "Next");
+					screenshots.captureScreenshot("AB18");
+					AgentBuilderAppsUtils.clickOnPreviewButton(page);
+					screenshots.captureScreenshot("AB19");
+					AgentBuilderAppsUtils.clickOnCreateAppButton(page);
+					screenshots.captureScreenshot("AB20");
+				}));
 	}
 }

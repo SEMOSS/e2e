@@ -3,6 +3,7 @@ import aicore.utils.page.app.AppLibrarySectionsPageUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 import aicore.pages.home.HomePageUtils;
@@ -36,6 +37,8 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		CommonUtils.deleteAppForCleanup(page, appName);
+		// the test deletes its clone itself; this only catches a clone left by a failure
+		CommonUtils.deleteAppForCleanup(page, clonedApp);
 	    logout(page);
 	}
 	
@@ -121,20 +124,6 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
 	    copiedId = AppPageUtils.clickOnOption(page, optionName);
 	}
 	
-	private void verifyAppDisplayedInBookmarkedSection(Page page, String appName) {
-	    Assertions.assertTrue(
-	            AppLibrarySectionsPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, appName),
-	            "Bookmarked section does not contain the expected app"
-	    );
-	}
-	
-	private void verifyAppNotDisplayedInBookmarkedSection(Page page, String appName) {
-		Assertions.assertFalse(
-		AppLibrarySectionsPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, appName),
-		"Bookmarked section contains the expected app"
-		);
-	}
-	
 	private void verifyAppDisplayedInMyAppsSection(Page page, String appName) {
 		Assertions.assertTrue(
 		AppLibrarySectionsPageUtils.isAppDisplayedInAllAppsSection(page, appName),
@@ -149,29 +138,34 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
 		);
 	}
 
+	/**
+	 * One app through the library's landing-page checks, the one that switches users last. Replaces four tests that
+	 * each created their own app: VerifyAppCardDetails_test, UserCopyAppId_test, UserCloneApp_test and
+	 * VerifyAppDisplayedUnderDiscoverable_test.
+	 */
 	@Test
-    public void VerifyAppCardDetails_test (@PWPage Page page) {
-		
+	@DisplayName("App Library landing page: app card details, copy app id and search by it, clone the app, "
+			+ "discoverable app listed for another user")
+	public void AppLandingPage_test(@PWPage Page page) {
+		// app card details; the created app is listed in the library's All Apps section
 		AppPageUtils.searchApp(page, appName, "");
 		verifyAppDisplayed(page, appName);
-	    verifyAppCardDetails(page, appName);
-		
-	}
-	
-	@Test
-    public void UserCopyAppId_test (@PWPage Page page) {
-		
+		verifyAppDisplayedInMyAppsSection(page, appName);
+		verifyAppCardDetails(page, appName);
+
+		// copy the app id (list view) and search the library by it
+		openAppLibrary(page);
 		AppPageUtils.searchApp(page, appName, "");
 		AppPageUtils.selectAppCardsView(page, "List view");
 		copyAppId(page, "Copy ID");
 		verifyAppIdCopiedToast(page, "Copied to clipboard");
 		openAppLibrary(page);
 		AppPageUtils.searchAppId(page, copiedId);
-		verifyAppDisplayed(page, appName);		
-	}
+		verifyAppDisplayed(page, appName);
 
-	@Test
-    public void UserCloneApp_test (@PWPage Page page) {
+		// clone the app (grid view)
+		openAppLibrary(page);
+		AppPageUtils.selectAppCardsView(page, "Grid view");
 		AppPageUtils.searchApp(page, appName, "");
 		AppPageUtils.clickOnMoreVertIcon(page, appName, "");
 		clickOnOption(page, "Clone");
@@ -182,43 +176,24 @@ public class AppLandingPage extends AbstractPlaywrightTestBase {
 		AppPageUtils.searchApp(page, clonedApp, "");
 		verifyAppDisplayed(page, clonedApp);
 		CommonUtils.navigateAndDeleteApp(page, clonedApp);
-	}
 
-	@Test
-    public void VerifyBookmarkAndUnbookmark_test (@PWPage Page page) {
-		
+		// make the app discoverable; another user finds it under Discoverable Apps
+		openAppLibrary(page);
 		AppPageUtils.searchApp(page, appName, "");
-		AppLibrarySectionsPageUtils.clickBookmarkIcon(page, appName);
-		AppLibrarySectionsPageUtils.clickOnBookmarkedAppTab(page);
-		verifyAppDisplayedInBookmarkedSection(page, appName);
-		AppLibrarySectionsPageUtils.clickOnUnbookmarkforApp(page, appName);
-		verifyAppNotDisplayedInBookmarkedSection(page, appName);
-		AppLibrarySectionsPageUtils.clickOnMyAppsTab(page);
-	}
-		
-	@Test
-    public void VerifyAppDisplayedInMyApps_test (@PWPage Page page) {
-		
-		AppPageUtils.searchApp(page, appName, "");
-		verifyAppDisplayedInMyAppsSection(page, appName);
-	}
-		
-	@Test
-    public void VerifyAppDisplayedUnderDiscoverable_test (@PWPage Page page) {
-		
-		AppPageUtils.searchApp(page, appName, "");
-		verifyAppDisplayed(page, appName);		
+		verifyAppDisplayed(page, appName);
 		AppPageUtils.clickOnInfoButton(page, "Info");
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page);
-	    logout(page);
-	    loginEditor(page);
+		logout(page);
+		loginEditor(page);
 		openAppLibrary(page);
 		AppLibrarySectionsPageUtils.clickOnDiscovrableApps(page);
 		AppPageUtils.searchApp(page, appName, "");
 		verifyCreatedAppDisplayedInDiscoverableApps(page, appName);
-	    logout(page);
+		logout(page);
 		loginNativeAdmin(page);
 		openAppLibrary(page);
 	}
+
+	// bookmarking / unbookmarking an app from the library: app/codeApp/BookmarkCodeAppTests
 }

@@ -4,6 +4,7 @@ import aicore.utils.page.app.AppLibrarySectionsPageUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
@@ -46,9 +47,17 @@ public class BookmarkCodeAppTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 	
+	/**
+	 * Bookmarking from the App Library, then from the app's own page. Replaces two tests that each created their own
+	 * code app: testVerifyBookmarkAndUnbookmarkTheCodeApp and testBookmarkAndVerifyToastMessageAndPresenceOnAppHomePage.
+	 */
 	@Test
-	void testVerifyBookmarkAndUnbookmarkTheCodeApp(@PWPage Page page) {
-		
+	@DisplayName("Code app bookmark: bookmark / unbookmark from the App Library (Bookmarked tab), then bookmark from "
+			+ "the app's page with its toast")
+	void testBookmarkCodeApp(@PWPage Page page) {
+		UploadCatalogUtils.seeFileTabIsOpenByDefault(page);
+
+		// App Library: bookmark, find it under Bookmarked, unbookmark (leaves the app unbookmarked)
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		AppPageUtils.searchApp(page, testAppName, null);
@@ -63,13 +72,10 @@ public class BookmarkCodeAppTests extends AbstractPlaywrightTestBase {
 		isBookmarked = AppLibrarySectionsPageUtils.isBookmarkAppDisplayedInBookmarkSection(page, testAppName);
 		Assertions.assertFalse(isBookmarked, "Bookmarked section contains the expected app");
 		AppLibrarySectionsPageUtils.clickOnMyAppsTab(page);
-	}
-	
-	@Test
-	void testBookmarkAndVerifyToastMessageAndPresenceOnAppHomePage(@PWPage Page page) {
-		UploadCatalogUtils.seeFileTabIsOpenByDefault(page);
-		CreateAppPopupUtils.userClickOnBreadcrumbLink(page, testAppName, null);
-		AppPageUtils.clickOnOpenAppButtonOnDetailPage(page);
+
+		// the app's own page (its library card opens it): bookmark icon with its toast
+		AppPageUtils.searchApp(page, testAppName, null);
+		AppPageUtils.clickOnAppCard(page, testAppName, "");
 		UploadCatalogUtils.clickOnBookmarkAppIcon(page);
 		String toastMessage = "Project bookmarked";
 		String actualMessage = CatalogAccessPageUtility.getToastMessage(page, toastMessage);

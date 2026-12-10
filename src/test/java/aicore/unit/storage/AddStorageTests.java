@@ -8,7 +8,9 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
@@ -26,6 +28,7 @@ import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.RequestAccessPopupUtils;
 import aicore.utils.SearchAndSelectCatalogPageUtils;
+import aicore.utils.Steps;
 import aicore.utils.StoragePageUtils;
 import aicore.utils.ViewUsagePageUtils;
 import aicore.utils.annotations.PWPage;
@@ -73,12 +76,38 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
+		loginNativeAdmin(page); // a failed section can leave another user logged in
 		CommonUtils.deleteCatalogForCleanup(page, catalogName); // failures are logged; a test's result isn't replaced by its cleanup's
 		logout(page);
 	}
 	
+	/**
+	 * One storage for every check on its page (was 4 tests, each creating the same storage). Each section starts from
+	 * the storage's page as admin; the first failing section ends the test.
+	 */
 	@Test
-	public void validateUsageOfStorage_test(@PWPage Page page) {
+	@DisplayName("Storage page: usage, SMSS properties, overview with a read-only member, and the Change Access pop-up and request of an editor")
+	public void storagePage_test(@PWPage Page page) {
+		Steps.run(
+				section(page, "Usage", () -> validateUsageOfStorage_test(page)),
+				section(page, "SMSS properties", () -> validateSMSSpropertiesOfStorage_test(page)),
+				section(page, "Overview, and a read-only member", () -> viewStorageOverview_test(page)),
+				section(page, "Change Access pop-up and request", () -> validateChangeAccessPopupAndRequest_test(page)));
+	}
+
+	/** A section that starts on the storage's page */
+	private Steps.Step section(Page page, String name, Executable body) {
+		return Steps.step(name, () -> {
+			HomePageUtils.navigateToHomePage(page);
+			MainMenuUtils.openMainMenu(page);
+			MainMenuUtils.clickOnOpenStorage(page);
+			SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
+			SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, catalogName);
+			body.execute();
+		});
+	}
+
+	private void validateUsageOfStorage_test(Page page) {
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		
 		ViewUsagePageUtils.clickOnUsageTab(page);
@@ -90,8 +119,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Java"));
 	}
 		
-	@Test
-	public void validateSMSSpropertiesOfStorage_test(@PWPage Page page) {
+	private void validateSMSSpropertiesOfStorage_test(Page page) {
 		
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		
@@ -118,8 +146,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		Assertions.assertEquals(actualName, expectedName, "Storage bucket is not matching");
 	}
 	
-	@Test
-	public void viewStorageOverview_test(@PWPage Page page) throws Exception {
+	private void viewStorageOverview_test(Page page) {
 		
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		
@@ -178,9 +205,9 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		loginNativeAdmin(page);
 	}
 	
-	@Test
-	public void validateChangeAccessPopup_test(@PWPage Page page) throws Exception {
-		
+	/** The Change Access pop-up's contents and Cancel, then a request through it (they share the editor setup) */
+	private void validateChangeAccessPopupAndRequest_test(Page page) {
+
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
@@ -188,14 +215,14 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		logout(page);
 
 		loginEditor(page);
-		
+
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenStorage(page);
 		SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
 		SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, catalogName);
-		
+
 		page.locator(CHANGE_ACCESS_XPATH).click();
-		
+
 		List<String> options = Arrays.asList(
 				"Author",
 				"Editor",
@@ -204,53 +231,32 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 				"Cancel Button",
 				"Request Button"
 				);
-				
+
 		String expectedTitle = "Change Access";
 		Assertions.assertTrue(RequestAccessPopupUtils.isPopupVisible(page), expectedTitle + " popup is not visible");
 		for (String option : options) {
 			Assertions.assertTrue(RequestAccessPopupUtils.isOptionVisible(page, option),
 					option + " is not visible in Change Access popup");
 		}
-		
+
 		StoragePageUtils.clickOnCancelButton(page);
-		
-		logout(page);
-		
-		loginNativeAdmin(page);
-	}
-	
-	@Test
-	public void validateChangeAccessRequest_test(@PWPage Page page) throws Exception {
-		
-		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Editor");
-		
-		logout(page);
-		
-		loginEditor(page);
-		
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenStorage(page);
-		SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
-		SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, catalogName);
-		
+
+		// request access
 		page.locator(CHANGE_ACCESS_XPATH).click();
-		
+
 		RequestAccessPopupUtils.selectAccessType(page, "author");
-		
+
 		RequestAccessPopupUtils.enterComment(page, "Access Request");
-		
+
 		RequestAccessPopupUtils.clickOnRequestButton(page);
-		
+
 		String expectedMessage = "Successfully requested access to engine";
 		String toastText = RequestAccessPopupUtils.isRequestSuccessToastVisible(page);
 		Assertions.assertTrue(toastText != null && toastText.contains(expectedMessage),
 				"Expected toast message to contain: '" + expectedMessage + "' but got: '" + toastText + "'");
-		
+
 		logout(page);
-		
+
 		loginNativeAdmin(page);
 	}
 	

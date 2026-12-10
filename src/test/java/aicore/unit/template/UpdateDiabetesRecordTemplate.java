@@ -64,16 +64,7 @@ public class UpdateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	
 	private static final String QUERY_NAME = "update-diabetes-record";
 
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	public void UpdateDiabetesRecordTemplate_test (@PWPage Page page) {
-		
-		TestEnvironment.assumeTemplateAvailable(page, "Update Diabetes Record");
-		appName = TemplateCreationUtils.createAppFromTemplate(page, "Update Diabetes Record");	
-		verifyAppCreated(page);
-		openUpdateNotebook(page);
-	}
-
+	// creating the app and running its notebook (openUpdateNotebook) is covered here; no separate test for it
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	public void UpdateDiabetesRecordTemplateExisting_test (@PWPage Page page) {

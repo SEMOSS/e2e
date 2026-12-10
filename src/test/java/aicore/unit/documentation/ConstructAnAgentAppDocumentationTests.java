@@ -1,5 +1,7 @@
 package aicore.unit.documentation;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -25,6 +27,7 @@ import aicore.utils.page.app.AppPageUtils;
  * Scenario tags: @LoginWithAdmin @SkipIfVersionMatch @DeleteCreatedTestApp @Documentation
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class ConstructAnAgentAppDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final Logger logger = LogManager.getLogger(ConstructAnAgentAppDocumentationTests.class);

@@ -1,5 +1,9 @@
 package aicore.unit.documentation.platformnavigation;
 
+import aicore.utils.annotations.ResourceUploadLock;
+import aicore.utils.TestResources;
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import java.util.Map;
 
@@ -25,6 +29,7 @@ import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.StoragePageUtils;
 import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
@@ -36,6 +41,7 @@ import aicore.utils.page.app.BISystemAppUtils;
  */
 @Tag(TestTags.NEEDS_BI_APP) // the legacy BI system app is not deployed on every server (404 on dev)
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class BISystemAppDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final Logger logger = LogManager.getLogger(BISystemAppDocumentationTests.class);
@@ -75,93 +81,79 @@ public class BISystemAppDocumentationTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	/**
+	 * The BI app card, project and insight buttons, importing data, visualizing it, and a chart's panel, presentation
+	 * and export options, with TestDatabase uploaded once. Replaces the former tests
+	 * biAppCardCreateProjectAndCreateInsightScreenshots, importDataScreenshots, editDatabaseScreenshotsInsight2,
+	 * importDatabaseScreenshots and visualOptionsScreenshots (one insight: each is the next steps of the one before),
+	 * editDatabaseScreenshotsInsight4, addPanelButtonScreenshots and exportFileButtonScreenshots (one chart: the export
+	 * is the next steps after the panel screenshot), and presentingButtonScreenshots. Each insight starts by opening
+	 * the BI app again, as each former test did.
+	 */
 	@Test
-	@DisplayName("Capture screenshots of BI app card, Create Project, and Create Insight buttons for documentation")
-	void biAppCardCreateProjectAndCreateInsightScreenshots(@PWPage Page page) throws Exception {
-		HomePageUtils.clickOnSystemApp(page);
-		screenshots.captureAndHighlight("tile", "BI", "AppLibrary_BI");
-		HomePageUtils.clickOnBIApp(page);
-		BISystemAppUtils.closeWelcomePopup(page);
-		BISystemAppUtils.clickOnNewProjectButton(page);
-		screenshots.captureAndHighlight("button", "New project", "CreateProject");
-		StoragePageUtils.clickOnCancelButton(page);
-		screenshots.captureAndHighlight("text", "Create the first insight", "CreateInsight");
-		screenshots.completeAndCompare("BI App");
-	}
-
-	@Test
-	@DisplayName("Capture screenshots of Import Data screen for documentation")
-	void importDataScreenshots(@PWPage Page page) throws Exception {
-		HomePageUtils.clickOnBIApp(page);
-		BISystemAppUtils.closeWelcomePopup(page);
-		BISystemAppUtils.clickOnAppOption(page);
-		screenshots.captureScreenshot("ImportData");
-		screenshots.completeAndCompare("BI App");
-	}
-
-	@Test
-	@DisplayName("Capture screenshots of Edit Database screen for documentation")
-	void editDatabaseScreenshotsInsight2(@PWPage Page page) throws Exception {
-		openBIAndSelectAllColumns(page);
-		screenshots.captureScreenshot("Insight2");
-		screenshots.completeAndCompare("BI App");
-	}
-
-	@Test
-	@DisplayName("Capture screenshots of Edit Database screen for documentation")
-	void editDatabaseScreenshotsInsight4(@PWPage Page page) throws Exception {
-		openBIAndSelectAllColumns(page);
-		BISystemAppUtils.clickOnImportButtonOfSelectedColumns(page);
-		BISystemAppUtils.clickOnWorkspaceSaveButton(page);
-		screenshots.captureScreenshot("Insight4");
-		screenshots.completeAndCompare("BI App");
-	}
-
-	@Test
-	@DisplayName("Capture screenshots of Import Database screen for documentation")
-	void importDatabaseScreenshots(@PWPage Page page) throws Exception {
-		openBIAndSelectAllColumns(page);
-		BISystemAppUtils.clickOnImportButtonOfSelectedColumns(page);
-		BISystemAppUtils.mouseHoverOnDatabaseFrame(page);
-		screenshots.captureScreenshot("Insight3");
-		screenshots.completeAndCompare("BI App");
-	}
-
-	@Test
-	@DisplayName("Capture screenshots of Visual options for documentation")
-	void visualOptionsScreenshots(@PWPage Page page) throws Exception {
-		openBIAndSelectAllColumns(page);
-		BISystemAppUtils.clickOnImportButtonOfSelectedColumns(page);
-		hoverDatabaseFrameAndVisualize(page);
-		screenshots.captureAndHighlight("fullsection", "view__menu", "Insight5");
-		screenshots.completeAndCompare("BI App");
-	}
-
-	@Test
-	@DisplayName("Capture screenshots of Add Panel button for documentation")
-	void addPanelButtonScreenshots(@PWPage Page page) throws Exception {
-		createBarChartAndAddPanel(page);
-		screenshots.captureAndHighlight("button", "Add Panel", "panel");
-		screenshots.completeAndCompare("BI App");
-	}
-
-	@Test
-	@DisplayName("Capture screenshots of Presenting button for documentation")
-	void presentingButtonScreenshots(@PWPage Page page) throws Exception {
-		createBarChartAndAddPanel(page);
-		BISystemAppUtils.clickOnPresentationModeOption(page);
-		screenshots.captureAndHighlight("button", "Presenting", "Presentation");
-		screenshots.completeAndCompare("BI App");
-	}
-
-	@Test
-	@DisplayName("Capture screenshots of Export file button for documentation")
-	void exportFileButtonScreenshots(@PWPage Page page) throws Exception {
-		createBarChartAndAddPanel(page);
-		BISystemAppUtils.clickOnSideMenuOption(page);
-		StoragePageUtils.clickOnButton(page, "Export File");
-		screenshots.captureAndHighlight("buttontext", "Export", "exporting");
-		screenshots.completeAndCompare("BI App");
+	@DisplayName("Capture screenshots of the BI app: projects, insights, import, visuals, panels, presenting and export")
+	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
+	void biSystemAppDocumentation(@PWPage Page page) throws Exception {
+		// each former test is a step, run in order; the first failure ends the test
+		Steps.run(
+				Steps.step("biAppCardCreateProjectAndCreateInsightScreenshots", () -> {
+					// former biAppCardCreateProjectAndCreateInsightScreenshots (the background ends on the system apps)
+					HomePageUtils.clickOnSystemApp(page);
+					screenshots.captureAndHighlight("tile", "BI", "AppLibrary_BI");
+					HomePageUtils.clickOnBIApp(page);
+					BISystemAppUtils.closeWelcomePopup(page);
+					BISystemAppUtils.clickOnNewProjectButton(page);
+					screenshots.captureAndHighlight("button", "New project", "CreateProject");
+					StoragePageUtils.clickOnCancelButton(page);
+					screenshots.captureAndHighlight("text", "Create the first insight", "CreateInsight");
+					screenshots.completeAndCompare("BI App");
+				}),
+				Steps.step("importDataScreenshots, editDatabaseScreenshotsInsight2, importDatabaseScreenshots and visualOptionsScreenshots", () -> {
+					// former importDataScreenshots
+					HomePageUtils.clickOnBIApp(page);
+					BISystemAppUtils.closeWelcomePopup(page);
+					BISystemAppUtils.clickOnAppOption(page);
+					screenshots.captureScreenshot("ImportData");
+					screenshots.completeAndCompare("BI App");
+					// former editDatabaseScreenshotsInsight2: the same steps and more
+					BISystemAppUtils.searchDatabaseName(page, "TestDatabase");
+					BISystemAppUtils.clickOnAddAllOption(page);
+					screenshots.captureScreenshot("Insight2");
+					screenshots.completeAndCompare("BI App");
+					// former importDatabaseScreenshots: the same steps and more
+					BISystemAppUtils.clickOnImportButtonOfSelectedColumns(page);
+					BISystemAppUtils.mouseHoverOnDatabaseFrame(page);
+					screenshots.captureScreenshot("Insight3");
+					screenshots.completeAndCompare("BI App");
+					// former visualOptionsScreenshots: the same steps and more
+					hoverDatabaseFrameAndVisualize(page);
+					screenshots.captureAndHighlight("fullsection", "view__menu", "Insight5");
+					screenshots.completeAndCompare("BI App");
+				}),
+				Steps.step("editDatabaseScreenshotsInsight4", () -> {
+					openBIAndSelectAllColumns(page);
+					BISystemAppUtils.clickOnImportButtonOfSelectedColumns(page);
+					BISystemAppUtils.clickOnWorkspaceSaveButton(page);
+					screenshots.captureScreenshot("Insight4");
+					screenshots.completeAndCompare("BI App");
+				}),
+				Steps.step("addPanelButtonScreenshots and exportFileButtonScreenshots", () -> {
+					// former addPanelButtonScreenshots
+					createBarChartAndAddPanel(page);
+					screenshots.captureAndHighlight("button", "Add Panel", "panel");
+					screenshots.completeAndCompare("BI App");
+					// former exportFileButtonScreenshots: the same steps and more
+					BISystemAppUtils.clickOnSideMenuOption(page);
+					StoragePageUtils.clickOnButton(page, "Export File");
+					screenshots.captureAndHighlight("buttontext", "Export", "exporting");
+					screenshots.completeAndCompare("BI App");
+				}),
+				Steps.step("presentingButtonScreenshots", () -> {
+					createBarChartAndAddPanel(page);
+					BISystemAppUtils.clickOnPresentationModeOption(page);
+					screenshots.captureAndHighlight("button", "Presenting", "Presentation");
+					screenshots.completeAndCompare("BI App");
+				}));
 	}
 
 	/** BI -> close welcome popup -> Add -> search 'TestDatabase' -> Add All */

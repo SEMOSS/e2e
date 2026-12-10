@@ -80,28 +80,53 @@ public class DragAndDropAppSettingsTests extends AbstractPlaywrightTestBase {
 				"Expected pattern: Successfully made .* " + expectedWord + ", but got: " + message);
 	}
 
+	/**
+	 * One drag and drop app through every project-settings check. Replaces four tests that each created their own
+	 * app: TC01 (Access Control members), TC02 (Settings tab apps options), TC03 (Access Control general options)
+	 * and TC04 (MCP tab sections and copy buttons).
+	 */
 	@Test
-	@DisplayName("TC01_Setting page - Access Control Tab - validate the Member option for drag and drop app")
-	void testMemberOptionForDragAndDropApp(@PWPage Page page) {
-		
+	@DisplayName("TC01-TC04_Drag and drop app settings: MCP tab sections and copy buttons, Access Control members and "
+			+ "visibility toggles, publish portal / compile reactors / update app, Delete App section")
+	void testDragAndDropAppSettings(@PWPage Page page) {
 		CatalogAccessPageUtility.clickOnSettings(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
 
+		// TC04: MCP tab, every section shows and its copy button copies
+		AppWorkbenchUtils.openProjectSettingsTab(page, "MCP");
+		assertSectionVisible(page, "Available Tools");
+		List<String> sectionNames = Arrays.asList(
+				"VS Code (MCP Integration)",
+				"Claude Desktop (MCP Server Connection)",
+				"Claude with custom backend and MCP (Best for AI Tooling)",
+				"OpenAI Codex / CLI Tools (MCP Connection)",
+				"Terminal Command (npx mcp-remote)",
+				"cURL Command (Manual MCP JSON-RPC Request)",
+				"JavaScript (Node.js — fetch / axios)",
+				"Python (requests)");
+		for (String section : sectionNames) {
+			assertSectionVisible(page, section);
+			// the copy button confirms with "Copied" (no toast anymore)
+			AppSettingsPageUtils.clickOnMcpCopyButton(page, section);
+			Assertions.assertTrue(AppSettingsPageUtils.isMcpCodeCopied(page, section),
+					"Code was not copied for section: " + section);
+		}
+
+		// TC01: Access Control tab, members
+		AddFunctionPageUtils.clickOnAccessControl(page);
 		assertSectionVisible(page, "Access Settings");
 		assertSectionVisible(page, "Pending Requests");
-
 		addThenRemoveMember(page, "Editor");
 		addThenRemoveMember(page, "Read");
-	}
-	
-	
 
-	@Test
-	@DisplayName("TC02_Settings page - Setting Tab validate the Apps option for drag and drop app")
-	void testAppsOptionForDragAndDropApp(@PWPage Page page) {
-		CatalogAccessPageUtility.clickOnSettings(page);
+		// TC03: Access Control tab, visibility toggles
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "public");
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "private");
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
+				"discoverable");
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
+				"undiscoverable");
 
-		// the portal is published from the Portal section (there is no "enable publishing" toggle anymore)
+		// TC02: Settings tab; the portal is published from the Portal section (no "enable publishing" toggle)
 		AppSettingsPageUtils.openSection(page, AppSettingsPageUtils.PORTAL_SECTION);
 		Assertions.assertTrue(AppSettingsPageUtils.isCardVisible(page, "Portal"), "Portal section is not visible");
 		Assertions.assertTrue(AppSettingsPageUtils.clickOnPublishPortalButton(page),
@@ -120,56 +145,11 @@ public class DragAndDropAppSettingsTests extends AbstractPlaywrightTestBase {
 		AppSettingsPageUtils.selectFileToUpdateApp(page, "dummy-pdf.pdf");
 		Assertions.assertTrue(AppSettingsPageUtils.isUpdateAppButtonEnabled(page),
 				"Update button is not enabled after selecting a file");
-	}
 
-	@Test
-	@DisplayName("TC03_Setting page - Access Control Tab - validate the General option for drag and drop app")
-	void testGeneralOptionForDragAndDropApp(@PWPage Page page) {
-		CatalogAccessPageUtility.clickOnSettings(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
-
-		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "public");
-		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "private");
-		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
-				"discoverable");
-		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
-				"undiscoverable");
-
-		// deleting the app moved from Access Control to the Settings tab's Dangerous section
+		// TC03: deleting the app moved from Access Control to the Settings tab's Dangerous section (the app itself
+		// is deleted by the cleanup)
 		AppSettingsPageUtils.openSection(page, AppSettingsPageUtils.DANGEROUS_SECTION);
 		Assertions.assertTrue(AppSettingsPageUtils.isCardVisible(page, "Delete App"),
 				"Delete App section is not visible on the Settings page");
-
-		// Is Already in aftermethod
-		//Assertions.assertTrue(SettingsModelPageUtils.isDeleteSuccessful(page),
 	}
-
-	@Test
-	@DisplayName("TC04_Verify the all section are display in MCP Tab along with their code and copy option for drag and drop app")
-	void testMcpTabSectionsForDragAndDropApp(@PWPage Page page) {
-		CatalogAccessPageUtility.clickOnSettings(page);
-		AppWorkbenchUtils.openProjectSettingsTab(page, "MCP");
-
-		assertSectionVisible(page, "Available Tools");
-
-		List<String> sectionNames = Arrays.asList(
-				"VS Code (MCP Integration)",
-				"Claude Desktop (MCP Server Connection)",
-				"Claude with custom backend and MCP (Best for AI Tooling)",
-				"OpenAI Codex / CLI Tools (MCP Connection)",
-				"Terminal Command (npx mcp-remote)",
-				"cURL Command (Manual MCP JSON-RPC Request)",
-				"JavaScript (Node.js — fetch / axios)",
-				"Python (requests)");
-
-		for (String section : sectionNames) {
-			assertSectionVisible(page, section);
-			// the copy button confirms with "Copied" (no toast anymore)
-			AppSettingsPageUtils.clickOnMcpCopyButton(page, section);
-			Assertions.assertTrue(AppSettingsPageUtils.isMcpCodeCopied(page, section),
-					"Code was not copied for section: " + section);
-		}
-	}
-
-
 }

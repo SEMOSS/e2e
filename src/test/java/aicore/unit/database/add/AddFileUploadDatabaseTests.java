@@ -127,36 +127,6 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 
 	//////////////// SUGGESTED METAMODEL
 	@Test
-	public void testAddTSVSuggestedMetamodel(@PWPage Page page) throws IOException {
-		String timestamp = CommonUtils.getTimeStampName();
-		String fileType = "TSV";
-		String dbName = "TSV db" + timestamp;
-		createdDbNames.add(dbName);
-		String dbType = "rdf";//"h2";
-		String metaModelType = "asSuggestedMetaModel";
-		String fileName = "Database/Employee.tsv";
-
-		// db options
-		AddDatabaseFileUploadUtils.selectFileType(page, fileType);
-		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
-		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
-		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
-		AddDatabaseFormUtils.clickOnConnectButton(page);
-		// additional suggested metamodel steps
-		AddDatabaseFileUploadUtils.checkColumnsAreEditable(page);
-		AddDatabasePageUtils.clickOnSaveButton(page);
-
-		// validate the db created
-		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
-		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
-
-		// delete db
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
-	}
-
-	@Test
 	public void testAddCSVSuggestedMetamodel(@PWPage Page page) throws IOException {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "CSV";
@@ -209,6 +179,8 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		String tableName = "Employee";
 		// additional suggested metamodel steps
 		AddDatabaseFileUploadUtils.verifyTableName(page, tableName);
+		// also covers the removed testAddTSVSuggestedMetamodel (same upload, without the relationship checks)
+		AddDatabaseFileUploadUtils.checkColumnsAreEditable(page);
 		AddDatabaseFileUploadUtils.verifyFullScreenBtn(page);
 		AddDatabaseFileUploadUtils.verifySelectTableBtn(page);
 		AddDatabaseFileUploadUtils.verifyResetBtn(page);

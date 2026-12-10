@@ -1,5 +1,9 @@
 package aicore.unit.documentation.platformnavigation;
 
+import aicore.utils.annotations.ResourceUploadLock;
+import aicore.utils.TestResources;
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import java.util.Map;
 
@@ -36,6 +40,7 @@ import aicore.utils.page.app.BISystemAppUtils;
  */
 @Tag(TestTags.NEEDS_BI_APP) // the legacy BI system app is not deployed on every server (404 on dev)
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class SystemAppsDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final Logger logger = LogManager.getLogger(SystemAppsDocumentationTests.class);
@@ -61,6 +66,7 @@ public class SystemAppsDocumentationTests extends AbstractPlaywrightTestBase {
 
 	@Test
 	@DisplayName("Capture screenshots of BI system app for Platform Navigation documentation")
+	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	void captureBISystemAppScreenshots(@PWPage Page page) throws Exception {
 		screenshots.start("PlatformNavigation/System Apps");
 		MainMenuUtils.openMainMenu(page);

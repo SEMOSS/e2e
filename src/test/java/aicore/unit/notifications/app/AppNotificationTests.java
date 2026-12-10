@@ -45,62 +45,62 @@ public class AppNotificationTests extends AbstractPlaywrightTestBase {
 		CreateAppPopupUtils.userFetchAppName(page);
 	}
 
+	/**
+	 * One app through both notification flows. Replaces two tests that each created their own app:
+	 * verifyNewlyAddedMemberInAppReceivesNotification and testAcceptRequestAndValidateMemberList. Between the two,
+	 * the editor is removed from the app again so that it can request access.
+	 */
 	@Test
-	@DisplayName("Validate newly added member in app received notification")
-	public void verifyNewlyAddedMemberInAppReceivesNotification(@PWPage Page page) throws InterruptedException {
+	@DisplayName("App notifications: a newly added member is notified, then (after removing the member) an access "
+			+ "request approved by the owner notifies the requester")
+	public void verifyAppMemberAndAccessRequestNotifications(@PWPage Page page) {
+		String fullAppName = appName + timestamp;
+		String byUser = ConfigUtils.getValue("NATIVE_USERNAME").split("@")[0];
+
+		// newly added member receives a notification
 		String accessProvided = "Editor";
-		String accessProvidedByUser = ConfigUtils.getValue("NATIVE_USERNAME").split("@")[0];
-		// Open access control tab and add a new member
 		CatalogAccessPageUtility.clickOnSettings(page);
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		SettingsModelPageUtils.addMember(page, accessProvided);
-		// Logout and login with the newly added member
 		logout(page);
 		loginEditor(page);
-		// Validate the notification message for the newly added member
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		NotificationsUtils.clickOnNotificationBellIcon(page);
 		String actualUserAddedNotificationMessage = NotificationsUtils.validateUserAddedNotificationMessageForUser(page,
-				accessProvided, appName + timestamp, accessProvidedByUser);
-		String expectedMessage = String.format("You are added as %s to %s by %s.", accessProvided, appName + timestamp,
-				accessProvidedByUser);
+				accessProvided, fullAppName, byUser);
+		String expectedMessage = String.format("You are added as %s to %s by %s.", accessProvided, fullAppName,
+				byUser);
 		Assertions.assertEquals(expectedMessage, actualUserAddedNotificationMessage,
 				"The notification message is not as expected.");
-		// Close the notification pane
 		NotificationsUtils.closeNotificationPane(page);
-		// Logout from newly added member account and login back with admin for cleanup
 		logout(page);
-		loginNativeAdmin(page);
-	}
 
-	@Test
-	@DisplayName("Validate Notification message for Accept the request")
-	public void testAcceptRequestAndValidateMemberList(@PWPage Page page) {
-		CatalogAccessPageUtility.clickOnSettings(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, appName + timestamp);
+		// remove the editor again (it requests access below) and make the app discoverable
+		loginNativeAdmin(page);
+		openAppSettingsAccessControl(page);
+		CatalogAccessPageUtility.searchUser(page, accessProvided);
+		SettingsModelPageUtils.deleteAddedMember(page, accessProvided);
+		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, fullAppName);
 		logout(page);
+
+		// the editor requests Author access to the discoverable app
 		loginEditor(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		AppLibrarySectionsPageUtils.clickOnDiscovrableApps(page);
-		AppPageUtils.searchApp(page, appName + timestamp, "");
+		AppPageUtils.searchApp(page, fullAppName, "");
 		AppPageUtils.clickOnAppCard(page, appName, timestamp);
 		EditModelPageUtils.clickOnRequestAccessButtonOfDiscoverableCatalog(page);
 		RequestAccessPopupUtils.selectAccessType(page, "author");
 		RequestAccessPopupUtils.enterComment(page, "Access Request");
 		RequestAccessPopupUtils.clickOnRequestButton(page);
 		logout(page);
+
+		// the owner approves the pending request
 		loginNativeAdmin(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.searchApp(page, appName + timestamp, "");
-		AppPageUtils.clickOnAppCard(page, appName, timestamp);
-		DragAndDropBlocksPageUtils.clickOnEditButton(page);
-		CatalogAccessPageUtility.clickOnSettings(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
+		openAppSettingsAccessControl(page);
 		String actualCountWithText = SettingsModelPageUtils.getPendingRequestCountText(page);
 		Assertions.assertEquals("1 pending request", actualCountWithText, "Pending request text not correct");
 		SettingsModelPageUtils.clickOnPendingRequestsExpandButton(page);
@@ -109,16 +109,28 @@ public class AppNotificationTests extends AbstractPlaywrightTestBase {
 		Assertions.assertEquals(actualMessage, "Successfully approved user permissions",
 				"Approval toast message not correct");
 		logout(page);
+
+		// the requester is notified of the approval
 		loginEditor(page);
 		NotificationsUtils.clickOnNotificationBellIcon(page);
-		String byUser = ConfigUtils.getValue("NATIVE_USERNAME").split("@")[0];
 		String actualNotificationMessage = NotificationsUtils.validateActionPerformOnRequestAccessNotificationMessage(
-				page, "Author", appName + timestamp, "approved", byUser);
-		Assertions.assertEquals(actualNotificationMessage, "Your request for Author permission on " + appName
-				+ timestamp + " has been approved by " + byUser + ".");
+				page, "Author", fullAppName, "approved", byUser);
+		Assertions.assertEquals(actualNotificationMessage, "Your request for Author permission on " + fullAppName
+				+ " has been approved by " + byUser + ".");
 		NotificationsUtils.closeNotificationPane(page);
 		logout(page);
 		loginNativeAdmin(page);
+	}
+
+	/** Opens the app from the App Library in edit mode and its settings' Access Control tab */
+	private void openAppSettingsAccessControl(Page page) {
+		MainMenuUtils.openMainMenu(page);
+		MainMenuUtils.clickOnOpenAppLibrary(page);
+		AppPageUtils.searchApp(page, appName + timestamp, "");
+		AppPageUtils.clickOnAppCard(page, appName, timestamp);
+		DragAndDropBlocksPageUtils.clickOnEditButton(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
+		AddFunctionPageUtils.clickOnAccessControl(page);
 	}
 
 	@AfterEach

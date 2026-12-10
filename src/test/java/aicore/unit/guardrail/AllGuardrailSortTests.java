@@ -38,8 +38,9 @@ public class AllGuardrailSortTests extends AbstractPlaywrightTestBase {
 		MainMenuUtils.clickOnGuardrail(page);
 	}
 	
+	/** Name sort (the default sort by), then Date Created sort, on one pair of guardrails */
 	@Test
-	void testNameSort(@PWPage Page page) {
+	void testNameAndDateCreatedSort(@PWPage Page page) {
 		AppPageUtils.clickOnFilterButton(page, "Ascending");
 		boolean isSortedInAscendingOrder = AppPageUtils.verifySortedInAscendingOrder(page);
 		Assertions.assertTrue(isSortedInAscendingOrder, "Guardrails are not sorted in ascending order");
@@ -47,10 +48,7 @@ public class AllGuardrailSortTests extends AbstractPlaywrightTestBase {
 		AppPageUtils.clickOnFilterButton(page, "Descending");
 		boolean isSortedInDescendingOrder = AppPageUtils.verifySortedInDescendingOrder(page);
 		Assertions.assertTrue(isSortedInDescendingOrder, "Guardrails are not sorted in descending order");
-	}
-	
-	@Test
-	void testDateCreatedSort(@PWPage Page page) {
+
 		AppPageUtils.selectSortByOption(page, "Date Created");
 		AppPageUtils.clickOnFilterButton(page, "Ascending");
 		boolean isSortedByDateCreatedAsc = AppPageUtils.verifySortedByDateCreated(page, true);

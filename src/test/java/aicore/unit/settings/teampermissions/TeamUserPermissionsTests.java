@@ -1,6 +1,7 @@
 package aicore.unit.settings.teampermissions;
 
 import aicore.utils.LastCreatedUser;
+import aicore.utils.Steps;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -18,7 +19,9 @@ import aicore.utils.UserManagementPageUtils;
 
 /**
  * Converted from src/test/resources/Features/settings/TeamPermissions/TeamUserPermissions.feature
- * (feature tags: @LoginWithAdmin @Regression @DeleteCreatedTestTeam)
+ * (feature tags: @LoginWithAdmin @Regression @DeleteCreatedTestTeam). "User add different user to the team" was the
+ * opening of "Delete a single member", and "Delete multiple members from the Add team member" was "Search for a
+ * member by name and delete selected" without the search: both were dropped.
  */
 @Tag(TestTags.REGRESSION)
 public class TeamUserPermissionsTests extends AbstractTeamPermissionsTest {
@@ -53,77 +56,51 @@ public class TeamUserPermissionsTests extends AbstractTeamPermissionsTest {
 		}
 	}
 
+	/**
+	 * Both scenarios on one team and its first member (replaces deleteSingleMemberFromTeam and
+	 * searchMemberByNameAndDeleteSelected, which each created their own team and member). Run in order; the first
+	 * failure ends the test. The created members are deleted at the end (by teardown after a failure).
+	 */
 	@Test
-	@DisplayName("Delete a single member from the team")
-	void deleteSingleMemberFromTeam(@PWPage Page page) {
-		String memberName = LastCreatedUser.getName();
-		String memberId = LastCreatedUser.getUserId();
-		addMemberToTeam(memberName, memberId);
-		TeamPermissionsSettingsUtils.userClickOnDeleteIcon(page, memberName);
-		TeamPermissionsSettingsUtils.userClickOnDeleteConfirmButton(page);
-		TeamPermissionsSettingsUtils.validateToastMessage(page, MEMBERS_REMOVED_TOAST);
-		boolean isMemberRemoved = TeamPermissionsSettingsUtils.checkMemberNotInList(page, memberId);
-		Assertions.assertTrue(isMemberRemoved, "Member is still present in the team member list.");
-		deleteCreatedMembersFromMemberSettings(page);
-	}
-
-	@Test
-	@DisplayName("User add different user to the team")
-	void addDifferentUserToTeam(@PWPage Page page) {
-		addMemberToTeam(LastCreatedUser.getName(), LastCreatedUser.getUserId());
-		deleteCreatedMembersFromMemberSettings(page);
-	}
-
-	@Test
-	@DisplayName("Delete multiple members from the Add team member")
-	void deleteMultipleMembersFromAddTeamMember(@PWPage Page page) throws InterruptedException {
+	@DisplayName("Team members: delete a single member from the team, then search for members by name and delete the "
+			+ "selected ones")
+	void deleteTeamMembers(@PWPage Page page) {
 		String firstMemberName = LastCreatedUser.getName();
-		openSettingsCardInAdminMode(page, "Member Settings");
-		UserManagementPageUtils.checkAddUserButton(page);
-		addMembersWithDetails(1, "SeconduserId4", "SeconduserId2", "Test@12345", "testautomation.com",
-				ADD_USER_TOAST);
-		String secondMemberName = LastCreatedUser.getName();
-		openSettingsCardInAdminMode(page, "Team Permissions");
-		verifyTeamNameInList(TEAM_NAME);
-		clickOnTeamNameInList(TEAM_NAME);
-		TeamPermissionsSettingsUtils.clickOnAddMembersButton(page);
-		TeamPermissionsSettingsUtils.selectMemberFromList(page, firstMemberName);
-		TeamPermissionsSettingsUtils.selectMemberFromList(page, secondMemberName);
-		TeamPermissionsSettingsUtils.clickOnAddSelectedMembersButton(page);
-		TeamPermissionsSettingsUtils.validateToastMessage(page, MEMBERS_ADDED_TOAST);
-		TeamPermissionsSettingsUtils.userSelectAllMember(page);
-		TeamPermissionsSettingsUtils.userClickOnDeleteSelected(page);
-		TeamPermissionsSettingsUtils.userClickOnDeleteConfirmButton(page);
-		TeamPermissionsSettingsUtils.validateToastMessage(page, MEMBERS_REMOVED_TOAST);
-		deleteCreatedMembersFromMemberSettings(page);
-	}
-
-	@Test
-	@DisplayName("Search for a member by name and delete selected user from add member")
-	void searchMemberByNameAndDeleteSelected(@PWPage Page page) throws InterruptedException {
-		String firstMemberName = LastCreatedUser.getName();
-		openSettingsCardInAdminMode(page, "Member Settings");
-		UserManagementPageUtils.checkAddUserButton(page);
-		addMembersWithDetails(1, "SecondId6", "secondId6", "Test@123465", "testautomation.com", ADD_USER_TOAST);
-		String secondMemberName = LastCreatedUser.getName();
-		openSettingsCardInAdminMode(page, "Team Permissions");
-		verifyTeamNameInList(TEAM_NAME);
-		clickOnTeamNameInList(TEAM_NAME);
-		TeamPermissionsSettingsUtils.clickOnAddMembersButton(page);
-		TeamPermissionsSettingsUtils.selectMemberFromList(page, firstMemberName);
-		TeamPermissionsSettingsUtils.selectMemberFromList(page, secondMemberName);
-		TeamPermissionsSettingsUtils.clickOnAddSelectedMembersButton(page);
-		TeamPermissionsSettingsUtils.validateToastMessage(page, MEMBERS_ADDED_TOAST);
-		TeamPermissionsSettingsUtils.userSearchMemberName(page, "Id");
-		TeamPermissionsSettingsUtils.userSelectAllMember(page);
-		TeamPermissionsSettingsUtils.userClickOnDeleteSelected(page);
-		TeamPermissionsSettingsUtils.userClickOnDeleteConfirmButton(page);
-		TeamPermissionsSettingsUtils.validateToastMessage(page, MEMBERS_REMOVED_TOAST);
+		String firstMemberId = LastCreatedUser.getUserId();
+		Steps.run(Steps.step("Delete a single member from the team", () -> {
+			// Delete a single member from the team (the team's page is open after creating it)
+			addMemberToTeam(firstMemberName, firstMemberId);
+			TeamPermissionsSettingsUtils.userClickOnDeleteIcon(page, firstMemberName);
+			TeamPermissionsSettingsUtils.userClickOnDeleteConfirmButton(page);
+			TeamPermissionsSettingsUtils.validateToastMessage(page, MEMBERS_REMOVED_TOAST);
+			boolean isMemberRemoved = TeamPermissionsSettingsUtils.checkMemberNotInList(page, firstMemberId);
+			Assertions.assertTrue(isMemberRemoved, "Member is still present in the team member list.");
+		}), Steps.step("Search for members by name and delete the selected ones", () -> {
+			// Search for a member by name and delete selected user from add member
+			HomePageUtils.navigateToHomePage(page);
+			openSettingsCardInAdminMode(page, "Member Settings");
+			UserManagementPageUtils.checkAddUserButton(page);
+			addMembersWithDetails(1, "SecondId6", "secondId6", "Test@123465", "testautomation.com", ADD_USER_TOAST);
+			String secondMemberName = LastCreatedUser.getName();
+			openSettingsCardInAdminMode(page, "Team Permissions");
+			verifyTeamNameInList(TEAM_NAME);
+			clickOnTeamNameInList(TEAM_NAME);
+			TeamPermissionsSettingsUtils.clickOnAddMembersButton(page);
+			TeamPermissionsSettingsUtils.selectMemberFromList(page, firstMemberName);
+			TeamPermissionsSettingsUtils.selectMemberFromList(page, secondMemberName);
+			TeamPermissionsSettingsUtils.clickOnAddSelectedMembersButton(page);
+			TeamPermissionsSettingsUtils.validateToastMessage(page, MEMBERS_ADDED_TOAST);
+			TeamPermissionsSettingsUtils.userSearchMemberName(page, "Id");
+			TeamPermissionsSettingsUtils.userSelectAllMember(page);
+			TeamPermissionsSettingsUtils.userClickOnDeleteSelected(page);
+			TeamPermissionsSettingsUtils.userClickOnDeleteConfirmButton(page);
+			TeamPermissionsSettingsUtils.validateToastMessage(page, MEMBERS_REMOVED_TOAST);
+		}));
 		deleteCreatedMembersFromMemberSettings(page);
 	}
 
 	/**
-	 * Shared opening of the first two scenarios: add the created member to the team (on the team's page)
+	 * Opening of deleteSingleMemberFromTeam: add the created member to the team (on the team's page)
 	 * and verify it was added.
 	 */
 	private void addMemberToTeam(String memberName, String memberId) {

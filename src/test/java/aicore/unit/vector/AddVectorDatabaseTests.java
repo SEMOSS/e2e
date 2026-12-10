@@ -12,8 +12,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import com.microsoft.playwright.Page;
 
@@ -31,6 +29,7 @@ import aicore.utils.page.model.ModelPageUtils;
 import aicore.utils.CatalogPageUtils;
 import aicore.utils.SearchAndSelectCatalogPageUtils;
 import aicore.utils.ViewUsagePageUtils;
+import aicore.utils.Steps;
 import aicore.pages.EmbedDocumentPageUtils;
 import aicore.pages.vector.VectorCatalogPageUtils;
 
@@ -60,22 +59,40 @@ public class AddVectorDatabaseTests extends AbstractPlaywrightTestBase {
 
 	@AfterEach
 	void tearDown(@PWPage Page page, TestInfo testInfo) {
+		loginAuthor(page); // a failed section can leave another user logged in
 		HomePageUtils.navigateToHomePage(page);
 		createdCatalogs.deleteAll(page, testInfo.getDisplayName());
 		logout(page);
 	}
 
-	@ParameterizedTest(name = "Add and validate FAISS Vector database ''{3}''")
-	@DisplayName("Add and validate FAISS Vector database '<chunking_strategy>'")
-	@CsvSource(delimiter = '|', value = {
-			// connection | catalog_name | model_name | chunking_strategy | content_length | content_overlap
-			"FAISS | FAISS Vector DB01 | Catalog | Token        | 510 | 17",
-			"FAISS | FAISS Vector DB02 | Catalog | Page by page | 512 | 19",
-			"FAISS | FAISS Vector DB03 | Catalog | Markdown     | 512 | 15" })
-	// Note: For 'Page by page' and 'Markdown' chunking strategies, the Content
-	// Length defaults to '512' as the field is not present
-	void addAndValidateFaissVectorDatabase(String connection, String catalogName, String modelName,
-			String chunkingStrategy, String contentLength, String contentOverlap, @PWPage Page page) {
+	/**
+	 * One embedder model for every vector scenario (was 5 tests: 3 FAISS chunking strategies, usage, and the Change
+	 * Access pop-up, each creating the model). The sections run in order; the first failing section ends
+	 * the test.
+	 */
+	@Test
+	@DisplayName("Add and validate FAISS Vector databases (Token, Page by page, Markdown), usage of vector, and the Change access popup and request")
+	void addAndValidateVectorDatabases(@PWPage Page page) {
+		Steps.run(
+				// connection | catalog_name | model_name | chunking_strategy | content_length | content_overlap
+				// Note: For 'Page by page' and 'Markdown' chunking strategies, the Content
+				// Length defaults to '512' as the field is not present
+				Steps.step("Add and validate FAISS Vector database 'Token'", () -> addAndValidateFaissVectorDatabase(
+						"FAISS", "FAISS Vector DB01", "Catalog", "Token", "510", "17", page)),
+				Steps.step("Add and validate FAISS Vector database 'Page by page'",
+						() -> addAndValidateFaissVectorDatabase("FAISS", "FAISS Vector DB02", "Catalog", "Page by page",
+								"512", "19", page)),
+				Steps.step("Add and validate FAISS Vector database 'Markdown'",
+						() -> addAndValidateFaissVectorDatabase("FAISS", "FAISS Vector DB03", "Catalog", "Markdown",
+								"512", "15", page)),
+				Steps.step("Validate usage of vector", () -> validateUsageOfVector(page)),
+				Steps.step("Validate Change access popup and request",
+						() -> validateChangeAccessPopupAndRequest("FAISS", "FAISS Vector DB04", "Catalog", "Token", "510",
+								"17", page)));
+	}
+
+	private void addAndValidateFaissVectorDatabase(String connection, String catalogName, String modelName,
+			String chunkingStrategy, String contentLength, String contentOverlap, Page page) {
 		String vectorCatalogName = catalogName + timestamp;
 		String embedderName = modelName + timestamp;
 
@@ -112,9 +129,7 @@ public class AddVectorDatabaseTests extends AbstractPlaywrightTestBase {
 				"Chunking strategy is not matching");
 	}
 
-	@Test
-	@DisplayName("Validate usage of vector")
-	void validateUsageOfVector(@PWPage Page page) {
+	private void validateUsageOfVector(Page page) {
 		String vectorCatalogName = "FAISS Vector DB00" + timestamp;
 
 		VectorTestUtils.navigateHomeAndOpenVector(page);
@@ -134,13 +149,9 @@ public class AddVectorDatabaseTests extends AbstractPlaywrightTestBase {
 		ViewUsagePageUtils.verifyExample(page, "How to use in Java");
 	}
 
-	@ParameterizedTest(name = "Validate Change access popup [{1}]")
-	@DisplayName("Validate Change access popup")
-	@CsvSource(delimiter = '|', value = {
-			// connection | catalog_name | model_name | chunking_strategy | content_length | content_overlap
-			"FAISS | FAISS Vector DB01 | Catalog | Token | 510 | 17" })
-	void validateChangeAccessPopup(String connection, String catalogName, String modelName, String chunkingStrategy,
-			String contentLength, String contentOverlap, @PWPage Page page) {
+	/** The Change Access pop-up's contents and Cancel, then a request through it (they share the vector + editor setup) */
+	private void validateChangeAccessPopupAndRequest(String connection, String catalogName, String modelName,
+			String chunkingStrategy, String contentLength, String contentOverlap, Page page) {
 		String vectorCatalogName = catalogName + timestamp;
 
 		createVectorAndAddEditorMember(page, connection, vectorCatalogName, modelName + timestamp,
@@ -162,28 +173,8 @@ public class AddVectorDatabaseTests extends AbstractPlaywrightTestBase {
 		}
 		// User click on cancel button
 		StoragePageUtils.clickOnCancelButton(page);
-		logout(page);
 
-		loginAuthor(page);
-	}
-
-	@ParameterizedTest(name = "Validate change access request [{1}]")
-	@DisplayName("Validate change access request")
-	@CsvSource(delimiter = '|', value = {
-			// connection | catalog_name | model_name | chunking_strategy | content_length | content_overlap
-			"FAISS | FAISS Vector DB01 | Catalog | Token | 510 | 17" })
-	void validateChangeAccessRequest(String connection, String catalogName, String modelName, String chunkingStrategy,
-			String contentLength, String contentOverlap, @PWPage Page page) {
-		String vectorCatalogName = catalogName + timestamp;
-
-		createVectorAndAddEditorMember(page, connection, vectorCatalogName, modelName + timestamp,
-				chunkingStrategy, contentLength, contentOverlap);
-		logout(page);
-
-		loginEditor(page);
-		VectorTestUtils.openVector(page);
-		SearchAndSelectCatalogPageUtils.searchCatalog(page, vectorCatalogName);
-		SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, vectorCatalogName);
+		// request access
 		EmbedDocumentPageUtils.clickOnAccessControlButton(page);
 		RequestAccessPopupUtils.selectAccessType(page, "author");
 		RequestAccessPopupUtils.enterComment(page, "Access Request");
@@ -199,9 +190,8 @@ public class AddVectorDatabaseTests extends AbstractPlaywrightTestBase {
 	}
 
 	/**
-	 * Steps shared by the two change-access scenarios: open vector catalog, add a
-	 * vector, verify toast, copy catalog id, open Settings, add one user as
-	 * 'Editor'.
+	 * Steps of the change-access scenario: open vector catalog, add a vector, verify toast, copy catalog id, open
+	 * Settings, add one user as 'Editor'.
 	 */
 	private void createVectorAndAddEditorMember(Page page, String connection,
 			String vectorCatalogName, String embedderName, String chunkingStrategy, String contentLength,

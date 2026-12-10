@@ -1,5 +1,7 @@
 package aicore.unit.documentation.platformnavigation.settings;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
@@ -7,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
 import com.microsoft.playwright.Page;
 
@@ -24,6 +27,8 @@ import aicore.utils.settings.SettingsPageUtils;
  * Scenario tags: @LoginWithAdmin @SkipIfVersionMatch @Documentation
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
+@ResourceLock("jobs") // JobPageTests expects no jobs while these run
 public class JobsDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private String timestamp;
@@ -43,8 +48,13 @@ public class JobsDocumentationTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	/**
+	 * Jobs page, the Add Job form, and the page with a job added. Replaces the former tests settingsJobsPage and
+	 * settingsJobPage: the second one opened the same Add Job form, so it now fills in the form the first one
+	 * captured.
+	 */
 	@Test
-	@DisplayName("Settings - Jobs Page")
+	@DisplayName("Settings - Jobs page, Add Job form and added job")
 	void settingsJobsPage(@PWPage Page page) throws Exception {
 		screenshots.start("PlatformNavigation/Settings/Jobs Management");
 		MainMenuUtils.openMainMenu(page);
@@ -59,17 +69,9 @@ public class JobsDocumentationTests extends AbstractPlaywrightTestBase {
 		JobPageUtils.clickOnAddJobButton(page);
 		screenshots.captureFormScreenshot("AddJobForm");
 		screenshots.completeAndCompare("Jobs Management");
-	}
 
-	@Test
-	@DisplayName("Settings Job page")
-	void settingsJobPage(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Settings/Jobs Management");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenSettings(page);
-		enablesAdminMode(page);
-		JobPageUtils.clickOnJobTile(page);
-		JobPageUtils.clickOnAddJobButton(page);
+		// former settingsJobPage: add a job from the same form
+		screenshots.resetViewport();
 		String jobName = "Test Job" + " " + timestamp;
 		JobPageUtils.fillName(page, jobName);
 		JobPageUtils.fillPixel(page, "2+2");

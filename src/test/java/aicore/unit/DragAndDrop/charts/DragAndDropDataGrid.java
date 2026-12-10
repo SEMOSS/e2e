@@ -5,6 +5,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 import aicore.utils.AbstractPlaywrightTestBase;
@@ -149,34 +150,15 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 	    ChartBlockPageUtils.clickOnSyncChangesButton(page);
 	}
 	
+	/**
+	 * One grid on the imported frame: its columns, then paging through it at each rows-per-page option, then removing
+	 * a column (was two tests that each rebuilt the database, app and notebook)
+	 */
 	@Test
+	@DisplayName("Data Grid on a notebook frame: columns, pagination and removing a column")
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-    public void validateDataGridPagination_test(@PWPage Page page) {
-		
-		System.out.println("Step 0");
-
+	public void validateDataGridPagination_test(@PWPage Page page) {
 		configureBlock(page, "page-1", "Data Grid");
-
-//		verifyDataGridColumnNames(
-//		        page,
-//		        "Age",
-//		        "BLOODPRESSURE",
-//		        "BMI",
-//		        "DIABETES_UNIQUE_ROW_ID",
-//		        "DIABETESPEDIGREEFUNCTION",
-//		        "END_DATE",
-//		        "Glucose",
-//		        "INSULIN",
-//		        "MILESTONE",
-//		        "OUTCOME",
-//		        "PREGNANCIES",
-//		        "SKINTHICKNESS",
-//		        "START_DATE",
-//		        "TASK_GROUP",
-//		        "TASK_NAME",
-//		        "TOOLTIP");
-//		
-		
 
 		verifyDataGridColumnNames(
 		        page,
@@ -195,22 +177,18 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 		        "Start_Date",
 		        "Task_Group",
 		        "Task_Name",
-		        "Tooltip");		
-		
-		// removing a column applies right away; syncing would add the frame's columns back
-		ChartBlockPageUtils.removeColumnFromDataGrid(page, "Age");
-		verifyColumnNotPresent(page, "Age");
-	}
-	
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-    public void DragAndDropDataGridvalidatePagnation_test(@PWPage Page page) {
-		
-		configureBlock(page, "page-1", "Data Grid");
+		        "Tooltip");
+
 		verifyPaginationOptions(
 		        page,
 		        "10",
 		        "50",
 		        "100");
+
+		// the pagination check leaves the Tools tab open; the columns are on the Data tab
+		BlockSettingsUtils.clickOnDataTab(page);
+		// removing a column applies right away; syncing would add the frame's columns back
+		ChartBlockPageUtils.removeColumnFromDataGrid(page, "Age");
+		verifyColumnNotPresent(page, "Age");
 	}
 }

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
@@ -36,8 +37,21 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	/**
+	 * Creates an app, a model, a function and a database and finds each with the home page search, after one login
+	 * (replaces testApp, testModel, testFunction and testDatabase). One section per catalog type, in order; the first
+	 * failure ends the test. Each section deletes what it created.
+	 */
 	@Test
-	void testApp(@PWPage Page page) {
+	@DisplayName("Home page search finds a new app, model, function and database")
+	void testSearchEveryCatalogType(@PWPage Page page) {
+		searchApp(page);
+		searchModel(page);
+		searchFunction(page);
+		searchDatabase(page);
+	}
+
+	private void searchApp(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String appName = "Test app " + timestamp;
 		try {
@@ -56,8 +70,7 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 
 	}
 
-	@Test
-	void testModel(@PWPage Page page) {
+	private void searchModel(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String modelName = "Test model " + timestamp;
 
@@ -73,8 +86,7 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
-	@Test
-	void testFunction(@PWPage Page page) {
+	private void searchFunction(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String functionName = "Test function " + timestamp;
 
@@ -87,19 +99,7 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
-	// TODO
-	void testVector(@PWPage Page page) {
-
-	}
-	
-	// TODO
-	void testStorage(@PWPage Page page) {
-
-	}
-
-
-	@Test
-	void testDatabase(@PWPage Page page) {
+	private void searchDatabase(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String dbName = "CSV db" + timestamp;
 		String dbID = null;

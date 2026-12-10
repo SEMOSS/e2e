@@ -6,15 +6,11 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 import com.microsoft.playwright.Page;
 
@@ -67,17 +63,14 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	/**
+	 * One upload + metadata edit for the catalog card and every filter value set in setup (was one test per filter,
+	 * each re-uploading the zip). Domain "AI" alone is covered by the "SAP, AI" row, which applies each value on its own.
+	 */
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	void testCatalogCard(@PWPage Page page) {
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenDatabase(page);
-		AddDatabasePageUtils.searchDatabaseCatalog(page, dbName);
-
-		// validate search
-		String databaseNameInCatalog = AddDatabasePageUtils.verifyDatabaseNameInCatalog(page, dbName);
-		boolean databaseNameFlag = databaseNameInCatalog.contains(dbName);
-		Assertions.assertTrue(databaseNameFlag, "Database name is not visible in the database catalog");
+	void testCatalogCardAndFilters(@PWPage Page page) {
+		openCatalogAndValidateSearch(page);
 
 		// test id on card
 		boolean isIdVisible = EditModelPageUtils.validateIDisDisplayedOnCatalogCard(page, dbID);
@@ -87,9 +80,9 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 		String[] tagArray = "embeddings, Test1".split(", ");
 		List<String> actualTagList = EditModelPageUtils.verifyTagNamesDisplayedOnCard(page, "Database");
 		List<String> expectedTagList = Arrays.asList(tagArray);
-		Assertions.assertEquals(expectedTagList, actualTagList);
+		Assertions.assertEquals(expectedTagList, actualTagList, "Tags on the catalog card");
 
-		assertTrue(EditModelPageUtils.isCreatedDateVisibleOnCard(page));
+		assertTrue(EditModelPageUtils.isCreatedDateVisibleOnCard(page), "Created date is not visible on the catalog card");
 
 		//TODO make tests to test the behavior of clicking on these icons
 		List<String> icons = List.of("lock", "bookmark", "delete");
@@ -97,20 +90,9 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 			boolean isIconVisible = EditModelPageUtils.isIconVisibleOnCatalogCard(page, icon);
 			Assertions.assertTrue(isIconVisible, "Icon '" + icon + "' is not visible on the catalog card");
 		}
-	}
-	
-	//////////////// test filters
-	@ParameterizedTest(name = "{index} => {0} = {1}")
-	@MethodSource("filterData")
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	void testFilters(String filterCategory, String filterValue, @PWPage Page page) {
-		openCatalogAndValidateSearch(page);
 
-		List<Map<String, String>> mapList = List
-				.of(Map.of("FILTER_CATEGORY", filterCategory, "FILTER_VALUE", filterValue));
-
-		CatalogValidationUtils.validateCatalogFilters(dbName, "FILTER_CATEGORY", "FILTER_VALUE", mapList,
-				page);
+		// filters: each value is applied alone and de-selected again before the next
+		CatalogValidationUtils.validateEachCatalogFilter(dbName, "FILTER_CATEGORY", "FILTER_VALUE", filterRows(), page);
 	}
 
 	private void openCatalogAndValidateSearch(@PWPage Page page) {
@@ -123,15 +105,16 @@ public class AllDatabasePageTests extends AbstractPlaywrightTestBase {
 				"Database name is not visible in the database catalog");
 	}
 
-	private static Stream<Arguments> filterData() {
-		return Stream.of(Arguments.of("Tag", "embeddings, Test1"), 
-					Arguments.of("Domain", "SAP, AI"),
-					Arguments.of("Domain", "AI"),
-					Arguments.of("Data Classification", "IP"), 
-					Arguments.of("Data Classification", "PHI"), // the classifications set in setup are IP and PHI
-					Arguments.of("Data Restrictions", "IP Allowed"), 
-					Arguments.of("Data Restrictions", "PII Allowed")
-		);
+	/** The values set in setup */
+	private static List<Map<String, String>> filterRows() {
+		return List.of(filterRow("Tag", "embeddings, Test1"),
+				filterRow("Domain", "SAP, AI"),
+				filterRow("Data Classification", "IP, PHI"),
+				filterRow("Data Restrictions", "IP Allowed, PII Allowed"));
+	}
+
+	private static Map<String, String> filterRow(String filterCategory, String filterValues) {
+		return Map.of("FILTER_CATEGORY", filterCategory, "FILTER_VALUE", filterValues);
 	}
 
 }

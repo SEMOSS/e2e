@@ -33,6 +33,7 @@ public class NotebookDBOperationsTests extends AbstractPlaywrightTestBase {
 	private static final Logger logger = LogManager.getLogger(NotebookDBOperationsTests.class);
     SoftAssertions softAssert = new SoftAssertions();
 	private String appName = "";
+	private String secondAppName = "";
 	private String frameID = "";
 	private static final String TEST_DATABASE_NAME = "TestDatabase"; 
 	
@@ -71,13 +72,14 @@ public class NotebookDBOperationsTests extends AbstractPlaywrightTestBase {
 	void tearDown(@PWPage Page page) {
 		logger.info("AFTER ALL: Deleting App and Catalog");
 		CommonUtils.deleteAppForCleanup(page, appName);
+		CommonUtils.deleteAppForCleanup(page, secondAppName);
 		CommonUtils.deleteCatalogForCleanup(page, TEST_DATABASE_NAME );
 		logout(page);
 		softAssert.assertAll();
 	}
 
 	
-	private void navigateToAppAndOpenNotebookTab(Page page) {
+	private void navigateToAppAndOpenNotebookTab(Page page, String appName) {
 		HomePageUtils.navigateToHomePage(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
@@ -142,12 +144,22 @@ public class NotebookDBOperationsTests extends AbstractPlaywrightTestBase {
 	}
 
 	
+	/**
+	 * Both notebook database operations on one upload of TestDatabase. Replaces two tests that each uploaded
+	 * TestDatabase and created an app: TC01 (import db query) and TC03 (Import Data - Edit button). TC03 gets a
+	 * second app: hidden cells of another notebook stay in the page and NotebookPageUtils reads the first match. The
+	 * two run in order; the first failure ends the test.
+	 */
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("TC01_Validate import db query functionality")
-	void testValidateImportDbQueryFunctionality(@PWPage Page page) {
-		
-		navigateToAppAndOpenNotebookTab(page);
+	@DisplayName("TC01_Validate import db query functionality, TC03_Import Data - Edit button")
+	void testNotebookDbOperations(@PWPage Page page) {
+		validateImportDbQueryFunctionality(page);
+		validateImportDataEditButton(page);
+	}
+
+	private void validateImportDbQueryFunctionality(Page page) {
+		navigateToAppAndOpenNotebookTab(page, appName);
 
 		NotebookPageUtils.clickOnCreateNewNotebook(page);
 		NotebookPageUtils.enterQueryName(page, "Test");
@@ -163,21 +175,11 @@ public class NotebookDBOperationsTests extends AbstractPlaywrightTestBase {
 		Assertions.assertTrue(NotebookPageUtils.validateQuery(page, "AGE", "50"), "Query output is not visible");
 		Assertions.assertTrue(NotebookPageUtils.validateQuery(page, "BLOODPRESSURE", "90"), "Query output is not visible");
 	}
-	
 
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("TC02_Import Data")
-	void testImportData(@PWPage Page page) {
-		navigateToAppAndOpenNotebookTab(page);
-		importDataFromCatalogAndRun(page);
-	}
-
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("TC03_Import Data - Edit button")
-	void testImportDataEditButton(@PWPage Page page) {
-		navigateToAppAndOpenNotebookTab(page);
+	// "Import Data" alone is the first half of this check (importDataFromCatalogAndRun checks the imported frame)
+	private void validateImportDataEditButton(Page page) {
+		secondAppName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
+		navigateToAppAndOpenNotebookTab(page, secondAppName);
 		importDataFromCatalogAndRun(page);
 
 		NotebookPageUtils.clickOnEditButtonForImportedDataCell(page);
@@ -191,7 +193,4 @@ public class NotebookDBOperationsTests extends AbstractPlaywrightTestBase {
 		List<String> actualHeaderNamesAfterEdit = NotebookPageUtils.getNotebookOutputTableHeader(page);
 		Assertions.assertEquals(expectedHeaderNamesAfterEdit, actualHeaderNamesAfterEdit, "Headers are not matching");
 	}
-
-	
-	
 }

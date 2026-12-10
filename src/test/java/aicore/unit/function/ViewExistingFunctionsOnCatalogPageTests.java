@@ -1,16 +1,13 @@
 package aicore.unit.function;
 
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.Map;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 import com.microsoft.playwright.Page;
 
@@ -21,6 +18,7 @@ import aicore.pages.model.EditModelPageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddCatalogPageBaseUtils;
 import aicore.utils.AddFunctionPageUtils;
+import aicore.utils.CatalogValidationUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.FunctionTestUtils;
 import aicore.utils.StoragePageUtils;
@@ -32,6 +30,9 @@ import aicore.utils.CatalogSetupUtils;
 
 public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightTestBase {
 	private static final Logger logger = LogManager.getLogger(ViewExistingFunctionsOnCatalogPageTests.class);
+
+	private static final String FILTER_CATEGORY_NAME = "FILTER_CATEGORY";
+	private static final String FILTER_VALUE_NAME = "FILTER_VALUE";
 
 	private final String baseFunctionName = "WeatherFunctionTest";
 
@@ -61,64 +62,47 @@ public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightT
 		Assertions.assertEquals(actualToastMessage, EditMetadataPageUtils.METADATA_SAVED_TOAST);
 	}
 
-	private static Stream<Arguments> provideOptionsToFilterFunctionality() {
-		return Stream.of(
-				Arguments.of("Tag", "embeddings, Test1"),
-				Arguments.of("Domain", "SAP, AI"),
-				Arguments.of("Data Classification", "IP"),
-				Arguments.of("Data Restrictions", "IP Allowed")
-				);
+	/** The metadata set in setup that the "My Functions" filters are checked with */
+	private static List<Map<String, String>> myFunctionsFilterRows() {
+		return List.of(filterRow("Tag", "embeddings, Test1"),
+				filterRow("Domain", "SAP, AI"),
+				filterRow("Data Classification", "IP"),
+				filterRow("Data Restrictions", "IP Allowed"));
 	}
 
-	@ParameterizedTest
-	@MethodSource("provideOptionsToFilterFunctionality")
-	@ResourceUploadLock(TestResources.WEATHER_FUNC_ZIP)
-	void testFiltersFunctionalityMyFunctionsTab(String filterCategoryName, String filterValues, @PWPage Page page) {
-		String timestamp = CommonUtils.getTimeStampName();
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		FunctionTestUtils.verifyUserSeesFunctionInCatalog(page, baseFunctionName, timestamp);
-		FunctionTestUtils.validateFunctionFilters(page, baseFunctionName, filterCategoryName, filterValues);
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION, baseFunctionName);
-		logout(page);
+	private static Map<String, String> filterRow(String filterCategory, String filterValues) {
+		return Map.of(FILTER_CATEGORY_NAME, filterCategory, FILTER_VALUE_NAME, filterValues);
 	}
 
-	private static Stream<Arguments> provideOptionsToDiscoverableFilterFunctionality() {
-		return Stream.of(
-				Arguments.of("Data Classification", "IP"), 
-				Arguments.of("Data Restrictions", "IP Allowed"));
-	}
-
-	@ParameterizedTest
-	@MethodSource("provideOptionsToDiscoverableFilterFunctionality")
-	@ResourceUploadLock(TestResources.WEATHER_FUNC_ZIP)
-	void testFilterFunctionalityDiscoverableFunctionsTab(String filterCategoryName, String filterValues,
-			@PWPage Page page) {
-		String timestamp = CommonUtils.getTimeStampName();
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		FunctionTestUtils.verifyUserSeesFunctionInCatalog(page, baseFunctionName, timestamp);
-		AddFunctionPageUtils.clickOnFunctionNameInCatalog(page, baseFunctionName, timestamp);
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page,
-				TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION);
-		logout(page);
-		loginEditor(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnDiscoverableFunctionsButton(page);
-		FunctionTestUtils.verifyUserSeesFunctionInCatalog(page, baseFunctionName, timestamp);
-		FunctionTestUtils.validateFunctionFilters(page, baseFunctionName, filterCategoryName, filterValues);
-		logout(page);
-		loginNativeAdmin(page);
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION, baseFunctionName);
-		logout(page);
-	}
-
+	/**
+	 * One upload + metadata edit for the read-only card checks: card content, every "My Functions" filter (was one test
+	 * per filter category), the access status before and after making it public (was
+	 * testValidateAccessStatusOfCreatedFunction), then the delete pop-up, which deletes the function and so comes last
+	 */
 	@Test
 	@ResourceUploadLock(TestResources.WEATHER_FUNC_ZIP)
-	void testValidateAccessStatusOfCreatedFunction(@PWPage Page page) {
+	void testCardContentFiltersAndDeleteFromDashboard(@PWPage Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
+		FunctionTestUtils.userGetsCatalogID(page);
+
+		// card content
+		MainMenuUtils.openMainMenu(page);
+		MainMenuUtils.clickOnOpenFunction(page);
+		AddFunctionPageUtils.searchFunctionCatalog(page, baseFunctionName);
+		FunctionTestUtils.verifyUserSeesFunctionInCatalog(page, baseFunctionName, timestamp);
+		FunctionTestUtils.userShouldSeeCatalogID(page);
+		// This element on the Function card seems to have been removed
+		FunctionTestUtils.verifyUserSeesTagsOnCard(page, "embeddings, Test1", TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION);
+		FunctionTestUtils.verifyUserSeesCreatedDateOnCatalogCard(page);
+		// the "View Logs Dashboard" card icon was removed from the UI
+		FunctionTestUtils.verifyUsersSeesIconsOnContentCard(page, "lock, bookmark, delete");
+
+		// filters (My Functions): each value is applied alone and de-selected again
+		CatalogValidationUtils.validateEachCatalogFilter(baseFunctionName, FILTER_CATEGORY_NAME, FILTER_VALUE_NAME,
+				myFunctionsFilterRows(), page);
+
+		// access status: Private, then Global after making it public (was a test of its own, each uploading the
+		// function)
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenFunction(page);
 		AddFunctionPageUtils.searchFunctionCatalog(page, baseFunctionName);
@@ -134,39 +118,8 @@ public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightT
 		FunctionTestUtils.verifyUserSeesFunctionInCatalog(page, baseFunctionName, timestamp);
 		EditModelPageUtils.mouseHoverOnEngineAccessStatusIcon(page);
 		FunctionTestUtils.userSeesFunctionStatusOnTooltip(page, "Global");
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION, baseFunctionName);
-		logout(page);
-	}
 
-	private static Stream<Arguments> provideContentToFunctionCatalogCard() {
-		// the "View Logs Dashboard" card icon was removed from the UI
-		return Stream.of(Arguments.of("lock, bookmark, delete"));
-	}
-
-	@ParameterizedTest
-	@MethodSource("provideContentToFunctionCatalogCard")
-	@ResourceUploadLock(TestResources.WEATHER_FUNC_ZIP)
-	void testValidateContentOfCreatedFunctionCatalogCard(String iconStr, @PWPage Page page) {
-		String timestamp = CommonUtils.getTimeStampName();
-		FunctionTestUtils.userGetsCatalogID(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.searchFunctionCatalog(page, baseFunctionName);
-		FunctionTestUtils.verifyUserSeesFunctionInCatalog(page, baseFunctionName, timestamp);
-		FunctionTestUtils.userShouldSeeCatalogID(page);
-		// This element on the Function card seems to have been removed
-		FunctionTestUtils.verifyUserSeesTagsOnCard(page, "embeddings, Test1", TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION);
-		FunctionTestUtils.verifyUserSeesCreatedDateOnCatalogCard(page);
-		FunctionTestUtils.verifyUsersSeesIconsOnContentCard(page, iconStr);
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION, baseFunctionName);
-		logout(page);
-	}
-
-	@Test
-	@ResourceUploadLock(TestResources.WEATHER_FUNC_ZIP)
-	void testDeleteFunctionFromDashboardAndValidateDeletionPopup(@PWPage Page page) {
-		String timestamp = CommonUtils.getTimeStampName();
-		FunctionTestUtils.userGetsCatalogID(page);
+		// delete pop-up (last: it deletes the function)
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenFunction(page);
 		AddFunctionPageUtils.searchFunctionCatalog(page, baseFunctionName);
@@ -182,4 +135,31 @@ public class ViewExistingFunctionsOnCatalogPageTests extends AbstractPlaywrightT
 		FunctionTestUtils.verifyUserSeesDeletedToastMessage(page, "Successfully deleted " + baseFunctionName);
 		logout(page);
 	}
+
+	/** Makes the function discoverable once and checks both discoverable filters (was one test per filter) */
+	@Test
+	@ResourceUploadLock(TestResources.WEATHER_FUNC_ZIP)
+	void testFilterFunctionalityDiscoverableFunctionsTab(@PWPage Page page) {
+		String timestamp = CommonUtils.getTimeStampName();
+		MainMenuUtils.openMainMenu(page);
+		MainMenuUtils.clickOnOpenFunction(page);
+		FunctionTestUtils.verifyUserSeesFunctionInCatalog(page, baseFunctionName, timestamp);
+		AddFunctionPageUtils.clickOnFunctionNameInCatalog(page, baseFunctionName, timestamp);
+		AddFunctionPageUtils.clickOnAccessControl(page);
+		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page,
+				TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION);
+		logout(page);
+		loginEditor(page);
+		MainMenuUtils.openMainMenu(page);
+		MainMenuUtils.clickOnOpenFunction(page);
+		AddFunctionPageUtils.clickOnDiscoverableFunctionsButton(page);
+		FunctionTestUtils.verifyUserSeesFunctionInCatalog(page, baseFunctionName, timestamp);
+		CatalogValidationUtils.validateEachCatalogFilter(baseFunctionName, FILTER_CATEGORY_NAME, FILTER_VALUE_NAME,
+				List.of(filterRow("Data Classification", "IP"), filterRow("Data Restrictions", "IP Allowed")), page);
+		logout(page);
+		loginNativeAdmin(page);
+		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION, baseFunctionName);
+		logout(page);
+	}
+
 }

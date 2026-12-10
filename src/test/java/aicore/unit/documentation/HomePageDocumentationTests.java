@@ -1,5 +1,7 @@
 package aicore.unit.documentation;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
@@ -21,6 +23,7 @@ import aicore.utils.annotations.PWPage;
  * Scenario tags: @LoginWithAdmin @SkipIfVersionMatch @Documentation
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class HomePageDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private DocumentationScreenshots screenshots;

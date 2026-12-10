@@ -1,5 +1,7 @@
 package aicore.unit.documentation.buildingapps.lowcode;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -27,6 +29,7 @@ import aicore.utils.page.app.DragAndDropBlocksPageUtils;
  * (Feature: Documentation for Drag and Drop App Block & windows block)
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class DragAndDropEditAppTests extends AbstractPlaywrightTestBase {
 
 	private String timestamp;
@@ -68,22 +71,20 @@ public class DragAndDropEditAppTests extends AbstractPlaywrightTestBase {
 		Assertions.assertFalse(appName.isEmpty(), "Fetched App Name is Empty");
 	}
 
-	// Scenario title in the feature file is "DragAndDrop - Documentation for Accordion Dimensions"
+	/**
+	 * A new Drag and Drop app, then its Blocks and Block Settings panels. Replaces the former tests editAppScreenshot
+	 * and blocksAndBlockSettingsScreenshot (feature scenario titles "DragAndDrop - Documentation for Accordion
+	 * Dimensions" and "... Accordion Color"), which created the same app.
+	 */
 	@Test
-	@DisplayName("DragAndDrop - Documentation for Accordion Dimensions")
+	@DisplayName("DragAndDrop - Documentation for Edit App and Block Settings")
 	void editAppScreenshot(@PWPage Page page) throws Exception {
 		screenshots.start("DragAndDrop");
 		createDragAndDropApp(page, "Drag and Drop Test");
 		screenshots.captureScreenshot("EditApp");
 		screenshots.completeAndCompare("EditApp Block");
-	}
 
-	// Scenario title in the feature file is "DragAndDrop - Documentation for Accordion Color"
-	@Test
-	@DisplayName("DragAndDrop - Documentation for Accordion Color")
-	void blocksAndBlockSettingsScreenshot(@PWPage Page page) throws Exception {
-		screenshots.start("DragAndDrop");
-		createDragAndDropApp(page, "Drag and Drop Test");
+		// former blocksAndBlockSettingsScreenshot, on the same new app
 		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
 		BlockSettingsUtils.clickOnBlockSettingsOption(page);
 		screenshots.captureAndHighlight("blocktitle, blocktitle", "Blocks, Block Settings", "BlockSettings");

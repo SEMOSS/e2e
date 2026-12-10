@@ -3,6 +3,7 @@ package aicore.unit.app.system;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import aicore.pages.home.HomePageUtils;
@@ -32,23 +33,20 @@ public class TerminalTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	/** Replaces two tests that each logged in and opened the Terminal: testPixel and testPyton */
 	@Test
-	void testPixel(@PWPage Page page) {
+	@DisplayName("Terminal: run a Pixel command, then switch to Python and run a Python command")
+	void testPixelAndPython(@PWPage Page page) {
 		String language = "Pixel";
 		TerminalPageUtils.runCommand(page, "Hello");
 		String output = TerminalPageUtils.getActualPixelOutput(page, language);
 		Assertions.assertEquals("Hello", output, "either Output is not correct or Command is not working as expected");
 
-	}
-	
-	@Test
-	void testPyton(@PWPage Page page) {
-		String language = "Python";
+		language = "Python";
 		TerminalPageUtils.changeToLanguage(page, language);
+		int rowsBefore = TerminalPageUtils.getTranscriptRowCount(page);
 		TerminalPageUtils.runCommand(page, "1+1");
-
-		String output = TerminalPageUtils.getActualPixelOutput(page, language);
+		output = TerminalPageUtils.getOutputOfNextCommand(page, rowsBefore);
 		Assertions.assertEquals("2", output, "either Output is not correct or Command is not working as expected");
-
 	}
 }

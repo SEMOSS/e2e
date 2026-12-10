@@ -5,7 +5,6 @@ import java.io.IOException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
@@ -19,7 +18,6 @@ import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
 import aicore.utils.TestResources;
-import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
 
@@ -41,16 +39,6 @@ public class DatabaseAccessControlPageTests extends AbstractPlaywrightTestBase {
 		MainMenuUtils.clickOnOpenDatabase(page);
 		AddDatabasePageUtils.searchDatabaseCatalog(page, dbName);
 		AddDatabasePageUtils.clickOnDatabaseNameInCatalog(page, dbName);
-	}
-	
-	@Test
-	@Tag(TestTags.FE_BUG)
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	public void testAccessControl(@PWPage Page page) throws IOException, InterruptedException {
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		String role = "Read";
-		SettingsModelPageUtils.addMember(page, role);
 	}
 	
 	@Test

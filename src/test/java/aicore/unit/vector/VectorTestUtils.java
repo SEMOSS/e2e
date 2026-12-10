@@ -163,7 +163,7 @@ final class VectorTestUtils {
 			// verify icon is not broken
 			String iconUrl = icon.getAttribute("src");
 			// for 'Local File System' storage & 'FAISS' vector options getting broken image
-			if (isIconVisible && !optionName.matches(".*(Local File System||FAISS).*")) {
+			if (isIconVisible && !optionName.matches(".*(Local File System|FAISS).*")) {
 				boolean isIconValid = CommonUtils.isIconValid(iconUrl);
 				Assertions.assertTrue(isIconValid, optionName + " icon src is broken: " + iconUrl);
 			}

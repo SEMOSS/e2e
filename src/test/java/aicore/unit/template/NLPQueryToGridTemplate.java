@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 import aicore.utils.TestEnvironment;
+import aicore.framework.SemossApi;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.EditModelPageUtils;
@@ -57,7 +58,8 @@ public class NLPQueryToGridTemplate extends AbstractPlaywrightTestBase {
 	
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@ResourceUploadLock(TestResources.MODEL_ZIP)
+	// ModelZIP.zip carries the same engine id as Llama3-70B-Instruct.zip, so it takes that zip's lock
+	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
 	public void NLPQueryToGridTemplate_test (@PWPage Page page) {
 		
 		String databaseId = DatabaseTestUtils.uploadDatabaseZip(
@@ -79,6 +81,9 @@ public class NLPQueryToGridTemplate extends AbstractPlaywrightTestBase {
         if(EditModelPageUtils.checkIfModelIsDisplayedOnCatalogPage(page, TestResources.LLAMA3_70B_INSTRUCT_NAME)) {
         	deleteTestModel(page);
         }
+        // a model with the zip's fixed id that an earlier run left under another owner isn't listed above, but
+        // still blocks the upload ("Engine id already exists"): remove it through the admin delete
+        SemossApi.deleteEngineLeftFromZip(page, TestResources.MODEL_ZIP);
         
 		ModelPageUtils.clickAddModelButton(page);
 		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);

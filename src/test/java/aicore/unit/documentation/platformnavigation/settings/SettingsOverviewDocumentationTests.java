@@ -1,5 +1,7 @@
 package aicore.unit.documentation.platformnavigation.settings;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -27,6 +29,7 @@ import aicore.utils.settings.SettingsPageUtils;
  * The created 'Test app' is deleted in tearDown.
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class SettingsOverviewDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final String APP_SETTINGS_CARD = "App, Agent, & Skill Settings";

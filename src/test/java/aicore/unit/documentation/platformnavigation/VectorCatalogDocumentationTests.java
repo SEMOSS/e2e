@@ -1,5 +1,7 @@
 package aicore.unit.documentation.platformnavigation;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import java.util.Map;
 
@@ -29,6 +31,7 @@ import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CatalogPageUtils;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.RequestAccessPopupUtils;
 import aicore.utils.SearchAndSelectCatalogPageUtils;
 import aicore.utils.TestResourceTrackerHelper;
@@ -43,6 +46,7 @@ import aicore.pages.vector.VectorCatalogPageUtils;
  * the second scenario creates nothing, so the shared tearDown cleanup is a no-op for it).
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class VectorCatalogDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final Logger logger = LogManager.getLogger(VectorCatalogDocumentationTests.class);
@@ -69,92 +73,97 @@ public class VectorCatalogDocumentationTests extends AbstractPlaywrightTestBase 
 		logout(page);
 	}
 
+	/**
+	 * The Add Vector button, then creating, sharing and embedding into a vector. Replaces the former tests
+	 * takeTheScreenshotForAddVectorButton and createAVector.
+	 */
 	@Test
-	@DisplayName("Create a Vector")
+	@DisplayName("Add Vector button and Create a Vector")
 	void createAVector(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Vector Catalog");
-		HomePageUtils.navigateToHomePage(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenModel(page);
-		ModelPageUtils.clickAddModelButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		uploadFile(page, "VectorDatabase/Text_Embedding_model.zip");
-		CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
-		String modelUploadedToast = "Model uploaded successfully!";
-		Assertions.assertEquals(modelUploadedToast, ModelPageUtils.modelCreationToastMessage(page, modelUploadedToast),
-				"Model creation failed");
-		Assertions.assertTrue(AddDatabasePageUtils.verifyDatabaseTitle(page, EMBEDDING_MODEL), "Database title is not visible");
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		MainMenuUtils.openMainMenu(page);
-		screenshots.captureAndHighlight("button", "Vector");
-		MainMenuUtils.clickOnOpenVector(page);
-		screenshots.captureAndHighlight("button", "Add Vector");
-		CatalogPageUtils.clickAddCatalogButton(page, "Vector");
-		screenshots.captureAndHighlight("List Item", "FAISS");
-		AddVectorFormUtils.selectConnections(page, "FAISS");
-		AddVectorFormUtils.enterVectorCatalogName(page, VECTOR_NAME + timestamp);
-		AddVectorFormUtils.selectModelfromEmbedderDropdown(page, EMBEDDING_MODEL);
-		AddVectorFormUtils.selectStrategyfromChunkingStrategyDropdown(page, "Token");
-		AddVectorFormUtils.enterContentLength(page, "510");
-		AddVectorFormUtils.enterContentOverlap(page, "17");
-		screenshots.captureAndHighlight("buttontype", "submit", "Create vector");
-		AddVectorFormUtils.clickOnCreateVectorButton(page);
-		String vectorCreatedToast = "Successfully added vector database to catalog";
-		Assertions.assertTrue(VectorCatalogPageUtils.verifyToastMessage(page, vectorCreatedToast),
-				"Toaster Message is not visible or not matching expected message: " + vectorCreatedToast);
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		// Export is in the header's Actions menu; details are edited in the Settings tab
-		screenshots.captureAndHighlight("button", "Actions", "Export");
-		screenshots.captureAndHighlight("tab", "Settings", "Edit");
-		AICorePageUtils.clickOnTabButton(page, "Usage");
-		screenshots.captureAndHighlight("tab", "Usage");
-		EditMetadataPageUtils.clickEditIcon(page);
-		screenshots.captureFormScreenshot("Edit Options");
-		EditMetadataPageUtils.clickOnClose(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		screenshots.captureAndHighlight("button", "Access Control");
-		screenshots.captureAndHighlight("text", "Pending Requests");
-		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, "Vector");
-		logout(page);
-		loginEditor(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenVector(page);
-		VectorCatalogPageUtils.clickOnDiscoverableVectorsButton(page);
-		SearchAndSelectCatalogPageUtils.searchCatalog(page, VECTOR_NAME + timestamp);
-		SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, VECTOR_NAME + timestamp);
-		screenshots.captureAndHighlight("button", "Request Access");
-		EmbedDocumentPageUtils.clickOnRequestAccessButton(page);
-		RequestAccessPopupUtils.selectAccessType(page, "author");
-		screenshots.captureScreenshot("Access Request");
-		RequestAccessPopupUtils.clickOnRequestButton(page);
-		logout(page);
-		loginAdmin(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenVector(page);
-		SearchAndSelectCatalogPageUtils.searchCatalog(page, VECTOR_NAME + timestamp);
-		SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, VECTOR_NAME + timestamp);
-		// documents are embedded from the vector's Workbench (was the Documents tab)
-		EmbedDocumentPageUtils.clickOnDocumentsTab(page);
-		EmbedDocumentPageUtils.clickOnAddEmbedDocument(page);
-		screenshots.captureScreenshot("Embed New Document");
-		EmbedDocumentPageUtils.uploadDocument(page, "VectorDatabase/Vector_Embed_file.pdf");
-		EmbedDocumentPageUtils.clickOnEmbedDocument(page);
-		Assertions.assertEquals("Successfully embedded 1 document(s)", EmbedDocumentPageUtils.verifyToastMessage(page),
-				"Embedding of document is not done successfully");
-		screenshots.captureScreenshot("File List");
-		// the Q&A tab was removed (questions go through the Workbench assistant, see VectorQandATabTests)
-		screenshots.completeAndCompare("Vector Catalog");
-	}
-
-	@Test
-	@DisplayName("Take the screenshot for Add Vector Button")
-	void takeTheScreenshotForAddVectorButton(@PWPage Page page) throws Exception {
-		screenshots.start("RAG");
-		HomePageUtils.navigateToHomePage(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenVector(page);
-		screenshots.captureAndHighlight("button", "Add Vector", "AddVectorDB.png");
-		screenshots.completeAndCompare("Add Vector Button");
+		// each former test is a step, run in order; the first failure ends the test
+		Steps.run(
+				Steps.step("takeTheScreenshotForAddVectorButton", () -> {
+					screenshots.start("RAG");
+					HomePageUtils.navigateToHomePage(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenVector(page);
+					screenshots.captureAndHighlight("button", "Add Vector", "AddVectorDB.png");
+					screenshots.completeAndCompare("Add Vector Button");
+				}),
+				Steps.step("createAVector", () -> {
+					screenshots.start("PlatformNavigation/Vector Catalog");
+					HomePageUtils.navigateToHomePage(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenModel(page);
+					ModelPageUtils.clickAddModelButton(page);
+					CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
+					uploadFile(page, "VectorDatabase/Text_Embedding_model.zip");
+					CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
+					String modelUploadedToast = "Model uploaded successfully!";
+					Assertions.assertEquals(modelUploadedToast, ModelPageUtils.modelCreationToastMessage(page, modelUploadedToast),
+							"Model creation failed");
+					Assertions.assertTrue(AddDatabasePageUtils.verifyDatabaseTitle(page, EMBEDDING_MODEL), "Database title is not visible");
+					CatalogAccessPageUtility.getCatalogAndCopyId(page);
+					MainMenuUtils.openMainMenu(page);
+					screenshots.captureAndHighlight("button", "Vector");
+					MainMenuUtils.clickOnOpenVector(page);
+					screenshots.captureAndHighlight("button", "Add Vector");
+					CatalogPageUtils.clickAddCatalogButton(page, "Vector");
+					screenshots.captureAndHighlight("List Item", "FAISS");
+					AddVectorFormUtils.selectConnections(page, "FAISS");
+					AddVectorFormUtils.enterVectorCatalogName(page, VECTOR_NAME + timestamp);
+					AddVectorFormUtils.selectModelfromEmbedderDropdown(page, EMBEDDING_MODEL);
+					AddVectorFormUtils.selectStrategyfromChunkingStrategyDropdown(page, "Token");
+					AddVectorFormUtils.enterContentLength(page, "510");
+					AddVectorFormUtils.enterContentOverlap(page, "17");
+					screenshots.captureAndHighlight("buttontype", "submit", "Create vector");
+					AddVectorFormUtils.clickOnCreateVectorButton(page);
+					String vectorCreatedToast = "Successfully added vector database to catalog";
+					Assertions.assertTrue(VectorCatalogPageUtils.verifyToastMessage(page, vectorCreatedToast),
+							"Toaster Message is not visible or not matching expected message: " + vectorCreatedToast);
+					CatalogAccessPageUtility.getCatalogAndCopyId(page);
+					// Export is in the header's Actions menu; details are edited in the Settings tab
+					screenshots.captureAndHighlight("button", "Actions", "Export");
+					screenshots.captureAndHighlight("tab", "Settings", "Edit");
+					AICorePageUtils.clickOnTabButton(page, "Usage");
+					screenshots.captureAndHighlight("tab", "Usage");
+					EditMetadataPageUtils.clickEditIcon(page);
+					screenshots.captureFormScreenshot("Edit Options");
+					EditMetadataPageUtils.clickOnClose(page);
+					AddFunctionPageUtils.clickOnAccessControl(page);
+					screenshots.captureAndHighlight("button", "Access Control");
+					screenshots.captureAndHighlight("text", "Pending Requests");
+					FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, "Vector");
+					logout(page);
+					loginEditor(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenVector(page);
+					VectorCatalogPageUtils.clickOnDiscoverableVectorsButton(page);
+					SearchAndSelectCatalogPageUtils.searchCatalog(page, VECTOR_NAME + timestamp);
+					SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, VECTOR_NAME + timestamp);
+					screenshots.captureAndHighlight("button", "Request Access");
+					EmbedDocumentPageUtils.clickOnRequestAccessButton(page);
+					RequestAccessPopupUtils.selectAccessType(page, "author");
+					screenshots.captureScreenshot("Access Request");
+					RequestAccessPopupUtils.clickOnRequestButton(page);
+					logout(page);
+					loginAdmin(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenVector(page);
+					SearchAndSelectCatalogPageUtils.searchCatalog(page, VECTOR_NAME + timestamp);
+					SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, VECTOR_NAME + timestamp);
+					// documents are embedded from the vector's Workbench (was the Documents tab)
+					EmbedDocumentPageUtils.clickOnDocumentsTab(page);
+					EmbedDocumentPageUtils.clickOnAddEmbedDocument(page);
+					screenshots.captureScreenshot("Embed New Document");
+					EmbedDocumentPageUtils.uploadDocument(page, "VectorDatabase/Vector_Embed_file.pdf");
+					EmbedDocumentPageUtils.clickOnEmbedDocument(page);
+					Assertions.assertEquals("Successfully embedded 1 document(s)", EmbedDocumentPageUtils.verifyToastMessage(page),
+							"Embedding of document is not done successfully");
+					screenshots.captureScreenshot("File List");
+					// the Q&A tab was removed (questions go through the Workbench assistant, see VectorQandATabTests)
+					screenshots.completeAndCompare("Vector Catalog");
+				}));
 	}
 
 	/** "User uploads the file '...'" */

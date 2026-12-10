@@ -15,6 +15,7 @@ import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.AddModelFormUtils;
 import aicore.pages.vector.AddVectorFormUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CommonUtils;
 import aicore.utils.LastCreatedUser;
@@ -48,6 +49,11 @@ abstract class AbstractTeamPermissionsTest extends AbstractPlaywrightTestBase {
 	protected final List<String> createdUserIds = new ArrayList<>();
 	/** The page the tests run on (set in initPages) */
 	protected Page page;
+	/**
+	 * Every catalog the test created, as {type, id} in creation order: the resource tracker keeps one id per type, so
+	 * a test creating two catalogs of one type (e.g. two models) records them here as well
+	 */
+	protected final List<String[]> createdCatalogs = new ArrayList<>();
 
 	/**
 	 * Creates the page objects with a fresh timestamp (the Cucumber steps share one
@@ -62,6 +68,7 @@ abstract class AbstractTeamPermissionsTest extends AbstractPlaywrightTestBase {
 
 		timestamp = CommonUtils.getTimeStampName();
 		createdUserIds.clear();
+		createdCatalogs.clear();
 		this.page = page;
 	}
 
@@ -355,13 +362,48 @@ abstract class AbstractTeamPermissionsTest extends AbstractPlaywrightTestBase {
 
 	// ---------------------------------------------------------------- cleanup hooks
 
-	/** Deletes the catalogs created by this test */
+	/**
+	 * Reads the open catalog's id (CatalogAccessPageUtility.getCatalogAndCopyId, which also tracks it by type) and
+	 * records it in createdCatalogs, so it is deleted even when a later catalog of the same type replaces it in the
+	 * tracker
+	 */
+	protected String copyCatalogId(Page page) {
+		String id = CatalogAccessPageUtility.getCatalogAndCopyId(page);
+		String type = TestResourceTrackerHelper.getInstance().getCatalogType().entrySet().stream()
+				.filter(e -> id.equals(e.getValue())).map(Map.Entry::getKey).findFirst().orElse("");
+		createdCatalogs.add(new String[] { type, id });
+		return id;
+	}
+
+	/**
+	 * Deletes the catalogs recorded by copyCatalogId (newest first, so a vector goes before its embedder model), then
+	 * whatever else the tracker holds
+	 */
 	protected void deleteTestCatalogs(Page page) {
+		List<String> deletedIds = new ArrayList<>();
+		for (int i = createdCatalogs.size() - 1; i >= 0; i--) {
+			String type = createdCatalogs.get(i)[0];
+			String id = createdCatalogs.get(i)[1];
+			try {
+				if (CommonUtils.deleteCatalogForCleanup(page, id)) {
+					logger.info("Catalog deleted successfully. Type: {}, ID: {}", type, id);
+				} else {
+					logger.warn("Failed to delete catalog. Type: {}, ID: {}", type, id);
+				}
+			} catch (Exception | Error e) {
+				logger.error("Error deleting catalog. Type: " + type + ", ID: " + id, e);
+			}
+			deletedIds.add(id);
+		}
+		createdCatalogs.clear();
 		try {
 			Map<String, String> catalogMap = TestResourceTrackerHelper.getInstance().getCatalogType();
 			for (Map.Entry<String, String> entry : catalogMap.entrySet()) {
 				String type = entry.getKey();
 				String id = entry.getValue();
+				if (deletedIds.contains(id)) {
+					continue;
+				}
 				if (id != null && !id.isBlank()) {
 					try {
 						boolean deleted = CommonUtils.navigateAndDeleteCatalog(page, type, id);

@@ -1,5 +1,7 @@
 package aicore.unit.documentation.buildingapps.lowcode;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -26,6 +28,7 @@ import aicore.utils.page.app.LayersPageUtils;
  * Converted from Features/Documentation/Building Apps/LowCode/DragAndDrop-SwitchPage.feature
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class DragAndDropSwitchPageTests extends AbstractPlaywrightTestBase {
 
 	private String timestamp;

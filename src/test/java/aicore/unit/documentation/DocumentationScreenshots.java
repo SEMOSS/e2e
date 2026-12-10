@@ -58,6 +58,14 @@ public class DocumentationScreenshots {
 		CaptureScreenShotUtils.captureAppScreensScreenshot(page, Paths.get(currentFolder, formName + ".png"));
 	}
 
+	/**
+	 * Restores the viewport every test starts with (1280x720, see PlaywrightExtension). Form and app screen captures
+	 * change it, so tests that capture several former scenarios in a row call this before each one.
+	 */
+	public void resetViewport() {
+		page.setViewportSize(1280, 720);
+	}
+
 	/** Compares this run's screenshots with the baseline and stores the results */
 	public void completeAndCompare(String catalogName) throws Exception {
 		CaptureScreenShotUtils.compareAndStoreResultsIfReady(page, catalogName);

@@ -188,10 +188,21 @@ public class CommonUtils {
 				return false;
 			}
 			if (iconUrl.startsWith("data:image")) {
-				String base64Data = iconUrl.substring(iconUrl.indexOf(",") + 1);
+				int comma = iconUrl.indexOf(",");
+				if (comma < 0) {
+					return false;
+				}
+				String header = iconUrl.substring(0, comma);
+				String data = iconUrl.substring(comma + 1);
+				if (!header.endsWith(";base64")) {
+					// URL-encoded data (how inline SVG icons are embedded): an SVG must contain an <svg> element
+					String decoded = java.net.URLDecoder.decode(data.replace("+", "%2B"),
+							java.nio.charset.StandardCharsets.UTF_8);
+					return header.startsWith("data:image/svg+xml") && decoded.contains("<svg");
+				}
 				byte[] imageBytes = null;
 				try {
-					imageBytes = Base64.getDecoder().decode(base64Data);
+					imageBytes = Base64.getDecoder().decode(data);
 				} catch (IllegalArgumentException e) {
 					return false; // invalid base64
 				}

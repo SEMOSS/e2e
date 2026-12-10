@@ -7,16 +7,19 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
+import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.EditModelPageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CatalogPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.ModelTestUtils;
+import aicore.utils.Steps;
 import aicore.utils.annotations.PWPage;
 
 public class ModelPageFiltersTests extends AbstractPlaywrightTestBase {
@@ -58,8 +61,24 @@ public class ModelPageFiltersTests extends AbstractPlaywrightTestBase {
         logout(page);
     }
 
+    /**
+     * Both sort checks on the same two models (was testNameSort and testDateCreatedSort, each creating both models).
+     * The date sort reloads the model catalog first, so it starts unsorted and unsearched.
+     */
     @Test
-    public void testNameSort(@PWPage Page page) {
+    @DisplayName("Model catalog sorted by name and by date created, ascending and descending")
+    public void testSort(@PWPage Page page) {
+		Steps.run(
+				Steps.step("Sort by name", () -> testNameSort(page)),
+				Steps.step("Sort by date created", () -> {
+					HomePageUtils.navigateToHomePage(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenModel(page);
+					testDateCreatedSort(page);
+				}));
+    }
+
+    private void testNameSort(Page page) {
 		CatalogPageUtils.clickSortOrder(page, "Ascending");
 		Assertions.assertTrue(isSortedByName(CatalogPageUtils.getCatalogItemNames(page), true),
 				"Models are not sorted in ascending order");
@@ -69,8 +88,7 @@ public class ModelPageFiltersTests extends AbstractPlaywrightTestBase {
 				"Models are not sorted in descending order");
     }
 
-    @Test
-    public void testDateCreatedSort(@PWPage Page page) {
+    private void testDateCreatedSort(Page page) {
 		// cards only show a relative date, so check the order of the two models created in setup
 		// (the "Ascending" one first); search narrows the list to them
 		EditModelPageUtils.searchModelCatalog(page, timestamp);

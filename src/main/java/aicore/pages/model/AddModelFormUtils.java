@@ -1,13 +1,19 @@
 package aicore.pages.model;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.AriaRole;
 
 import aicore.utils.AICorePageUtils;
+import io.qameta.allure.Step;
 
 public class AddModelFormUtils {
+
+	private static final Logger logger = LogManager.getLogger(AddModelFormUtils.class);
 
 	private static final String SELECT_OPENAI_XPATH = "//p[text()='{OpenAIModelName}']";
 	private static final String OPTIONS_TAB_DATA_TESTID = "connect-to-{tabName}-tab";
@@ -343,6 +349,23 @@ public class AddModelFormUtils {
 		default:
 			throw new IllegalArgumentException("Invalid field type");
 		}
+	}
+
+	/**
+	 * The model id in the form's model field (Model / Model ID / Model Name), which picking a listed model type fills
+	 * in. Waits (bounded) for the expected id first, as the form may fill the field after it renders.
+	 */
+	@Step("Get the model id the add model form fills in (expecting {expectedModelId})")
+	public static String getPrefilledModelId(Page page, String expectedModelId) {
+		Locator modelField = page.getByTestId(FORM_FIELDS_XPATH.replace("{field}", "MODEL"));
+		AICorePageUtils.waitFor(modelField);
+		modelField.scrollIntoViewIfNeeded();
+		try {
+			PlaywrightAssertions.assertThat(modelField).hasValue(expectedModelId);
+		} catch (AssertionError e) {
+			logger.info("Model field does not show {}", expectedModelId);
+		}
+		return modelField.inputValue().trim();
 	}
 
 	public static boolean validateConnectButtonEnabled(Page page) {

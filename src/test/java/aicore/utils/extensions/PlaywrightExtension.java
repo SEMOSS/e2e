@@ -20,6 +20,8 @@ import aicore.utils.LastCreatedUser;
 import aicore.utils.LoginPageUtils;
 import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.reporting.TestLogCapture;
+import org.junit.jupiter.api.extension.DynamicTestInvocationContext;
+import org.junit.jupiter.api.extension.InvocationInterceptor;
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
@@ -65,7 +67,7 @@ import aicore.utils.annotations.PWPage;
  *  parameter(s) declared in the test method signature to ensure proper parameter resolution.
  */
 public class PlaywrightExtension implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback,
-		ParameterResolver, TestExecutionExceptionHandler, LifecycleMethodExecutionExceptionHandler {
+		ParameterResolver, TestExecutionExceptionHandler, LifecycleMethodExecutionExceptionHandler, InvocationInterceptor {
 	private static final Logger logger = LogManager.getLogger(PlaywrightExtension.class);
 
 	/** Guards the one-time setup (base URL, server wait) that every test class needs before it starts */
@@ -81,6 +83,8 @@ public class PlaywrightExtension implements BeforeAllCallback, AfterAllCallback,
 	private static final String CONTEXT_KEY = "CONTEXT";
 	private static final String PAGE_KEY = "PAGE";
 	private static final String SCREENSHOT_TAKEN_KEY = "SCREENSHOT_TAKEN";
+	/** Set on a @TestFactory's store when one of its dynamic tests failed (the factory itself does not fail) */
+	private static final String DYNAMIC_TEST_FAILED_KEY = "DYNAMIC_TEST_FAILED";
 
 	private static final Path SCREENSHOT_DIR = Paths.get("target", "test-artifacts", "screenshots");
 	private static final Path TRACE_DIR = Paths.get("target", "test-artifacts", "traces");
@@ -275,11 +279,12 @@ public class PlaywrightExtension implements BeforeAllCallback, AfterAllCallback,
 		BrowserContext ctx = store.remove(CONTEXT_KEY, BrowserContext.class);
 		Browser browser = store.remove(BROWSER_KEY, Browser.class);
 
-		boolean failed = context.getExecutionException().isPresent();
+		boolean dynamicTestFailed = store.remove(DYNAMIC_TEST_FAILED_KEY, Boolean.class) != null;
+		boolean failed = context.getExecutionException().isPresent() || dynamicTestFailed;
 		String testName = getTestName(context);
 
 		// a screenshot taken at the failure itself is more useful than one after @AfterEach cleanup
-		boolean alreadyCaptured = store.remove(SCREENSHOT_TAKEN_KEY, Boolean.class) != null;
+		boolean alreadyCaptured = store.remove(SCREENSHOT_TAKEN_KEY, Boolean.class) != null || dynamicTestFailed;
 		if (failed && page != null && !alreadyCaptured) {
 			captureScreenshot(page, testName);
 		}
@@ -314,12 +319,39 @@ public class PlaywrightExtension implements BeforeAllCallback, AfterAllCallback,
 		throw throwable;
 	}
 
+	/** Dynamic tests do not reach the exception handlers, so catch their failures here */
+	@Override
+	public void interceptDynamicTest(Invocation<Void> invocation, DynamicTestInvocationContext invocationContext,
+			ExtensionContext extensionContext) throws Throwable {
+		try {
+			invocation.proceed();
+		} catch (Throwable t) {
+			captureScreenshotAtFailure(extensionContext);
+			throw t;
+		}
+	}
+
 	private void captureScreenshotAtFailure(ExtensionContext context) {
 		ExtensionContext.Store store = context.getStore(ExtensionContext.Namespace.create(getClass(), context));
 		Page page = store.get(PAGE_KEY, Page.class);
-		if (page != null && store.get(SCREENSHOT_TAKEN_KEY) == null) {
-			captureScreenshot(page, getTestName(context));
-			store.put(SCREENSHOT_TAKEN_KEY, Boolean.TRUE);
+		if (page != null) {
+			if (store.get(SCREENSHOT_TAKEN_KEY) == null) {
+				captureScreenshot(page, getTestName(context));
+				store.put(SCREENSHOT_TAKEN_KEY, Boolean.TRUE);
+			}
+			return;
+		}
+		// a dynamic test of a @TestFactory: the page belongs to the factory, an ancestor context
+		for (ExtensionContext owner = context.getParent().orElse(null); owner != null; owner = owner.getParent()
+				.orElse(null)) {
+			ExtensionContext.Store ownerStore = owner.getStore(ExtensionContext.Namespace.create(getClass(), owner));
+			Page ownerPage = ownerStore.get(PAGE_KEY, Page.class);
+			if (ownerPage != null) {
+				captureScreenshot(ownerPage, sanitize(getTestName(owner) + "_" + context.getDisplayName()));
+				// keep the factory's trace and logs, which are otherwise only kept when the factory itself fails
+				ownerStore.put(DYNAMIC_TEST_FAILED_KEY, Boolean.TRUE);
+				return;
+			}
 		}
 	}
 

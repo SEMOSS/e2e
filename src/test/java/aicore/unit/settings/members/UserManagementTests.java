@@ -17,6 +17,7 @@ import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.LastCreatedUser;
+import aicore.utils.Steps;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.settings.MyProfilePageUtils;
 import aicore.utils.LoginPageUtils;
@@ -24,7 +25,11 @@ import aicore.utils.settings.SettingsPageUtils;
 import aicore.utils.UserManagementPageUtils;
 
 /**
- * Converted from src/test/resources/Features/settings/UserManagement.feature
+ * Converted from src/test/resources/Features/settings/UserManagement.feature and MemberSetting.feature (the former
+ * MemberSettingTests, which ran as the native admin; here as the admin like the rest of the class).
+ *
+ * updateConfigurationAccessKeysAllowedAdfs stays a test of its own: it changes a server-wide setting, so it can be
+ * left out of a run.
  */
 @Tag(TestTags.REGRESSION)
 public class UserManagementTests extends AbstractPlaywrightTestBase {
@@ -54,43 +59,119 @@ public class UserManagementTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	/**
+	 * The member settings scenarios after one login (replaces addNewNativeUser, editNativeUserChangeModelLimitRestriction,
+	 * updateConfigurationAccessKeysAllowedNative, addNewNativeUserValidateProfileInfo and MemberSettingTests#addNativeUser).
+	 * One section per former test, run in order; the first failure ends the test. Each section uses its own user id
+	 * prefix and starts from the home page. The profile check logs in as the new user, so it runs last.
+	 */
 	@Test
-	@DisplayName("Add New Native User")
-	void addNewNativeUser(@PWPage Page page) throws InterruptedException {
-		openSettingsInAdminMode(page);
-		clickOnCard("Member Settings");
-		UserManagementPageUtils.checkAddUserButton(page);
-		addMembers(11, TOAST_MESSAGE);
-		UserManagementPageUtils.checkSearchButton(page);
-		UserManagementPageUtils.searchUser(page, userIdPrefix);
-		clickOnDeleteSelectedButton(11);
+	@DisplayName("Member settings: view the member list, add a native user and search it, add 11 native users, edit a "
+			+ "user's model limit, update access_keys_allowed for native, add a user and validate its profile info")
+	void manageNativeUsers(@PWPage Page page) {
+		Steps.run(Steps.step("Add a native user and search it", () -> {
+			// MemberSetting.feature: Background "View Member Settings" and "Add Native User" (also validates the search)
+			HomePageUtils.navigateToHomePage(page);
+			openSettingsInAdminMode(page);
+			clickOnCard("Member Settings");
+			UserManagementPageUtils.checkAddUserButton(page);
+			SettingsPageUtils.checkAdminOnButton(page);
+			int initialCount = UserManagementPageUtils.getMemberCount(page);
+			Assertions.assertTrue(initialCount > 0);
+			String idPrefix = userIdPrefix + "single_";
+			String nameSingle = namePrefix + "single_";
+			addMembers(1, idPrefix, nameSingle, TOAST_MESSAGE);
+			int updatedCount = UserManagementPageUtils.getMemberCount(page);
+			Assertions.assertTrue(updatedCount - initialCount == 1);
+			UserManagementPageUtils.checkSearchButton(page);
+			UserManagementPageUtils.searchUser(page, nameSingle + "1");
+			String actualUserName = UserManagementPageUtils.getListedMemberName(page, nameSingle + "1");
+			Assertions.assertEquals(actualUserName, nameSingle + "1");
+			int countOfUser = UserManagementPageUtils.getMemberCount(page);
+			Assertions.assertTrue(countOfUser == 1, "The number should be 1, but was " + countOfUser);
+			clickOnDeleteSelectedButton(1);
+		}), Steps.step("Add 11 native users and edit a user's model limit", () -> {
+			// "Add New Native User" (11 users) and "Edit Native User - Change Model Limit Restriction" on the first of them
+			HomePageUtils.navigateToHomePage(page);
+			openSettingsInAdminMode(page);
+			clickOnCard("Member Settings");
+			UserManagementPageUtils.checkAddUserButton(page);
+			String idPrefix = userIdPrefix + "many_";
+			String names = namePrefix + "many_";
+			addMembers(11, idPrefix, names, TOAST_MESSAGE);
+			UserManagementPageUtils.checkSearchButton(page);
+			UserManagementPageUtils.searchUser(page, idPrefix);
+			try {
+				// the model limit is edited in the selected member's Profile tab (Usage Limit rules)
+				UserManagementPageUtils.clickOnEditUser(page, names + "1");
+				UserManagementPageUtils.clickModelUserDropdown(page);
+				UserManagementPageUtils.selectTokenValueDropdown(page, "Tokens");
+				UserManagementPageUtils.fillMaxTokensValue(page, "2");
+				UserManagementPageUtils.clickFrequencyDropdown(page);
+				UserManagementPageUtils.selectWeeklyValueDropdown(page, "Per Week");
+				UserManagementPageUtils.clickSaveButton(page);
+				String actualLimitValue = UserManagementPageUtils.getModelLimitValue(page, names + "1", idPrefix);
+				Assertions.assertTrue(actualLimitValue.contains("2"));
+			} finally {
+				// the 11 users are deleted whether or not the edit worked
+				page.reload();
+				UserManagementPageUtils.checkSearchButton(page);
+				UserManagementPageUtils.searchUser(page, idPrefix);
+				clickOnDeleteSelectedButton(11);
+			}
+		}), Steps.step("Update access_keys_allowed for native", () -> {
+			// "Update Configuration Settings - access_keys_allowed - true - native"
+			HomePageUtils.navigateToHomePage(page);
+			openSettingsInAdminMode(page);
+			clickOnCard("Configuration");
+			UserManagementPageUtils.searchAndSelectOption(page, "Native");
+			UserManagementPageUtils.clickOnAccessKeyValue(page);
+			UserManagementPageUtils.updateAccessKeyValue(page, "true");
+			UserManagementPageUtils.clickSaveButton(page);
+			// Authentication dropdown and toast validation steps are commented out in the feature file.
+		}), Steps.step("Add a user and validate its profile info", () -> {
+			// "Add New Native User with Unique Incremental Details - Validate profile info"
+			HomePageUtils.navigateToHomePage(page);
+			openSettingsInAdminMode(page);
+			clickOnCard("Member Settings");
+			UserManagementPageUtils.checkAddUserButton(page);
+			String idPrefix = userIdPrefix + "profile_";
+			addMembersWithDetails(1, namePrefix + "profile_", idPrefix, "Test@123", "testautomation.com",
+					TOAST_MESSAGE);
+
+			// log out and log in with the generated user
+			logout(page);
+			LoginPageUtils.loginWithNativeUser(page, LastCreatedUser.getUserId(), LastCreatedUser.getPassword());
+			MainMenuUtils.openMainMenu(page);
+			MainMenuUtils.clickOnOpenSettings(page);
+			MyProfilePageUtils.clickOnMyProfileCard(page);
+			boolean isVisible = MyProfilePageUtils.isSectionVisible(page, "Edit profile information");
+			Assertions.assertTrue(isVisible, "Expected section not found: Edit profile information");
+
+			String actualUserId = MyProfilePageUtils.getProfileUserId(page);
+			Assertions.assertEquals(LastCreatedUser.getUserId(), actualUserId, "Displayed User ID does not match");
+			String actualName = MyProfilePageUtils.getProfileName(page);
+			Assertions.assertEquals(LastCreatedUser.getName(), actualName, "Displayed User name does not match");
+			String actualEmail = MyProfilePageUtils.getProfileEmail(page);
+			Assertions.assertEquals(LastCreatedUser.getEmail().toLowerCase(), actualEmail.toLowerCase(),
+					"Displayed User Email does not match");
+
+			// The generated user was not logged in through the test extension, so use the
+			// same raw logout the "User logs out from the application" step uses.
+			MainMenuUtils.logout(page);
+			loginAdmin(page);
+			MainMenuUtils.openMainMenu(page);
+			MainMenuUtils.clickOnOpenSettings(page);
+			enableAdminMode();
+			clickOnCard("Member Settings");
+			UserManagementPageUtils.checkSearchButton(page);
+			UserManagementPageUtils.searchUser(page, idPrefix);
+			clickOnDeleteSelectedButton(1);
+		}));
 	}
 
 	@Test
-	@DisplayName("Edit Native User - Change Model Limit Restriction")
-	void editNativeUserChangeModelLimitRestriction(@PWPage Page page) throws InterruptedException {
-		openSettingsInAdminMode(page);
-		clickOnCard("Member Settings");
-		UserManagementPageUtils.checkAddUserButton(page);
-		addMembers(1, TOAST_MESSAGE);
-		UserManagementPageUtils.checkSearchButton(page);
-		UserManagementPageUtils.searchUser(page, userIdPrefix);
-		// the model limit is edited in the selected member's Profile tab (Usage Limit rules)
-		UserManagementPageUtils.clickOnEditUser(page, namePrefix + "1");
-		UserManagementPageUtils.clickModelUserDropdown(page);
-		UserManagementPageUtils.selectTokenValueDropdown(page, "Tokens");
-		UserManagementPageUtils.fillMaxTokensValue(page, "2");
-		UserManagementPageUtils.clickFrequencyDropdown(page);
-		UserManagementPageUtils.selectWeeklyValueDropdown(page, "Per Week");
-		UserManagementPageUtils.clickSaveButton(page);
-		String actualLimitValue = UserManagementPageUtils.getModelLimitValue(page, namePrefix + "1", userIdPrefix);
-		Assertions.assertTrue(actualLimitValue.contains("2"));
-		UserManagementPageUtils.checkSearchButton(page);
-		UserManagementPageUtils.searchUser(page, userIdPrefix);
-		clickOnDeleteSelectedButton(1);
-	}
-
-	@Test
+	@Tag(TestTags.CHANGES_SERVER_CONFIG)
 	@DisplayName("Update Configuration Settings - access_keys_allowed - true - Adfs")
 	void updateConfigurationAccessKeysAllowedAdfs(@PWPage Page page) {
 		openSettingsInAdminMode(page);
@@ -99,56 +180,6 @@ public class UserManagementTests extends AbstractPlaywrightTestBase {
 		UserManagementPageUtils.updateAccessKeyValue(page, "true");
 		UserManagementPageUtils.clickSaveButton(page);
 		// Toast validation step is commented out in the feature file.
-	}
-
-	@Test
-	@DisplayName("Update Configuration Settings - access_keys_allowed - true - native")
-	void updateConfigurationAccessKeysAllowedNative(@PWPage Page page) {
-		openSettingsInAdminMode(page);
-		clickOnCard("Configuration");
-		UserManagementPageUtils.searchAndSelectOption(page, "Native");
-		UserManagementPageUtils.clickOnAccessKeyValue(page);
-		UserManagementPageUtils.updateAccessKeyValue(page, "true");
-		UserManagementPageUtils.clickSaveButton(page);
-		// Authentication dropdown and toast validation steps are commented out in the feature file.
-	}
-
-	@Test
-	@DisplayName("Add New Native User with Unique Incremental Details - Validate profile info")
-	void addNewNativeUserValidateProfileInfo(@PWPage Page page) throws InterruptedException {
-		openSettingsInAdminMode(page);
-		clickOnCard("Member Settings");
-		UserManagementPageUtils.checkAddUserButton(page);
-		addMembersWithDetails(1, namePrefix, userIdPrefix, "Test@123", "testautomation.com", TOAST_MESSAGE);
-
-		// log out and log in with the generated user
-		logout(page);
-		LoginPageUtils.loginWithNativeUser(page, LastCreatedUser.getUserId(), LastCreatedUser.getPassword());
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenSettings(page);
-		MyProfilePageUtils.clickOnMyProfileCard(page);
-		boolean isVisible = MyProfilePageUtils.isSectionVisible(page, "Edit profile information");
-		Assertions.assertTrue(isVisible, "Expected section not found: Edit profile information");
-
-		String actualUserId = MyProfilePageUtils.getProfileUserId(page);
-		Assertions.assertEquals(LastCreatedUser.getUserId(), actualUserId, "Displayed User ID does not match");
-		String actualName = MyProfilePageUtils.getProfileName(page);
-		Assertions.assertEquals(LastCreatedUser.getName(), actualName, "Displayed User name does not match");
-		String actualEmail = MyProfilePageUtils.getProfileEmail(page);
-		Assertions.assertEquals(LastCreatedUser.getEmail().toLowerCase(), actualEmail.toLowerCase(),
-				"Displayed User Email does not match");
-
-		// The generated user was not logged in through the test extension, so use the
-		// same raw logout the "User logs out from the application" step uses.
-		MainMenuUtils.logout(page);
-		loginAdmin(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenSettings(page);
-		enableAdminMode();
-		clickOnCard("Member Settings");
-		UserManagementPageUtils.checkSearchButton(page);
-		UserManagementPageUtils.searchUser(page, userIdPrefix);
-		clickOnDeleteSelectedButton(1);
 	}
 
 	private void openSettingsInAdminMode(Page page) {
@@ -174,7 +205,8 @@ public class UserManagementTests extends AbstractPlaywrightTestBase {
 	 * Mirrors "User adds {int} members and can see toast message as {string} for all
 	 * added members". The toast assertion is commented out in the step definition.
 	 */
-	private void addMembers(int userCount, String toastMessage) throws InterruptedException {
+	private void addMembers(int userCount, String userIdPrefix, String namePrefix, String toastMessage)
+			throws InterruptedException {
 		for (int i = 1; i <= userCount; i++) {
 			UserManagementPageUtils.clickAddUserButton(page);
 			UserManagementPageUtils.clickTypeDropdown(page);

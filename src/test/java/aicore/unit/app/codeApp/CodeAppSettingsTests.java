@@ -5,6 +5,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
@@ -61,23 +62,54 @@ public class CodeAppSettingsTests extends AbstractPlaywrightTestBase {
 				"Expected pattern: 'Successfully made .* " + expectedWord + "', but got: " + message);
 	}
 
+	/**
+	 * One code app through every project-settings check, the app's deletion last. Replaces four tests that each
+	 * created their own code app: testMcpUsageTabSectionsAndCopyButtons,
+	 * testAccessControlTabValidateMemberOptionForCodeApp, testSettingsTabValidateAppsOptionForCodeApp and
+	 * testAccessControlTabValidateGeneralOptionForCodeApp.
+	 */
 	@Test
-	void testAccessControlTabValidateMemberOptionForCodeApp(@PWPage Page page) {
+	@DisplayName("Code app settings: MCP tab sections and copy buttons, Access Control members and visibility toggles, "
+			+ "publish portal / compile reactors / update app, then delete the app")
+	void testCodeAppSettings(@PWPage Page page) {
 		CatalogAccessPageUtility.clickOnSettings(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
 
+		// MCP tab: every section shows and its copy button copies
+		AppWorkbenchUtils.openProjectSettingsTab(page, "MCP");
+		assertSectionVisible(page, "Available Tools");
+		List<String> sections = List.of(
+				"VS Code (MCP Integration)",
+				"Claude Desktop (MCP Server Connection)",
+				"Claude with custom backend and MCP (Best for AI Tooling)",
+				"OpenAI Codex / CLI Tools (MCP Connection)",
+				"Terminal Command (npx mcp-remote)",
+				"cURL Command (Manual MCP JSON-RPC Request)",
+				"JavaScript (Node.js — fetch / axios)",
+				"Python (requests)");
+		for (String section : sections) {
+			assertSectionVisible(page, section);
+			// the copy button confirms with "Copied" (no toast anymore)
+			AppSettingsPageUtils.clickOnMcpCopyButton(page, section);
+			Assertions.assertTrue(AppSettingsPageUtils.isMcpCodeCopied(page, section),
+					"Code was not copied for section: " + section);
+		}
+
+		// Access Control tab: members
+		AddFunctionPageUtils.clickOnAccessControl(page);
 		assertSectionVisible(page, "Access Settings");
 		assertSectionVisible(page, "Pending Requests");
-
 		addThenRemoveMember(page, "Editor");
 		addThenRemoveMember(page, "Read");
-	}
 
-	@Test
-	void testSettingsTabValidateAppsOptionForCodeApp(@PWPage Page page) {
-		CatalogAccessPageUtility.clickOnSettings(page);
+		// Access Control tab: visibility toggles
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "public");
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "private");
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
+				"discoverable");
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
+				"undiscoverable");
 
-		// the portal is published from the Portal section (there is no "enable publishing" toggle anymore)
+		// Settings tab: the portal is published from the Portal section (there is no "enable publishing" toggle)
 		AppSettingsPageUtils.openSection(page, AppSettingsPageUtils.PORTAL_SECTION);
 		Assertions.assertTrue(AppSettingsPageUtils.isCardVisible(page, "Portal"), "Portal section is not visible");
 		Assertions.assertTrue(AppSettingsPageUtils.clickOnPublishPortalButton(page),
@@ -96,57 +128,13 @@ public class CodeAppSettingsTests extends AbstractPlaywrightTestBase {
 		AppSettingsPageUtils.selectFileToUpdateApp(page, "dummy-pdf.pdf");
 		Assertions.assertTrue(AppSettingsPageUtils.isUpdateAppButtonEnabled(page),
 				"Update button is not enabled after selecting a file");
-	}
 
-	@Test
-	void testAccessControlTabValidateGeneralOptionForCodeApp(@PWPage Page page) {
-		CatalogAccessPageUtility.clickOnSettings(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
-
-		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "public");
-		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "private");
-		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
-				"discoverable");
-		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
-				"undiscoverable");
-
-		// deleting the app moved from Access Control to the Settings tab's Dangerous section
+		// deleting the app (Settings tab, Dangerous section) last
 		AppSettingsPageUtils.openSection(page, AppSettingsPageUtils.DANGEROUS_SECTION);
 		Assertions.assertTrue(AppSettingsPageUtils.isCardVisible(page, "Delete App"),
 				"Delete App section is not visible");
-
 		AppSettingsPageUtils.deleteApp(page);
 		Assertions.assertTrue(AppSettingsPageUtils.isAppDeleteSuccessful(page),
 				"Admin user should be able to delete the app, but permission error appeared.");
 	}
-
-	@Test
-	void testMcpUsageTabSectionsAndCopyButtons(@PWPage Page page) {
-		CatalogAccessPageUtility.clickOnSettings(page);
-		AppWorkbenchUtils.openProjectSettingsTab(page, "MCP");
-
-		assertSectionVisible(page, "Available Tools");
-
-		List<String> sections = List.of(
-				"VS Code (MCP Integration)",
-				"Claude Desktop (MCP Server Connection)",
-				"Claude with custom backend and MCP (Best for AI Tooling)",
-				"OpenAI Codex / CLI Tools (MCP Connection)",
-				"Terminal Command (npx mcp-remote)",
-				"cURL Command (Manual MCP JSON-RPC Request)",
-				"JavaScript (Node.js — fetch / axios)",
-				"Python (requests)");
-
-		for (String section : sections) {
-			assertSectionVisible(page, section);
-
-			// the copy button confirms with "Copied" (no toast anymore)
-			AppSettingsPageUtils.clickOnMcpCopyButton(page, section);
-			Assertions.assertTrue(AppSettingsPageUtils.isMcpCodeCopied(page, section),
-					"Code was not copied for section: " + section);
-		}
-	}
-
-
 }
-

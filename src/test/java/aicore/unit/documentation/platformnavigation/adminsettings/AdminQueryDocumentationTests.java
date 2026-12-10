@@ -1,5 +1,7 @@
 package aicore.unit.documentation.platformnavigation.adminsettings;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import java.util.Arrays;
 import java.util.List;
@@ -31,6 +33,7 @@ import aicore.utils.settings.SettingsPageUtils;
  * Scenario tags: @LoginWithAdmin @SkipIfVersionMatch @Documentation
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class AdminQueryDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private DocumentationScreenshots screenshots;

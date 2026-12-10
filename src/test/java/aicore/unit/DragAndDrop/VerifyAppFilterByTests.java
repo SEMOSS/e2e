@@ -97,21 +97,34 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
+	/**
+	 * One app with tags, domains, classifications and restrictions, filtered in each library view; the editor's view
+	 * last as it switches users. Replaces three tests that each created and described their own app: TC0_1 (all
+	 * apps), TC02 (discoverable apps as another user) and TC03 (bookmarked apps).
+	 */
 	@Test
-	@DisplayName("TC0_1 :Verify the app is visible while applying filters in the app library")
+	@DisplayName("TC01-TC03_Verify the app is visible while applying filters in the app library: all apps, "
+			+ "bookmarked apps, and as another user discoverable apps")
 	void testAppVisibleWhileApplyingFiltersInAppLibrary(@PWPage Page page) {
+		// TC02 setup: make the app discoverable while its settings are still open
+		AddFunctionPageUtils.clickOnAccessControl(page);
+		AppAccessControlPageUtils.clickOnMakeDiscoverableButtoninSettings(page, appName);
+
+		// TC0_1: all apps
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		applyEachFilterAndValidateAppIsVisible(page, appName);
-	}
 
-	@Test
-	@DisplayName("TC02_Verify the discoverable app is visible while applying filters in the app library")
-	void testDiscoverableAppVisibleWhileApplyingFiltersInAppLibrary(@PWPage Page page) {
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		AppAccessControlPageUtils.clickOnMakeDiscoverableButtoninSettings(page, appName);
+		// TC03: bookmarked apps
+		MainMenuUtils.openMainMenu(page);
+		MainMenuUtils.clickOnOpenAppLibrary(page);
+		AppPageUtils.searchApp(page, appName, "");
+		AppLibrarySectionsPageUtils.clickBookmarkIcon(page, appName);
+		AppLibrarySectionsPageUtils.clickOnBookmarkedAppTab(page);
+		applyEachFilterAndValidateAppIsVisible(page, appName);
+
+		// TC02: discoverable apps, as the editor
 		logout(page);
-
 		try {
 			loginEditor(page);
 			MainMenuUtils.openMainMenu(page);
@@ -123,16 +136,5 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 			logout(page);
 			loginAdmin(page);
 		}
-	}
-
-	@Test
-	@DisplayName("TC03_Verify the Bookmarked app is visible while applying filters in the app library")
-	void testBookmarkedAppVisibleWhileApplyingFiltersInAppLibrary(@PWPage Page page) {
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.searchApp(page, appName, "");
-		AppLibrarySectionsPageUtils.clickBookmarkIcon(page, appName);
-		AppLibrarySectionsPageUtils.clickOnBookmarkedAppTab(page);
-		applyEachFilterAndValidateAppIsVisible(page, appName);
 	}
 }

@@ -146,7 +146,7 @@ public class FunctionTestUtils {
 			// verify icon is not broken
 			String iconUrl = AddFunctionPageUtils.getIconURL(page, option);
 			// for 'Local File System' storage & 'FAISS' vector options getting broken image
-			if (isIconVisible && !option.matches(".*(Local File System||FAISS).*")) {
+			if (isIconVisible && !option.matches(".*(Local File System|FAISS).*")) {
 				boolean isIconValid = CommonUtils.isIconValid(iconUrl);
 				Assertions.assertTrue(isIconValid, option + " icon src is broken: " + iconUrl);
 			}

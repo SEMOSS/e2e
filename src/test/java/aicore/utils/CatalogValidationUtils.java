@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Assertions;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 
+import io.qameta.allure.Step;
+
 /*
  * Shared assertions for catalog pages: the add-catalog option grid and the catalog filters
  */
@@ -37,7 +39,7 @@ public class CatalogValidationUtils {
 				// verify icon is not broken
 				String iconUrl = icon.getAttribute("src");
 				// for 'Local File System' storage & 'FAISS' vector options getting broken image
-				if (isIconVisible && !optionName.matches(".*(Local File System||FAISS).*")) {
+				if (isIconVisible && !optionName.matches(".*(Local File System|FAISS).*")) {
 					boolean isIconValid = CommonUtils.isIconValid(iconUrl);
 					Assertions.assertTrue(isIconValid, optionName + " icon src is broken: " + iconUrl);
 				}
@@ -81,6 +83,25 @@ public class CatalogValidationUtils {
 						"Catalog is not present for " + "'" + filterValue + "'" + " filter value");
 				// To de-select selected filter we again call this method
 				CatalogFilterPageUtils.selectFilterValue(page, filterValue);
+			}
+		}
+	}
+
+	/**
+	 * Applies each filter value on its own (de-selecting it before the next one, so filters from several categories do
+	 * not pile up) and checks the catalog stays visible. Rows have the same shape as for validateCatalogFilters.
+	 */
+	@Step("Validate catalog {catalogName} under each filter value")
+	public static void validateEachCatalogFilter(final String catalogName, final String filterCategoryName,
+			final String filterValueName, List<Map<String, String>> rows, Page page) {
+		for (Map<String, String> row : rows) {
+			String filterCategory = row.get(filterCategoryName);
+			for (String filterValue : row.get(filterValueName).split(",\\s*")) {
+				CatalogFilterPageUtils.selectFilterValue(page, filterValue);
+				boolean isCatalogVisible = CatalogFilterPageUtils.verifyCatalogIsVisibleOnCatalogPage(page, catalogName);
+				Assertions.assertTrue(isCatalogVisible, "Catalog '" + catalogName + "' is not present for " + filterCategory
+						+ " filter value '" + filterValue + "'");
+				CatalogFilterPageUtils.deselectFilterValue(page, filterValue);
 			}
 		}
 	}

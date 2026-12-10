@@ -50,6 +50,13 @@ public class ResourceGovernancePageUtils {
 		AICorePageUtils.waitFor(getSearchBox(page, typeLabel));
 	}
 
+	/** Closes the Type dropdown's options if they are open (e.g. after a type was not offered) */
+	public static void closeTypeOptions(Page page) {
+		if (page.getByRole(AriaRole.LISTBOX).first().isVisible()) {
+			page.keyboard().press("Escape");
+		}
+	}
+
 	/** Search box of the list of the type's resources, labelled e.g. "Search vector engines" */
 	public static Locator getSearchBox(Page page, String typeLabel) {
 		String noun = ENGINE_TYPES.contains(typeLabel) ? "engines" : "projects";

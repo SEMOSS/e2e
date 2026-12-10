@@ -28,6 +28,7 @@ public class TerminalPageUtils {
 	private static final String RUN_BUTTON_XPATH = "//span[@role='tooltip' and normalize-space()='Run (Enter)']/preceding-sibling::button";
 	/** Context switcher button; replace {language} (Pixel, R, Python, Shell) */
 	private static final String CONTEXT_BUTTON_XPATH = "//span[@role='tooltip' and normalize-space()='Switch to {language}']/preceding-sibling::button";
+	private static final String TRANSCRIPT_ROWS_XPATH = "//div[@data-section='transcript']/div";
 	private static final String LAST_TRANSCRIPT_ROW_XPATH = "(//div[@data-section='transcript']/div)[last()]";
 	/** Body of the "Result" panel of the last executed command */
 	private static final String LAST_RESULT_XPATH = LAST_TRANSCRIPT_ROW_XPATH
@@ -53,6 +54,20 @@ public class TerminalPageUtils {
 		if (!currentUrl.contains(TERMINAL_URL_PART)) {
 			throw new IllegalStateException("Not on the Terminal page. Current URL: " + currentUrl);
 		}
+	}
+
+	/** Number of commands in the transcript so far */
+	public static int getTranscriptRowCount(Page page) {
+		return page.locator(TRANSCRIPT_ROWS_XPATH).count();
+	}
+
+	/**
+	 * Output (Result panel) of the command run after the transcript held {@code previousRowCount} rows, without
+	 * surrounding quotes: waits for that command's row first, so an earlier command's result isn't read instead.
+	 */
+	public static String getOutputOfNextCommand(Page page, int previousRowCount) {
+		PlaywrightAssertions.assertThat(page.locator(TRANSCRIPT_ROWS_XPATH).nth(previousRowCount)).isAttached();
+		return getActualPixelOutput(page, null);
 	}
 
 	/** Output (Result panel) of the last executed command, without surrounding quotes. */

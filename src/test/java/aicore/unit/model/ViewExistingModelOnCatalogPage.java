@@ -3,6 +3,7 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
@@ -18,6 +19,7 @@ import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogFilterPageUtils;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.StoragePageUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
@@ -168,15 +170,32 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 	    Assertions.assertEquals(expectedToastMessage, actualMessage, "Delete message doesn't match");
 	}
 	
+	/**
+	 * One model for every check on the model catalog page (was 4 tests, each creating the same model). The metadata
+	 * is edited once with everything the card and filter checks need (the card test used to add the same two tags on
+	 * its own). Then the card content, the filters and bookmark, the access status, and the delete pop-up, which
+	 * deletes the model and so comes last. The first failing section ends the test.
+	 */
 	@Test
-    public void ViewAndValidateFilterFunctionality_test(@PWPage Page page){
-	
-		EditMetadataPageUtils.clickEditIcon(page);
-		addTags(page, "embeddings, Test1");
-		enterDomains(page, "SAP, AI");
-		selectDataClassifications(page, "IP, PHI");
-		selectDataRestrictions(page, "IP Allowed, PHI Allowed");
-		EditMetadataPageUtils.clickOnSubmit(page);
+	@DisplayName("Model catalog page: card content, filters and bookmark, private to global access status, and delete from the card")
+	public void viewExistingModelOnCatalogPage_test(@PWPage Page page) {
+		Steps.run(
+				Steps.step("Edit metadata", () -> {
+					EditModelPageUtils.getCatalogID(page);
+					EditMetadataPageUtils.clickEditIcon(page);
+					addTags(page, "embeddings, Test1");
+					enterDomains(page, "SAP, AI");
+					selectDataClassifications(page, "IP, PHI");
+					selectDataRestrictions(page, "IP Allowed, PHI Allowed");
+					EditMetadataPageUtils.clickOnSubmit(page);
+				}),
+				Steps.step("Content of catalog card", () -> validateContentOfCatalogCard(page)),
+				Steps.step("Filters and bookmark", () -> viewAndValidateFilterFunctionality(page)),
+				Steps.step("Access status", () -> validateAccessOfModelCatalog(page)),
+				Steps.step("Delete from the catalog card", () -> deleteAndValidateContentOfCatalogCard(page)));
+	}
+
+	private void viewAndValidateFilterFunctionality(Page page) {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
@@ -184,10 +203,9 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		CatalogFilterPageUtils.clickOnBookmark(page, modelCatalogName);
 		verifyCatalogInBookmarkedSection(page, modelCatalogName);
 		CatalogFilterPageUtils.clickOnUnbookmark(page, modelCatalogName);
-		}
+	}
 
-	@Test
-    public void ValidateaccessOfModelCatalog_test(@PWPage Page page){
+	private void validateAccessOfModelCatalog(Page page) {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
@@ -199,16 +217,10 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
-		verifyEngineAccessStatusOnTooltip(page, "Global");		
+		verifyEngineAccessStatusOnTooltip(page, "Global");
 	}
 
-	@Test
-    public void ValidateContentofCatalogCard_test(@PWPage Page page){
-		
-		EditModelPageUtils.getCatalogID(page);
-		EditMetadataPageUtils.clickEditIcon(page);
-		addTags(page, "embeddings, Test1");
-		EditMetadataPageUtils.clickOnSubmit(page);
+	private void validateContentOfCatalogCard(Page page) {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
@@ -216,14 +228,10 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		verifyTagNamesDisplayedOnCard(page, "embeddings, Test1", "Model");
 		verifyTagNamesDisplayedOnCard(page, "embeddings, Test1", "Model");
 		// the "View Logs Dashboard" card icon was removed from the UI
-		verifyIconsVisibleOnCatalogCard(page, List.of("lock", "bookmark", "delete"));	
+		verifyIconsVisibleOnCatalogCard(page, List.of("lock", "bookmark", "delete"));
 	}
-	
-	
-	@Test
-    public void DeletedAndValidateContentofCatalogCard_test(@PWPage Page page){
-		
-		EditModelPageUtils.getCatalogID(page);
+
+	private void deleteAndValidateContentOfCatalogCard(Page page) {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
@@ -237,7 +245,4 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		StoragePageUtils.clickOnButton(page, "Delete");
 		verifyDeleteToastMessage(page, "Successfully deleted " + modelCatalogName);
 	}
-	
-	
 }
-	

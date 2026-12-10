@@ -1,5 +1,7 @@
 package aicore.unit.documentation.platformnavigation;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -37,6 +39,7 @@ import aicore.pages.EmbedDocumentPageUtils;
  * the storage it created as its last steps; tearDown deletes it only when the test failed before that.
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class StorageCatalogDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final String STORAGE_NAME = "Test Storage";

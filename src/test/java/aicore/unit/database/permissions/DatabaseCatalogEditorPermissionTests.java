@@ -2,6 +2,7 @@ package aicore.unit.database.permissions;
 
 import aicore.utils.DatabaseTestUtils;
 import aicore.pages.base.EditMetadataPageUtils;
+import aicore.utils.Steps;
 import aicore.utils.TestTags;
 import java.util.Map;
 
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import com.microsoft.playwright.Page;
 
@@ -65,49 +67,44 @@ public class DatabaseCatalogEditorPermissionTests extends AbstractPlaywrightTest
 		logout(page);
 	}
 
+	/**
+	 * One upload for all of the Editor's checks (was 2 tests, each uploading the database and adding the editor). Each
+	 * section starts as the editor from the database catalog searched for the database; the first failing section
+	 * ends the test.
+	 */
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("Database Catalog - Editor - View Overview,Usage,Metadat,Access Control")
-	void editorCanViewOverviewUsageMetadataAccessControl(@PWPage Page page) {
+	@DisplayName("Database Catalog - Editor - View Overview,Usage,Metadata,Access Control; not SMSS,Edit SMSS,Delete; Add and Delete read Member")
+	void permissions(@PWPage Page page) {
+		Steps.run(
+				section(page, "Database Catalog - Editor - View Overview,Usage,Metadata,Access Control; not SMSS,Edit SMSS,Delete", () -> editorCanViewTabsButNotSmssOrDelete(page)),
+				section(page, "Database Catalog - Editor - Add and Delete read Member", () -> editorCanAddAndDeleteReadMember(page)));
+	}
+
+	/** A section that starts as the editor on the database catalog, searched for the database (each section opens it) */
+	private Steps.Step section(Page page, String name, Executable body) {
+		return Steps.step(name, () -> {
+			loginEditor(page);
+			MainMenuUtils.openMainMenu(page);
+			MainMenuUtils.clickOnOpenDatabase(page);
+			AddDatabasePageUtils.searchDatabaseCatalog(page, DB_NAME);
+			body.execute();
+		});
+	}
+
+	/**
+	 * One upload for the Editor's read-only checks: views Overview, Usage, Metadata and Access Control, not SMSS or Edit
+	 * SMSS, and is not offered Delete (the database stays in the catalog)
+	 */
+	private void editorCanViewTabsButNotSmssOrDelete(Page page) {
 		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
 		verifyAccess("Overview tab", "View", CatalogAccessPageUtility.canViewOverview(page));
 		verifyAccess("Usage tab", "View", CatalogAccessPageUtility.canViewUsage(page));
 		verifyAccess("Metadata tab", "View", CatalogAccessPageUtility.canViewMetadata(page));
 		verifyAccess("Settings tab", "View", CatalogAccessPageUtility.canViewAccessControl(page));
-		logout(page);
-		loginAuthor(page);
-	}
-
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("Database Catalog - Editor - Not View SMSS Deatils,Edit SMSS")
-	void editorCannotViewSmssDetailsOrEditSmss(@PWPage Page page) {
-		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
 		verifyAccess("SMSS tab", "Not View", CatalogAccessPageUtility.canViewSMSSDetails(page));
 		verifyAccess("Edit SMSS button", "Not View", CatalogAccessPageUtility.canViewEditSMSS(page));
-		logout(page);
-		loginAuthor(page);
-	}
 
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("Database Catalog - Editor - Add and Delete read Member")
-	void editorCanAddAndDeleteReadMember(@PWPage Page page) {
-		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
-		SettingsModelPageUtils.clickOnAccessControl(page);
-		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Read");
-		CatalogAccessPageUtility.searchUserBasedOnRole(page, "Read");
-		SettingsModelPageUtils.deleteAddedMember(page, "Read");
-		logout(page);
-		loginAuthor(page);
-	}
-
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("Database Catalog - Editor - Delete Database")
-	void editorCannotDeleteDatabase(@PWPage Page page) {
-		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
 		// delete is offered to owners only (Settings -> Dangerous), so an editor cannot start it
 		Assertions.assertFalse(EditMetadataPageUtils.isDangerousSectionAvailable(page),
 				ROLE + " should not be offered to delete the database");
@@ -117,6 +114,17 @@ public class DatabaseCatalogEditorPermissionTests extends AbstractPlaywrightTest
 		String databaseNameInCatalog = AddDatabasePageUtils.verifyDatabaseNameInCatalog(page, DB_NAME);
 		Assertions.assertTrue(databaseNameInCatalog.contains(DB_NAME),
 				"Database name is not visible in the database catalog");
+		logout(page);
+		loginAuthor(page);
+	}
+
+	private void editorCanAddAndDeleteReadMember(Page page) {
+		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
+		SettingsModelPageUtils.clickOnAccessControl(page);
+		SettingsModelPageUtils.clickOnAddMembersButton(page);
+		SettingsModelPageUtils.addMember(page, "Read");
+		CatalogAccessPageUtility.searchUserBasedOnRole(page, "Read");
+		SettingsModelPageUtils.deleteAddedMember(page, "Read");
 		logout(page);
 		loginAuthor(page);
 	}

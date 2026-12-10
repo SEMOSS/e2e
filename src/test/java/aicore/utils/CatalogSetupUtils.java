@@ -48,4 +48,22 @@ public final class CatalogSetupUtils {
 		}
 		return id;
 	}
+
+	/**
+	 * Opens a catalog's page by its URL (loaded fresh) and waits for its title. Merged tests use it to start each
+	 * section from the catalog page, whatever the previous section left open.
+	 *
+	 * @param catalogType one of the TestResourceTrackerHelper.CATALOG_TYPE_* values, e.g. "Database"
+	 */
+	public static void openCatalogPage(Page page, String catalogType, String catalogId, String catalogName) {
+		String url = UrlUtils.getUrl("#/" + catalogType.toLowerCase(Locale.ROOT) + "/" + catalogId);
+		boolean alreadyInApp = page.url().contains("#/");
+		page.navigate(url);
+		if (alreadyInApp) {
+			// only the hash changed, and the catalog page keeps showing the previous catalog: load it fresh
+			page.reload();
+		}
+		assertThat(page.getByTestId("Title"))
+				.containsText(Pattern.compile(CommonUtils.escapeForJsRegex(catalogName), Pattern.CASE_INSENSITIVE));
+	}
 }

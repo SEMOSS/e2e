@@ -42,10 +42,11 @@ public class AllDatabaseSortTests extends AbstractPlaywrightTestBase {
 		MainMenuUtils.clickOnOpenDatabase(page);
 	}
 	
+	/** Name sort (the default sort by), then Date Created sort, on one pair of uploads */
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	@ResourceUploadLock(TestResources.DIABETES_DATABASE_ZIP)
-	void testNameSort(@PWPage Page page) {
+	void testNameAndDateCreatedSort(@PWPage Page page) {
 		CatalogPageUtils.clickSortOrder(page, "Ascending");
 		Assertions.assertTrue(isInOrder(CatalogPageUtils.getCatalogItemNames(page), String.CASE_INSENSITIVE_ORDER, true),
 				"Database are not sorted in ascending order");
@@ -53,12 +54,7 @@ public class AllDatabaseSortTests extends AbstractPlaywrightTestBase {
 		CatalogPageUtils.clickSortOrder(page, "Descending");
 		Assertions.assertTrue(isInOrder(CatalogPageUtils.getCatalogItemNames(page), String.CASE_INSENSITIVE_ORDER, false),
 				"Database are not sorted in descending order");
-	}
 
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@ResourceUploadLock(TestResources.DIABETES_DATABASE_ZIP)
-	void testDateCreatedSort(@PWPage Page page) {
 		CatalogPageUtils.selectSortBy(page, "Date Created");
 		CatalogPageUtils.clickSortOrder(page, "Ascending");
 		Assertions.assertTrue(isInOrder(CatalogPageUtils.getCatalogItemCreatedDates(page), Comparator.naturalOrder(), true),

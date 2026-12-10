@@ -11,8 +11,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import com.microsoft.playwright.Page;
+
+import aicore.utils.Steps;
+import aicore.utils.CatalogSetupUtils;
 
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.AddModelFormUtils;
@@ -38,6 +42,7 @@ public class ModelCatalogAuthorPermissions extends AbstractPlaywrightTestBase {
 
 	private String timestamp;
 	private String modelCatalogName;
+	private String modelId;
 	/** mirrors the @DeleteTestCatalog tag: true for every scenario except "Delete Model" */
 	private boolean deleteTestCatalog;
 
@@ -58,7 +63,7 @@ public class ModelCatalogAuthorPermissions extends AbstractPlaywrightTestBase {
 		AddModelFormUtils.enterCatalogName(page, modelCatalogName);
 		AddModelFormUtils.enterOpenAIKey(page, "Test@1234");
 		AddModelFormUtils.clickOnCreateModelButton(page);
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
+		modelId = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		verifyModelTitle(page, modelCatalogName);
 	}
 
@@ -72,64 +77,42 @@ public class ModelCatalogAuthorPermissions extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	/**
+	 * One model for all of the Author's checks (was 4 tests, each creating the model). Each section starts from the
+	 * model's page; the first failing section ends the test. Deleting the model comes last.
+	 */
 	@Test
-	@DisplayName("Model Catalog - Author - View overview")
-	void authorCanViewOverview(@PWPage Page page) {
+	@DisplayName("Model Catalog - Author - View tabs and member setting, add and delete editor and read members, delete model")
+	void permissions(@PWPage Page page) {
+		Steps.run(
+				section(page, "Model Catalog - Author - View Overview,Usage,SMSS Details,Edit SMSS,Access Control,Member setting", () -> authorCanViewAllTabsAndMemberSetting(page)),
+				section(page, "Model Catalog - Author - Add and Delete editor Member", () -> authorCanAddAndDeleteEditorMember(page)),
+				section(page, "Model Catalog - Author - Add and Delete read Member", () -> authorCanAddAndDeleteReadMember(page)),
+				section(page, "Model Catalog - Author - Delete Model", () -> authorCanDeleteModel(page)));
+	}
+
+	/** A section that starts on the model's page as the author */
+	private Steps.Step section(Page page, String name, Executable body) {
+		return Steps.step(name, () -> {
+			loginAuthor(page);
+			CatalogSetupUtils.openCatalogPage(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelId, modelCatalogName);
+			body.execute();
+		});
+	}
+
+	private void authorCanViewAllTabsAndMemberSetting(Page page) {
 		verifyAccess("Overview", "View", CatalogAccessPageUtility.canViewOverview(page));
-	}
-
-	@Test
-	@DisplayName("Model Catalog - Author - View usage")
-	void authorCanViewUsage(@PWPage Page page) {
 		verifyAccess("Usage", "View", CatalogAccessPageUtility.canViewUsage(page));
-	}
-
-	@Test
-	@DisplayName("Model Catalog - Author - SMSS Details")
-	void authorCanViewSmssDetails(@PWPage Page page) {
 		verifyAccess("SMSS", "View", CatalogAccessPageUtility.canViewSMSSDetails(page));
-	}
-
-	@Test
-	@DisplayName("Model Catalog - Author - Edit SMSS")
-	void authorCanViewEditSmss(@PWPage Page page) {
+		verifyAccess("Settings", "View", CatalogAccessPageUtility.canViewAccessControl(page));
 		ModelPageUtils.clickOnSMSSTab(page);
 		verifyAccess("Edit SMSS button", "View", CatalogAccessPageUtility.canViewEditSMSS(page));
-	}
-
-	@Test
-	@DisplayName("Model Catalog - Author -  Access Control")
-	void authorCanViewAccessControl(@PWPage Page page) {
-		verifyAccess("Settings", "View", CatalogAccessPageUtility.canViewAccessControl(page));
-	}
-
-	@Test
-	@DisplayName("Model Catalog - Author - Member setting")
-	void authorCanSeeMemberSetting(@PWPage Page page) {
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		Assertions.assertTrue(SettingsModelPageUtils.isAddMemberButtonVisible(page),
 				ROLE + " should be able to see the Add Member button, but it is not visible.");
 	}
 
-	@Test
-	@DisplayName("Model Catalog - Author - Add Editor Member")
-	void authorCanAddEditorMember(@PWPage Page page) {
-		SettingsModelPageUtils.clickOnAccessControl(page);
-		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Editor");
-	}
-
-	@Test
-	@DisplayName("Model Catalog - Author - Add Read Member")
-	void authorCanAddReadMember(@PWPage Page page) {
-		SettingsModelPageUtils.clickOnAccessControl(page);
-		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Read");
-	}
-
-	@Test
-	@DisplayName("Model Catalog - Author - Delete editor Member")
-	void authorCanDeleteEditorMember(@PWPage Page page) {
+	private void authorCanAddAndDeleteEditorMember(Page page) {
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		SettingsModelPageUtils.addMember(page, "Editor");
@@ -137,9 +120,7 @@ public class ModelCatalogAuthorPermissions extends AbstractPlaywrightTestBase {
 		SettingsModelPageUtils.deleteAddedMember(page, "Editor");
 	}
 
-	@Test
-	@DisplayName("Model Catalog - Author - Delete read Member")
-	void authorCanDeleteReadMember(@PWPage Page page) {
+	private void authorCanAddAndDeleteReadMember(Page page) {
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		SettingsModelPageUtils.addMember(page, "Read");
@@ -147,15 +128,13 @@ public class ModelCatalogAuthorPermissions extends AbstractPlaywrightTestBase {
 		SettingsModelPageUtils.deleteAddedMember(page, "Read");
 	}
 
-	@Test
-	@DisplayName("Model Catalog - Author - Delete Model")
-	void authorCanDeleteModel(@PWPage Page page) {
-		// scenario is not tagged @DeleteTestCatalog - the test itself deletes the catalog
-		deleteTestCatalog = false;
+	private void authorCanDeleteModel(Page page) {
 		SettingsModelPageUtils.clickOnAccessControl(page);
 		ModelAccessSettingsUtils.clickOnDeleteButton(page);
 		Assertions.assertTrue(SettingsModelPageUtils.isDeleteSuccessful(page),
 				ROLE + " should be able to delete the catalog, but permission error appeared.");
+		// scenario is not tagged @DeleteTestCatalog - the test itself deleted the catalog
+		deleteTestCatalog = false;
 	}
 
 	private void verifyModelTitle(Page page, String modelTitle) {

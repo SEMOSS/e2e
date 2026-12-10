@@ -64,58 +64,24 @@ public class DatabaseCatalogReadOnlyPermissionTests extends AbstractPlaywrightTe
 		logout(page);
 	}
 
+	/**
+	 * One upload for every read-only check (none of them change the catalog): the Read user views Overview, Usage and
+	 * Metadata but not SMSS, Edit SMSS, Settings (Access Control, member setting, delete) or the Add Member button.
+	 */
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("Database Catalog - Read - View overview,Usage,Metadat")
-	void readCanViewOverviewUsageMetadata(@PWPage Page page) {
+	@DisplayName("Database Catalog - Read - View Overview,Usage,Metadata; not SMSS,Edit SMSS,Access Control,Member setting,Delete")
+	void readOnlyPermissions(@PWPage Page page) {
 		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
 		verifyAccess("Overview tab", "View", CatalogAccessPageUtility.canViewOverview(page));
 		verifyAccess("Usage tab", "View", CatalogAccessPageUtility.canViewUsage(page));
 		verifyAccess("Metadata tab", "View", CatalogAccessPageUtility.canViewMetadata(page));
-		logout(page);
-		loginAuthor(page);
-	}
-
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("Database Catalog - Read - Not View SMSS Details,Access Control")
-	void readCannotViewSmssDetailsOrAccessControl(@PWPage Page page) {
-		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
-		verifyAccess("SMSS tab", "Not View", CatalogAccessPageUtility.canViewSMSSDetails(page));
-		verifyAccess("Settings tab", "Not View", CatalogAccessPageUtility.canViewAccessControl(page));
-		logout(page);
-		loginAuthor(page);
-	}
-
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("Database Catalog - Read - Not View Edit SMSS")
-	void readCannotViewEditSmss(@PWPage Page page) {
-		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
 		verifyAccess("SMSS tab", "Not View", CatalogAccessPageUtility.canViewSMSSDetails(page));
 		verifyAccess("Edit SMSS button", "Not View", CatalogAccessPageUtility.canViewEditSMSS(page));
-		logout(page);
-		loginAuthor(page);
-	}
-
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("Database Catalog - Read - Member setting")
-	void readCannotSeeMemberSetting(@PWPage Page page) {
-		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
+		// no Settings tab also means no member setting and no Delete (it lives under Settings -> Dangerous)
 		verifyAccess("Settings tab", "Not View", CatalogAccessPageUtility.canViewAccessControl(page));
 		Assertions.assertFalse(SettingsModelPageUtils.isAddMemberButtonVisible(page),
 				ROLE + " should NOT be able to see the Add Member button, but it is visible.");
-		logout(page);
-		loginAuthor(page);
-	}
-
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("Database Catalog - Read -  Delete Database")
-	void readCannotDeleteDatabase(@PWPage Page page) {
-		AddDatabasePageUtils.selectDatabaseFromSearchOptions(page, DB_NAME);
-		verifyAccess("Settings tab", "Not View", CatalogAccessPageUtility.canViewAccessControl(page));
 		logout(page);
 		loginAuthor(page);
 	}

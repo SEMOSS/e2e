@@ -3,7 +3,6 @@ package aicore.unit.playground;
 import aicore.utils.TestTags;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,17 +21,12 @@ import aicore.pages.home.HomePageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.PlaygroundPageUtils;
-import aicore.utils.TestResourceTrackerHelper;
-import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
-import aicore.utils.annotations.ResourceUploadLock;
-import aicore.utils.CatalogSetupUtils;
 
 /**
  * Converted from Features/playground/PlaygroundWorkspace.feature.
  *
- * Each test works on its own workspace (unique name): the add test creates it through the UI, the others create it
- * through the API first, and teardown deletes whatever the test created, so the tests run in any order or alone.
+ * One test on its own workspace (unique name), created through the UI; teardown deletes whatever the test created.
  */
 @Tag(TestTags.REGRESSION)
 public class PlaygroundWorkspaceTests extends AbstractPlaywrightTestBase {
@@ -53,13 +47,9 @@ public class PlaygroundWorkspaceTests extends AbstractPlaywrightTestBase {
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
-		TestResourceTrackerHelper.getInstance().clearCatalogResources();
-
 		loginAdmin(page);
-		// Background: Validate Playground workspace - creation/deletion/editing/searching/switching workspace
-		// the model, through the API (setup, not under test)
-		CatalogSetupUtils.uploadCatalogZip(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL,
-				TestResources.LLAMA3_70B_INSTRUCT_NAME, TestResources.LLAMA3_70B_INSTRUCT_ZIP);
+		// The feature's Background also uploaded the Llama3 model, but no scenario chats or picks a model, so the
+		// upload (and its global upload lock) is not needed for these workspace checks
 		HomePageUtils.navigateToHomePage(page);
 	}
 
@@ -73,18 +63,41 @@ public class PlaygroundWorkspaceTests extends AbstractPlaywrightTestBase {
 				logger.debug("Workspace {} not deleted: {}", id, e.getMessage());
 			}
 		}
-		// @DeleteTestCatalog. The feature's "@DeleteCreatedTestApp." tag (trailing period) never matched the
-		// app-delete hook, and these scenarios create no app, so there is no app cleanup.
-		deleteTrackedCatalogs(page);
+		// No catalog cleanup: the tests create no catalog. The feature's "@DeleteCreatedTestApp." tag (trailing
+		// period) never matched the app-delete hook, and these scenarios create no app, so there is no app cleanup.
 		// the playground is a separate app: log out from the main app
 		HomePageUtils.navigateToHomePage(page);
 		logout(page);
 	}
 
+	/**
+	 * The workspace scenarios on one workspace after one login (replaces addWorkspace, switchWorkspace, editWorkspace,
+	 * searchWorkspace and deleteWorkspace, which each created their own workspace). The workspace is added through
+	 * the UI, then switched to, searched and edited, each from a freshly opened playground; the delete scenario
+	 * deletes a second workspace created through the API. One check per scenario, in order; the first failure ends
+	 * the test.
+	 */
 	@Test
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	@DisplayName("Validate Playground workspace validatinos - add workspace")
-	void addWorkspace(@PWPage Page page) {
+	@DisplayName("Validate Playground workspace validations - add, switch, search, edit and delete workspace")
+	void workspaceScenarios(@PWPage Page page) {
+		addWorkspace(page);
+		switchWorkspace(page);
+		searchWorkspace(page);
+		editWorkspace(page);
+		deleteWorkspace(page);
+	}
+
+	/** Opens the playground from the home page (closing the welcome tour) and checks the prompt box */
+	private void openPlayground(Page page) {
+		HomePageUtils.navigateToHomePage(page);
+		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
+		// the welcome tour opens on the first visit
+		PlaygroundPageUtils.closeTourButton(page);
+		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PROMPT_PLACEHOLDER);
+	}
+
+	/** Validate Playground workspace validatinos - add workspace */
+	private void addWorkspace(Page page) {
 		HomePageUtils.navigateToHomePage(page);
 		HomePageUtils.clickOnBuildButton(page);
 		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
@@ -110,31 +123,25 @@ public class PlaygroundWorkspaceTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
-	@Test
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	@DisplayName("Validate Playground workspace validatinos - switch workspace")
-	void switchWorkspace(@PWPage Page page) {
-		createWorkspace(page);
-		HomePageUtils.navigateToHomePage(page);
-		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
-		// the welcome tour opens on the first visit
-		PlaygroundPageUtils.closeTourButton(page);
-		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PROMPT_PLACEHOLDER);
+	/** Validate Playground workspace validatinos - switch workspace */
+	private void switchWorkspace(Page page) {
+		openPlayground(page);
 		PlaygroundPageUtils.clickOnWorkspaceButton(page);
 		PlaygroundPageUtils.selectWorkspaceChatFromList(page, workspaceName);
 		PlaygroundPageUtils.verifyWorkspaceSelectionInMenu(page, workspaceName, "Add to your chat");
 	}
 
-	@Test
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	@DisplayName("Validate Playground workspace validatinos - edit workspace")
-	void editWorkspace(@PWPage Page page) {
-		createWorkspace(page);
-		HomePageUtils.navigateToHomePage(page);
-		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
-		// the welcome tour opens on the first visit
-		PlaygroundPageUtils.closeTourButton(page);
-		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PROMPT_PLACEHOLDER);
+	/** Validate Playground workspace validatinos - search workspace */
+	private void searchWorkspace(Page page) {
+		openPlayground(page);
+		PlaygroundPageUtils.clickOnWorkspaceButton(page);
+		PlaygroundPageUtils.searchWorkspace(page, workspaceName);
+		PlaygroundPageUtils.verifyWorkspaceDisplayedInSearchResults(page, workspaceName);
+	}
+
+	/** Validate Playground workspace validatinos - edit workspace; the workspace has the updated name afterwards */
+	private void editWorkspace(Page page) {
+		openPlayground(page);
 		PlaygroundPageUtils.clickOnWorkspaceButton(page);
 		PlaygroundPageUtils.selectWorkspaceFromList(page, workspaceName);
 		PlaygroundPageUtils.clickOnEditWorkspaceButton(page);
@@ -148,65 +155,24 @@ public class PlaygroundWorkspaceTests extends AbstractPlaywrightTestBase {
 		PlaygroundPageUtils.verifyWorkspaceSelectedInList(page, updatedWorkspaceName);
 	}
 
-	@Test
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	@DisplayName("Validate Playground workspace validatinos - search workspace")
-	void searchWorkspace(@PWPage Page page) {
-		createWorkspace(page);
-		HomePageUtils.navigateToHomePage(page);
-		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
-		// the welcome tour opens on the first visit
-		PlaygroundPageUtils.closeTourButton(page);
-		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PROMPT_PLACEHOLDER);
+	/**
+	 * Validate Playground workspace validatinos - delete workspace: on a workspace created through the API for it (as
+	 * the former deleteWorkspace did; the edited workspace is not reliably listed by its new name right away)
+	 */
+	private void deleteWorkspace(Page page) {
+		String toDelete = workspaceName + " Delete";
+		createWorkspace(page, toDelete);
+		openPlayground(page);
 		PlaygroundPageUtils.clickOnWorkspaceButton(page);
-		PlaygroundPageUtils.searchWorkspace(page, workspaceName);
-		PlaygroundPageUtils.verifyWorkspaceDisplayedInSearchResults(page, workspaceName);
-	}
-
-	@Test
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	@DisplayName("Validate Playground workspace validatinos - delete workspace")
-	void deleteWorkspace(@PWPage Page page) {
-		createWorkspace(page);
-		HomePageUtils.navigateToHomePage(page);
-		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
-		// the welcome tour opens on the first visit
-		PlaygroundPageUtils.closeTourButton(page);
-		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PROMPT_PLACEHOLDER);
-		PlaygroundPageUtils.clickOnWorkspaceButton(page);
-		PlaygroundPageUtils.selectWorkspaceFromList(page, workspaceName);
+		PlaygroundPageUtils.selectWorkspaceFromList(page, toDelete);
 		PlaygroundPageUtils.clickOnDeleteWorkspaceButton(page);
-		PlaygroundPageUtils.verifyWorkspaceDeleted(page, workspaceName);
+		PlaygroundPageUtils.verifyWorkspaceDeleted(page, toDelete);
 	}
-
 
 	/** Precondition for the tests that use an existing workspace: create it through the API */
-	private void createWorkspace(Page page) {
-		String id = SemossApi.runPixel(page, "AddWorkspace(name=[\"" + workspaceName + "\"], description=[\""
+	private void createWorkspace(Page page, String name) {
+		String id = SemossApi.runPixel(page, "AddWorkspace(name=[\"" + name + "\"], description=[\""
 				+ WORKSPACE_DESCRIPTION + "\"]);").getAsString();
 		createdWorkspaceIds.add(id);
-	}
-
-	/** Deletes the catalogs created by this test */
-	private void deleteTrackedCatalogs(Page page) {
-		try {
-			Map<String, String> catalogMap = TestResourceTrackerHelper.getInstance().getCatalogType();
-			for (Map.Entry<String, String> entry : catalogMap.entrySet()) {
-				String type = entry.getKey();
-				String id = entry.getValue();
-				if (id != null && !id.isBlank()) {
-					boolean deleted = CommonUtils.deleteCatalogForCleanup(page, id);
-					if (deleted) {
-						logger.info("Catalog deleted successfully. Type: {}, ID: {}", type, id);
-					} else {
-						logger.warn("Failed to delete catalog. Type: {}, ID: {}", type, id);
-					}
-				} else {
-					logger.warn("Catalog ID not available for Type: {}", type);
-				}
-			}
-		} finally {
-			TestResourceTrackerHelper.getInstance().clearCatalogResources();
-		}
 	}
 }

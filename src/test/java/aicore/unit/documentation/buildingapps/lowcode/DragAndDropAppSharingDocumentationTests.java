@@ -1,5 +1,7 @@
 package aicore.unit.documentation.buildingapps.lowcode;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -25,6 +27,7 @@ import aicore.utils.UploadCatalogUtils;
  * Converted from Features/Documentation/Building Apps/LowCode/DragAndDrop-AppSharingDocumentation.feature
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class DragAndDropAppSharingDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final String APP_NAME = "Share App";
@@ -76,18 +79,18 @@ public class DragAndDropAppSharingDocumentationTests extends AbstractPlaywrightT
 		UploadCatalogUtils.clickOnShareAppLink(page);
 	}
 
+	/**
+	 * The app's share dialog with its URL and IFrame options. Replaces the former tests urlSharingScreenshot and
+	 * iframeSharingScreenshot, which opened the same dialog.
+	 */
 	@Test
-	@DisplayName("Capture screenshot of URL sharing for documentation")
-	void urlSharingScreenshot(@PWPage Page page) throws Exception {
+	@DisplayName("Capture screenshots of URL and IFrame sharing for documentation")
+	void urlAndIframeSharingScreenshots(@PWPage Page page) throws Exception {
 		openShareAppLink(page);
 		screenshots.captureAndHighlight("button", "Copy", "UrlSharing");
 		screenshots.completeAndCompare("AppSharing");
-	}
 
-	@Test
-	@DisplayName("Capture screenshot of IFrame sharing for documentation")
-	void iframeSharingScreenshot(@PWPage Page page) throws Exception {
-		openShareAppLink(page);
+		// former iframeSharingScreenshot, in the same dialog
 		CreateAppPopupUtils.clickOnIframeButton(page);
 		screenshots.captureAndHighlight("button", "Copy", "IframeSharing");
 		screenshots.completeAndCompare("AppSharing");

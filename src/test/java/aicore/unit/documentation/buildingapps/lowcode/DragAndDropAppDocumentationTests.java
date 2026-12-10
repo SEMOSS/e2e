@@ -1,5 +1,7 @@
 package aicore.unit.documentation.buildingapps.lowcode;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -16,6 +18,7 @@ import aicore.pages.home.MainMenuUtils;
 import aicore.unit.documentation.DocumentationScreenshots;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
 import aicore.utils.page.app.CreateAppPopupUtils;
@@ -28,6 +31,7 @@ import aicore.utils.page.app.LayersPageUtils;
  * so login happens inside each test.
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class DragAndDropAppDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private String timestamp;
@@ -62,62 +66,59 @@ public class DragAndDropAppDocumentationTests extends AbstractPlaywrightTestBase
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 	}
 
+	/**
+	 * App Library and Create New App screens as the native admin, then a new app's Add page button and the Drag and
+	 * Drop create form as the admin. Replaces the former tests createNewAppScreenshot, landingScreenshot,
+	 * newPageIconScreenshot and createAppFormScreenshot.
+	 */
 	@Test
-	@DisplayName("Drag and Drop app - Create New App screenshot")
-	void createNewAppScreenshot(@PWPage Page page) throws Exception {
+	@DisplayName("Drag and Drop app - Create New App, Landing, New Page Icon and Create App screenshots")
+	void dragAndDropAppScreenshots(@PWPage Page page) throws Exception {
 		loginNativeAdmin(page);
 		skipIfVersionMatch(page);
-		screenshots.start("DragAndDrop");
-		openAppLibraryFromHome(page);
-		screenshots.captureAndHighlight("testidelement", AppPageUtils.CREATE_NEW_APP_DATA_TEST_ID, "CreateNewApp");
-		screenshots.completeAndCompare("DragAndDropApp");
-	}
 
-	@Test
-	@DisplayName("Drag and Drop app - Landing screenshot")
-	void landingScreenshot(@PWPage Page page) throws Exception {
-		loginNativeAdmin(page);
-		skipIfVersionMatch(page);
-		screenshots.start("DragAndDrop");
-		openAppLibraryFromHome(page);
-		AppPageUtils.clickOnCreateNewAppButton(page);
-		screenshots.captureScreenshot("DragAndDropLanding");
-		screenshots.completeAndCompare("DragAndDropApp");
-	}
-
-	@Test
-	@DisplayName("Documenation- New Page Icon - Drag and Drop app")
-	void newPageIconScreenshot(@PWPage Page page) throws Exception {
-		loginAdmin(page);
-		skipIfVersionMatch(page);
-		screenshots.start("DragAndDrop");
-		openAppLibraryFromHome(page);
-		AppPageUtils.clickOnCreateNewAppButton(page);
-		CreateAppPopupUtils.clickOnGetStartedButton(page, "Drag and Drop");
-		CreateAppPopupUtils.enterAppName(page, "Accordion Settings Test App" + " " + timestamp);
-		CreateAppPopupUtils.clickOnCreateButton(page);
-		appName = CreateAppPopupUtils.userFetchAppName(page);
-		Assertions.assertFalse(appName.isEmpty(), "Fetched App Name is Empty");
-		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
-		LayersPageUtils.clickOnTabInLeftPanel(page, "Layers");
-		screenshots.captureAndHighlight("button", "Add page", "NewPage");
-		screenshots.completeAndCompare("DragAndDropApp");
-	}
-
-	@Test
-	@DisplayName("Documentation for Drag And Drop - Create App")
-	void createAppFormScreenshot(@PWPage Page page) throws Exception {
-		loginAdmin(page);
-		skipIfVersionMatch(page);
-		screenshots.start("DragAndDrop");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.clickOnCreateNewAppButton(page);
-		CreateAppPopupUtils.clickOnGetStartedButton(page, "Drag and Drop");
-		CreateAppPopupUtils.enterAppName(page, "Drag and Drop test" + " " + timestamp);
-		CreateAppPopupUtils.enterAppDescription(page, "Test app");
-		CreateAppPopupUtils.enterTags(page, "test");
-		screenshots.captureScreenshot("CreateApp");
-		screenshots.completeAndCompare("DragAndDrop");
+		// each former test is a step, run in order; the first failure ends the test
+		Steps.run(
+				Steps.step("createNewAppScreenshot", () -> {
+					screenshots.start("DragAndDrop");
+					openAppLibraryFromHome(page);
+					screenshots.captureAndHighlight("testidelement", AppPageUtils.CREATE_NEW_APP_DATA_TEST_ID, "CreateNewApp");
+					screenshots.completeAndCompare("DragAndDropApp");
+				}),
+				Steps.step("landingScreenshot", () -> {
+					openAppLibraryFromHome(page);
+					AppPageUtils.clickOnCreateNewAppButton(page);
+					screenshots.captureScreenshot("DragAndDropLanding");
+					screenshots.completeAndCompare("DragAndDropApp");
+				}),
+				Steps.step("newPageIconScreenshot", () -> {
+					// former newPageIconScreenshot (as the admin)
+					logout(page);
+					loginAdmin(page);
+					openAppLibraryFromHome(page);
+					AppPageUtils.clickOnCreateNewAppButton(page);
+					CreateAppPopupUtils.clickOnGetStartedButton(page, "Drag and Drop");
+					CreateAppPopupUtils.enterAppName(page, "Accordion Settings Test App" + " " + timestamp);
+					CreateAppPopupUtils.clickOnCreateButton(page);
+					appName = CreateAppPopupUtils.userFetchAppName(page);
+					Assertions.assertFalse(appName.isEmpty(), "Fetched App Name is Empty");
+					DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
+					LayersPageUtils.clickOnTabInLeftPanel(page, "Layers");
+					screenshots.captureAndHighlight("button", "Add page", "NewPage");
+					screenshots.completeAndCompare("DragAndDropApp");
+				}),
+				Steps.step("createAppFormScreenshot", () -> {
+					// former createAppFormScreenshot, from the home page
+					HomePageUtils.navigateToHomePage(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenAppLibrary(page);
+					AppPageUtils.clickOnCreateNewAppButton(page);
+					CreateAppPopupUtils.clickOnGetStartedButton(page, "Drag and Drop");
+					CreateAppPopupUtils.enterAppName(page, "Drag and Drop test" + " " + timestamp);
+					CreateAppPopupUtils.enterAppDescription(page, "Test app");
+					CreateAppPopupUtils.enterTags(page, "test");
+					screenshots.captureScreenshot("CreateApp");
+					screenshots.completeAndCompare("DragAndDrop");
+				}));
 	}
 }

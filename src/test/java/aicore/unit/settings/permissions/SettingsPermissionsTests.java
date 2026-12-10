@@ -4,6 +4,7 @@ import aicore.utils.TestTags;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -15,8 +16,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import com.microsoft.playwright.Page;
 
@@ -25,6 +24,7 @@ import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
@@ -65,11 +65,19 @@ public class SettingsPermissionsTests extends AbstractPlaywrightTestBase {
 	private String timestamp;
 	/** The page the tests run on (set in setup) */
 	private Page page;
-
 	@BeforeEach
 	void setup(@PWPage Page page) {
 		clearTrackedResources();
 		timestamp = CommonUtils.getTimeStampName();
+		// the Author uploads the zips, but can't delete an engine with the same fixed id that an earlier run left
+		// under another owner (the upload then fails with "Engine id already exists"): remove leftovers as the admin
+		loginNativeAdmin(page);
+		for (Item item : ITEMS) {
+			if (item.fileName() != null) {
+				SemossApi.deleteEngineLeftFromZip(page, item.fileName());
+			}
+		}
+		logout(page);
 		loginAuthor(page);
 		this.page = page;
 	}
@@ -77,6 +85,9 @@ public class SettingsPermissionsTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		try {
+			// the Author owns what the test created; a failure may have left the Editor or Read user logged in
+			logout(page);
+			loginAuthor(page);
 			HomePageUtils.navigateToHomePage(page);
 			// @DeleteCreatedTestApp
 			deleteCreatedApp(page);
@@ -87,109 +98,122 @@ public class SettingsPermissionsTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
-	@ParameterizedTest(name = "Validate user access permissions of ''{0}''")
-	@DisplayName("Validate user access permissions of '<CATALOG>'")
+	/**
+	 * Every catalog item of the former tests, with the steps that differ between them: the five engine rows of
+	 * validateUserAccessPermissionsOfCatalog, the Guardrail row of validateUserAccessPermissionsOfGuardrail (some
+	 * steps commented out in the feature due to bug #2762) and validateUserAccessPermissionsOfApps
+	 */
+	private enum Variant {
+		ENGINE, GUARDRAIL, APP
+	}
+
+	private record Item(String catalog, String fileName, String catalogName, Variant variant) {
+	}
+
+	private static final List<Item> ITEMS = List.of(
+			new Item("Model", "Model/Llama3-70B-Instruct.zip", "Llama3-70B-Instruct", Variant.ENGINE),
+			new Item("Database", "Database/TestDatabase.zip", "TestDatabase", Variant.ENGINE),
+			new Item("Function", "Function/weatherFunctionTest.zip", "WeatherFunctionTest", Variant.ENGINE),
+			new Item("Storage", "Storage/Localminio.zip", "localminio", Variant.ENGINE),
+			new Item("Vector", "VectorDatabase/TestVector.zip", "TestVector", Variant.ENGINE),
+			new Item("Guardrail", "Guardrail/Gliner.zip", "Gliner", Variant.GUARDRAIL),
+			new Item(APP, null, null, Variant.APP));
+
+	/**
+	 * The permission scenarios of every catalog type and of apps in one test (replaces the five rows of
+	 * validateUserAccessPermissionsOfCatalog, validateUserAccessPermissionsOfGuardrail and
+	 * validateUserAccessPermissionsOfApps). Each former test switched Author, Editor, Read, Author; here each user
+	 * logs in once and does its part for every item in turn. The first failure ends the test.
+	 */
+	@Test
+	@DisplayName("Validate user access permissions of Model, Database, Function, Storage, Vector, Guardrail and Apps")
 	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	@ResourceUploadLock(TestResources.WEATHER_FUNC_ZIP)
 	@ResourceUploadLock(TestResources.LOCAL_MINIO_ZIP)
 	@ResourceUploadLock(TestResources.TEST_VECTOR_ZIP)
-	@CsvSource({
-			"Model, Add Model, Model/Llama3-70B-Instruct.zip, Llama3-70B-Instruct",
-			"Database, Add Database, Database/TestDatabase.zip, TestDatabase",
-			"Function, Add Function, Function/weatherFunctionTest.zip, WeatherFunctionTest",
-			"Storage, Add Storage, Storage/Localminio.zip, localminio",
-			"Vector, Add Vector, VectorDatabase/TestVector.zip, TestVector" })
-	void validateUserAccessPermissionsOfCatalog(String catalog, String buttonName, String fileName,
-			String catalogName, @PWPage Page page) throws InterruptedException {
-		String catalogId = createCatalogFromZip(page, catalog, catalogName, fileName);
-
-		// Author adds Editor and Read users
-		openCatalogMembers(page, catalog, catalogId);
-		addMemberWithRole("Editor");
-		addMemberWithRole("Read");
-		verifyUsersWithPermissions(EXPECTED_USER_PERMISSIONS);
-		verifyPermissionDateWithUserAddedTime(PERMISSION_DATE_ROLES);
-
-		// Editor
-		logout(page);
-		loginEditor(page);
-		openCatalogMembers(page, catalog, catalogId);
-		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Read");
-		SettingsPermissionsPageUtils.changeUserRole(page, "Read-Only", "Editor");
-		verifyRoleChangedInMembersList("Editor");
-		SettingsPermissionsPageUtils.changeUserRole(page, "Editor", "Read-Only");
-		verifyRoleChangedInMembersList("Read-Only");
-		// the Read user is listed (as Read-Only again); the editor removes them and adds them back below
-		SettingsPermissionsPageUtils.deleteUserFromMembersList(page, "Read-Only");
-		verifyRoleUserRemovedFromMembersList("Read-Only");
-		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Author");
-		verifyOptionDisabledForRole("Editor", "Edit", "Author");
-		verifyOptionDisabledForRole("Editor", "Delete", "Author");
-		addMemberWithRole("Read");
-
-		// Read: cannot see or change the members (no Access Control tab)
-		logout(page);
-		loginReadOnly(page);
-		verifyAccessControlNotOffered(page, catalog, catalogId);
-
-		// Author
-		logout(page);
-		loginAuthor(page);
-		openCatalogMembers(page, catalog, catalogId);
-		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Editor");
-		SettingsPermissionsPageUtils.changeUserRole(page, "Editor", "Read-Only");
-		verifyRoleChangedInMembersList("Read-Only");
-		SettingsPermissionsPageUtils.deleteUserFromMembersList(page, "Read-Only");
-		verifyRoleUserRemovedFromMembersList("Read-Only");
-	}
-
-	// Some steps are commented out in the feature due to bug #2762; they are omitted here as well.
-	@ParameterizedTest(name = "Validate user access permissions of ''{0}''")
-	@DisplayName("Validate user access permissions of '<CATALOG>' (Guardrail)")
 	@ResourceUploadLock(TestResources.GLINER_ZIP)
-	@CsvSource({ "Guardrail, Add Guardrail, Guardrail/Gliner.zip, Gliner" })
-	void validateUserAccessPermissionsOfGuardrail(String catalog, String buttonName, String fileName,
-			String catalogName, @PWPage Page page) throws InterruptedException {
-		String catalogId = createCatalogFromZip(page, catalog, catalogName, fileName);
+	void validateUserAccessPermissions(@PWPage Page page) {
+		Map<Item, String> ids = new LinkedHashMap<>();
 
-		// Author adds Editor and Read users
-		openCatalogMembers(page, catalog, catalogId);
-		addMemberWithRole("Editor");
-		addMemberWithRole("Read");
-		verifyUsersWithPermissions(EXPECTED_USER_PERMISSIONS);
-		verifyPermissionDateWithUserAddedTime(PERMISSION_DATE_ROLES);
+		// Author creates each item and adds Editor and Read users (right after creating it: the Author's
+		// permission date is checked against the current time)
+		Steps.forEachCase(ITEMS, item -> item.catalog() + " - Author adds Editor and Read users", item -> {
+			String id = item.variant() == Variant.APP ? createApp(page)
+					: createCatalogFromZip(page, item.catalog(), item.catalogName(), item.fileName());
+			ids.put(item, id);
+			openCatalogMembers(page, item.catalog(), id);
+			addMemberWithRole("Editor");
+			addMemberWithRole("Read");
+			verifyUsersWithPermissions(EXPECTED_USER_PERMISSIONS);
+			verifyPermissionDateWithUserAddedTime(PERMISSION_DATE_ROLES);
+		});
 
 		// Editor
 		logout(page);
 		loginEditor(page);
-		openCatalogMembers(page, catalog, catalogId);
-		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Read");
-		SettingsPermissionsPageUtils.changeUserRole(page, "Read-Only", "Editor");
-		verifyRoleChangedInMembersList("Editor");
-		SettingsPermissionsPageUtils.changeUserRole(page, "Editor", "Read-Only");
-		verifyRoleChangedInMembersList("Read-Only");
-		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Author");
-		verifyOptionDisabledForRole("Editor", "Edit", "Author");
-		verifyOptionDisabledForRole("Editor", "Delete", "Author");
+		Steps.forEachCase(ITEMS, item -> item.catalog() + " - Editor", item -> editorSteps(page, item, ids.get(item)));
 
 		// Read: cannot see or change the members (no Access Control tab)
 		logout(page);
 		loginReadOnly(page);
-		verifyAccessControlNotOffered(page, catalog, catalogId);
+		Steps.forEachCase(ITEMS, item -> item.catalog() + " - Read",
+				item -> verifyAccessControlNotOffered(page, item.catalog(), ids.get(item)));
 
 		// Author
 		logout(page);
 		loginAuthor(page);
-		openCatalogMembers(page, catalog, catalogId);
-		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Editor");
-		SettingsPermissionsPageUtils.changeUserRole(page, "Editor", "Read-Only");
-		verifyRoleChangedInMembersList("Read-Only");
+		Steps.forEachCase(ITEMS, item -> item.catalog() + " - Author", item -> {
+			openCatalogMembers(page, item.catalog(), ids.get(item));
+			SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Editor");
+			SettingsPermissionsPageUtils.changeUserRole(page, "Editor", "Read-Only");
+			verifyRoleChangedInMembersList("Read-Only");
+			if (item.variant() != Variant.GUARDRAIL) {
+				SettingsPermissionsPageUtils.deleteUserFromMembersList(page, "Read-Only");
+				verifyRoleUserRemovedFromMembersList("Read-Only");
+			}
+		});
 	}
 
-	@Test
-	@DisplayName("Validate user access permissions of Apps")
-	void validateUserAccessPermissionsOfApps(@PWPage Page page) throws InterruptedException {
+	/** The Editor's part: changes the Read user's role and back, cannot edit or remove the Author */
+	private void editorSteps(Page page, Item item, String id) throws InterruptedException {
+		openCatalogMembers(page, item.catalog(), id);
+		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Read");
+		SettingsPermissionsPageUtils.changeUserRole(page, "Read-Only", "Editor");
+		verifyRoleChangedInMembersList("Editor");
+		switch (item.variant()) {
+		case ENGINE:
+			SettingsPermissionsPageUtils.changeUserRole(page, "Editor", "Read-Only");
+			verifyRoleChangedInMembersList("Read-Only");
+			// the Read user is listed (as Read-Only again); the editor removes them and adds them back below
+			SettingsPermissionsPageUtils.deleteUserFromMembersList(page, "Read-Only");
+			verifyRoleUserRemovedFromMembersList("Read-Only");
+			SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Author");
+			verifyOptionDisabledForRole("Editor", "Edit", "Author");
+			verifyOptionDisabledForRole("Editor", "Delete", "Author");
+			addMemberWithRole("Read");
+			break;
+		case GUARDRAIL:
+			SettingsPermissionsPageUtils.changeUserRole(page, "Editor", "Read-Only");
+			verifyRoleChangedInMembersList("Read-Only");
+			SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Author");
+			verifyOptionDisabledForRole("Editor", "Edit", "Author");
+			verifyOptionDisabledForRole("Editor", "Delete", "Author");
+			break;
+		case APP:
+			SettingsPermissionsPageUtils.deleteUserFromMembersList(page, "Editor");
+			verifyRoleUserRemovedFromMembersList("Editor");
+			SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Author");
+			// the editor cannot edit or remove the author
+			verifyIconDisabled("Author", "delete");
+			verifyIconDisabled("Author", "edit");
+			addMemberWithRole("Read");
+			break;
+		}
+	}
+
+	/** Creates the app of the Apps scenario through the UI; returns its id */
+	private String createApp(Page page) {
 		// unique, so the settings search cannot pick up an app left by an earlier run
 		String appName = "Test App permissions " + timestamp;
 
@@ -205,44 +229,7 @@ public class SettingsPermissionsTests extends AbstractPlaywrightTestBase {
 		Assertions.assertFalse(fetchedAppName.isEmpty(), "Fetched App Name is Empty");
 		List<String> appIds = SemossApi.appIdsByName(page, appName);
 		Assertions.assertEquals(1, appIds.size(), "Expected one app named " + appName + ", found " + appIds);
-		String appId = appIds.get(0);
-
-		// Author adds Editor and Read users
-		openCatalogMembers(page, APP, appId);
-		addMemberWithRole("Editor");
-		addMemberWithRole("Read");
-		verifyUsersWithPermissions(EXPECTED_USER_PERMISSIONS);
-		verifyPermissionDateWithUserAddedTime(PERMISSION_DATE_ROLES);
-
-		// Editor
-		logout(page);
-		loginEditor(page);
-		openCatalogMembers(page, APP, appId);
-		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Read");
-		SettingsPermissionsPageUtils.changeUserRole(page, "Read-Only", "Editor");
-		verifyRoleChangedInMembersList("Editor");
-		SettingsPermissionsPageUtils.deleteUserFromMembersList(page, "Editor");
-		verifyRoleUserRemovedFromMembersList("Editor");
-		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Author");
-		// the editor cannot edit or remove the author
-		verifyIconDisabled("Author", "delete");
-		verifyIconDisabled("Author", "edit");
-		addMemberWithRole("Read");
-
-		// Read: cannot see or change the members (no Access Control tab)
-		logout(page);
-		loginReadOnly(page);
-		verifyAccessControlNotOffered(page, APP, appId);
-
-		// Author
-		logout(page);
-		loginAuthor(page);
-		openCatalogMembers(page, APP, appId);
-		SettingsPermissionsPageUtils.searchUserInUserSearchbar(page, "Editor");
-		SettingsPermissionsPageUtils.changeUserRole(page, "Editor", "Read-Only");
-		verifyRoleChangedInMembersList("Read-Only");
-		SettingsPermissionsPageUtils.deleteUserFromMembersList(page, "Read-Only");
-		verifyRoleUserRemovedFromMembersList("Read-Only");
+		return appIds.get(0);
 	}
 
 	/** Precondition for the permission checks, so through the API as the logged-in Author; returns its id */

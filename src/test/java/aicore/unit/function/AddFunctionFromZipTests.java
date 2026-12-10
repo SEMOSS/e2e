@@ -53,12 +53,13 @@ public class AddFunctionFromZipTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 	
+	/** The Change Access pop-up's contents and Cancel, then a request through it (they share the upload + editor setup) */
 	@Test
 	@ResourceUploadLock(TestResources.WEATHER_FUNC_ZIP)
-	void testValidateChangeAccessPopup(@PWPage Page page) throws InterruptedException {
-		logger.info("TESTING: testValidateChangeAccessPopup");
+	void testChangeAccessPopupAndRequest(@PWPage Page page) throws InterruptedException {
+		logger.info("TESTING: testChangeAccessPopupAndRequest");
 		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page); 
+		MainMenuUtils.clickOnOpenFunction(page);
 		// if there are multiple functions, ours may be not visible without scrolling or searching
 		// this will let us filter out the list of functions so we can 'see' ours
 		GeneralFunctionPageUtils.searchForFunction(page, TestResources.WEATHER_FUNC_NAME);
@@ -69,44 +70,22 @@ public class AddFunctionFromZipTests extends AbstractPlaywrightTestBase {
 		logout(page);
 		loginEditor(page);
 		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page); 
+		MainMenuUtils.clickOnOpenFunction(page);
 		AddFunctionPageUtils.searchFunctionCatalog(page, "WeatherFunctionTest");
 		AddFunctionPageUtils.selectFunctionFromSearchOptions(page, "WeatherFunctionTest");
 		FunctionAccessSettingsUtils.clickOnChangeAccessTab(page);
 		List<String> popupOptions = List.of("Author", "Editor", "Read-Only", "Comment Box", "Cancel Button", "Request Button");
 		FunctionTestUtils.verifyPopupWithSelectOptions(page, "Change Access", popupOptions);
 		StoragePageUtils.clickOnCancelButton(page);
-		logout(page);
-		// log back in as admin for subsequent tests
-		loginNativeAdmin(page);
-	}
-	
-	@Test
-	@ResourceUploadLock(TestResources.WEATHER_FUNC_ZIP)
-	void testChangeAccessRequest(@PWPage Page page) throws InterruptedException {
-		logger.info("TESTING: testChangeAccessRequest");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page); 
 
-		// if there are multiple functions, ours may be not visible without scrolling or searching
-		// this will let us filter out the list of functions so we can 'see' ours
-		GeneralFunctionPageUtils.searchForFunction(page, TestResources.WEATHER_FUNC_NAME);
-		GeneralFunctionPageUtils.clickOnFunction(page, TestResources.WEATHER_FUNC_NAME);
-		SettingsModelPageUtils.clickOnAccessControl(page);
-		FunctionAccessSettingsUtils.clickOnAddMembersForFunction(page);
-		FunctionAccessSettingsUtils.searchAndAddMemberForFunction(page, "Editor");
-		logout(page);
-		loginEditor(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page); 
-		AddFunctionPageUtils.searchFunctionCatalog(page, "WeatherFunctionTest");
-		AddFunctionPageUtils.selectFunctionFromSearchOptions(page, "WeatherFunctionTest");
+		// request access
 		FunctionAccessSettingsUtils.clickOnChangeAccessTab(page);
 		RequestAccessPopupUtils.selectAccessType(page, "author");
 		RequestAccessPopupUtils.enterComment(page, "Access Request");
 		RequestAccessPopupUtils.clickOnRequestButton(page);
 		FunctionTestUtils.verifyUserSeesSuccessfulRequestToastMessage(page, "Successfully requested access to engine");
 		logout(page);
+		// log back in as admin for the cleanup
 		loginNativeAdmin(page);
 	}
 }

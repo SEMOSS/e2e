@@ -3,6 +3,8 @@ package aicore.unit.database.add;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 
 import aicore.pages.database.AddDatabaseFormUtils;
+import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AICoreAllureLabels;
 import aicore.utils.AbstractPlaywrightTestBase;
@@ -21,6 +24,7 @@ import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
+import aicore.utils.Steps;
 import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
@@ -31,6 +35,9 @@ import io.qameta.allure.Feature;
 @Epic(AICoreAllureLabels.DATABASE_EPIC)
 @Feature(AICoreAllureLabels.ADD_DATABASE_FEATURE)
 public class AddDatabaseTests extends AbstractPlaywrightTestBase {
+
+	/** Databases this test created, deleted in teardown in case the test stopped before deleting them */
+	private final List<String> createdDbIds = new ArrayList<>();
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
@@ -43,12 +50,33 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
+		for (String id : createdDbIds) {
+			CommonUtils.deleteCatalogForCleanup(page, id); // failures are logged
+		}
+		createdDbIds.clear();
 		logout(page);
 	}
 	
-    @DisplayName("Add H2 Database")
+	/**
+	 * Both connection databases in one test (was testAddH2 and testAddSQLite, each logging in and opening the add
+	 * page). The SQLite one starts from a fresh add page. A failure in the first ends the test.
+	 */
+	@DisplayName("Add H2 and SQLite Databases")
 	@Test
-	public void testAddH2(@PWPage Page page) throws IOException {
+	public void testAddH2AndSQLite(@PWPage Page page) {
+		Steps.run(
+				Steps.step("Add H2 Database", () -> testAddH2(page)),
+				Steps.step("Add SQLite Database", () -> {
+					HomePageUtils.navigateToHomePage(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenDatabase(page);
+					AddDatabaseFormUtils.clickAddDatabaseButton(page);
+					assertTrue(AddCatalogPageBaseUtils.isSearchBarPresent(page));
+					testAddSQLite(page);
+				}));
+	}
+
+	private void testAddH2(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String dbType = "H2";
 
@@ -83,14 +111,13 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
 		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
+		createdDbIds.add(dbID);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
 	}
 
-    @DisplayName("Add SQLite Database")
-	@Test
-	public void testAddSQLite(@PWPage Page page) throws IOException {
+	private void testAddSQLite(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 
 		// add db options
@@ -121,6 +148,7 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
 		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
+		createdDbIds.add(dbID);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -136,6 +164,7 @@ public class AddDatabaseTests extends AbstractPlaywrightTestBase {
 		String fileName = TestResources.TEST_DATABASE_ZIP;
 //		acquireTestDatabaseZipLock(()-> 
 		String dbID = DatabaseTestUtils.uploadDatabaseZipThroughUi(page, dbName, fileName);
+		createdDbIds.add(dbID);
 
 		// delete db
 //		releaseTestDatabaseZipLock(() ->

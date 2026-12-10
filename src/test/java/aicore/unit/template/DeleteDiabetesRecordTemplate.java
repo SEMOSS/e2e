@@ -65,14 +65,7 @@ public class DeleteDiabetesRecordTemplate extends AbstractPlaywrightTestBase{
 	    NotebookPageUtils.checkDatabaseOutput(page);
 	}
 	
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	public void DeleteDiabetesRecordTemplate_test (@PWPage Page page) {
-		
-		runNotebook(page);	
-	}
-
-	
+	// running the template's notebook (runNotebook) is covered here; no separate test for it
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	public void DeleteDiabetesRecordTemplateExist_test (@PWPage Page page) {

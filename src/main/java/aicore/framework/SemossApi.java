@@ -198,20 +198,29 @@ public final class SemossApi {
 	}
 
 	/**
+	 * Deletes the engine a test zip creates (its id is fixed in the zip) if an earlier run left it behind, as the
+	 * logged-in user: as its owner, or through the admin delete when the user is an admin. Nothing happens when there
+	 * is no such engine, or when the user may not delete it (the upload then reports the clash).
+	 */
+	public static void deleteEngineLeftFromZip(Page page, String zipFileName) {
+		engineIdInZip(Paths.get(TEST_DATA_DIR + zipFileName)).ifPresent(id -> {
+			try {
+				deleteEngineById(page, id);
+				logger.info("Deleted engine {} left by an earlier run before uploading {}", id, zipFileName);
+			} catch (RuntimeException e) {
+				// usual case: nothing left over
+				logger.debug("No engine {} deleted before upload: {}", id, e.getMessage());
+			}
+		});
+	}
+
+	/**
 	 * Uploads an engine zip (path under {@link #TEST_DATA_DIR}) as the logged-in user and returns the new engine id.
 	 * The test zips carry a fixed engine id, so an engine left by an earlier run is deleted first.
 	 */
 	public static String uploadEngineZip(Page page, String zipFileName, String engineType) {
 		Path zip = Paths.get(TEST_DATA_DIR + zipFileName);
-		engineIdInZip(zip).ifPresent(id -> {
-			try {
-				deleteEngineById(page, id);
-				logger.info("Deleted engine {} left by an earlier run before uploading {}", id, zipFileName);
-			} catch (RuntimeException e) {
-				// usual case: nothing left over. Otherwise (e.g. another user's engine) the upload reports the clash
-				logger.debug("No engine {} deleted before upload: {}", id, e.getMessage());
-			}
-		});
+		deleteEngineLeftFromZip(page, zipFileName);
 		// files are uploaded into an insight's space, then imported from there
 		String insightId = post(page, "api/engine/runPixel",
 				RequestOptions.create().setForm(FormData.create().set("expression", "1+1;").set("insightId", "new")))

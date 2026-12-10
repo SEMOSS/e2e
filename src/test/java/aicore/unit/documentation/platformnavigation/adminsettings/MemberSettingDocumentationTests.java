@@ -1,5 +1,7 @@
 package aicore.unit.documentation.platformnavigation.adminsettings;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -26,6 +28,7 @@ import aicore.utils.settings.SettingsPageUtils;
  * Scenario tags: @LoginWithAdmin @SkipIfVersionMatch @Documentation
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class MemberSettingDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final Logger logger = LogManager.getLogger(MemberSettingDocumentationTests.class);
@@ -45,8 +48,13 @@ public class MemberSettingDocumentationTests extends AbstractPlaywrightTestBase 
 		logout(page);
 	}
 
+	/**
+	 * Member Settings page and its Add Member form. Replaces the former tests settingsMemberSettings and
+	 * settingsMemberSettingsAddAdminDetails: both ended on the same open Add Member form, so its two screenshots
+	 * (AddMemberform, AddAdminDetails) are taken from one walk-through.
+	 */
 	@Test
-	@DisplayName("Settings - Member Settings")
+	@DisplayName("Settings - Member Settings page and Add Member form")
 	void settingsMemberSettings(@PWPage Page page) throws Exception {
 		screenshots.start("PlatformNavigation/AdminSettings/Member Settings");
 		MainMenuUtils.openMainMenu(page);
@@ -61,17 +69,9 @@ public class MemberSettingDocumentationTests extends AbstractPlaywrightTestBase 
 		UserManagementPageUtils.clickAddUserButton(page);
 		screenshots.captureFormScreenshot("AddMemberform");
 		screenshots.completeAndCompare("Member Settings");
-	}
 
-	@Test
-	@DisplayName("Settings - Member Settings")
-	void settingsMemberSettingsAddAdminDetails(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/AdminSettings/Member Settings");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenSettings(page);
-		enableAdminMode(page);
-		clickOnCard(page, "Member Settings");
-		UserManagementPageUtils.clickAddUserButton(page);
+		// former settingsMemberSettingsAddAdminDetails: the same Add Member form
+		screenshots.resetViewport();
 		screenshots.captureFormScreenshot("AddAdminDetails");
 		screenshots.completeAndCompare("AdminSettings");
 	}

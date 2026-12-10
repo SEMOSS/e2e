@@ -12,8 +12,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -86,36 +85,21 @@ public class VectorSettingTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
-	@ParameterizedTest(name = "Create vector: {1}")
-	@DisplayName("Create vector")
-	@CsvSource({
-			"FAISS, FAISS Vector DB01, Catalog, Token, 510, 17",
-			"FAISS, FAISS Vector DB02, Catalog, Page by page, 512, 19",
-			"FAISS, FAISS Vector DB03, Catalog, Markdown, 512, 15" })
-	void createVector(String connection, String catalogName, String modelName, String chunkingStrategy,
-			String contentLength, String contentOverlap, @PWPage Page page) {
+	/**
+	 * Creates a vector and finds it in the Vector type of Resource Governance (this also covers the former "Create
+	 * vector" outline). One row only: the chunking strategy does not affect the search, and creating a vector with
+	 * each strategy is covered by AddVectorDatabaseTests.
+	 */
+	@Test
+	@DisplayName("Validate Search Functionality")
+	void validateSearchFunctionality(@PWPage Page page) {
+		String catalogName = "FAISS Vector DB01";
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenVector(page);
-		createVectorCatalog(page, connection, catalogName, modelName, chunkingStrategy, contentLength,
-				contentOverlap);
+		createVectorCatalog(page, "FAISS", catalogName, "Catalog", "Token", "510", "17");
 		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		// Toast validation step is commented out in the feature file.
 		VectorCatalogPageUtils.verifyVectorTitle(page, catalogName + timestamp);
-	}
-
-	@ParameterizedTest(name = "Validate Search Functionality: {1}")
-	@DisplayName("Validate Search Functionality")
-	@CsvSource({
-			"FAISS, FAISS Vector DB01, Catalog, Token, 510, 17",
-			"FAISS, FAISS Vector DB02, Catalog, Page by page, 512, 19",
-			"FAISS, FAISS Vector DB03, Catalog, Markdown, 512, 15" })
-	void validateSearchFunctionality(String connection, String catalogName, String modelName,
-			String chunkingStrategy, String contentLength, String contentOverlap, @PWPage Page page) {
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenVector(page);
-		createVectorCatalog(page, connection, catalogName, modelName, chunkingStrategy, contentLength,
-				contentOverlap);
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenSettings(page);

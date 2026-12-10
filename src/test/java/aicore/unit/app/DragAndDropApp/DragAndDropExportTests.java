@@ -73,65 +73,15 @@ public class DragAndDropExportTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	// the block filter test that was here moved to DragAndDrop/blocks/BlocksPageContentValidation: it needs no database
+	/**
+	 * Imports the database into a notebook once and exports its frame both ways: as a csv export file in the app
+	 * (Create Export) and as a direct tsv download (Export Data with Direct Export on)
+	 */
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	@Test
-	@DisplayName("Validate Export Data functionality")
+	@DisplayName("Validate Export Data and Direct Export Data functionality")
 	public void testExportDataFunctionality(@PWPage Page page) throws Exception {
-		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
-		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
-		NotebookPageUtils.clickOnNotebooksOption(page);
-		NotebookPageUtils.clickOnCreateNewNotebook(page);
-		NotebookPageUtils.enterQueryName(page, "Test");
-		NotebookPageUtils.clickOnQuerySubmitButton(page);
-		NotebookPageUtils.mouseHoverOnNotebookHiddenOptions(page);
-		NotebookPageUtils.clickOnHiddenNotebookOption(page, "Import Data");
-		NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
-		NotebookPageUtils.selectDatabaseFromDropdown(page, catalogName);
-		List<String> uiColumns = NotebookPageUtils.checkColumnNamesOnUI(page);
-		Assertions.assertEquals(NotebookPageUtils.sortedColumnNames(REFRESHED_METADATA_COLUMNS), uiColumns,
-				"columns are not matching");
-		NotebookPageUtils.selectAllColumns(page);
-		NotebookPageUtils.clickOnImportButton(page);
-		NotebookPageUtils.deleteFirstCell(page);
-		NotebookPageUtils.selectTypeFromDropdown(page, "Python");
-		NotebookPageUtils.enterDataLimit(page, "20");
-		NotebookPageUtils.clickOnRunCellButton(page);
-		frameID = NotebookPageUtils.getFrameID(page);
-		NotebookPageUtils.getNotebookOutputTableHeader(page);
-		AppExportPageUtils.clickOnExportOption(page);
-		boolean isExportDataSectionVisible = AppExportPageUtils.isExportDataSectionVisible(page);
-		Assertions.assertTrue(isExportDataSectionVisible, "Export Data section is not visible");
-		AppExportPageUtils.selectFrameForExportData(page, frameID);
-		AppExportPageUtils.selectFileTypeAs(page, "csv");
-		AppExportPageUtils.clickOnExportOption(page, "Create Export Button");
-		boolean isFileExported = AppExportPageUtils.isExportedFileVisibleInNotebookSection(page, frameID,
-				"csv");
-		Assertions.assertTrue(isFileExported, "Exported file is not visible in Notebook section");
-
-	}
-
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@Test
-	@DisplayName("Validate Block Filter functionality")
-	public void testBlockFilterFunctionality(@PWPage Page page) throws Exception {
-		// block sections; "Most Used Components" only narrows the blocks shown and has no heading of its own
-		String[] blockFilters = { "Data Charts", "Element", "Input", "Layout", "Text", "Miscellaneous" };
-		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
-		for (String filter : blockFilters) {
-			DragAndDropBlocksPageUtils.clickOnBlocksFilterOption(page);
-			DragAndDropBlocksPageUtils.clickBlockFilterMenuOption(page, filter);
-			DragAndDropBlocksPageUtils.clickApplyBtn(page);
-			boolean isAppliedBlockVisible = DragAndDropBlocksPageUtils.isBlockVisibleForSelectedFilter(page, filter);
-			Assertions.assertTrue(isAppliedBlockVisible,"Blocks are not visible for the selected filter option: " + filter);
-			DragAndDropBlocksPageUtils.clickOnBlocksFilterOption(page);
-			DragAndDropBlocksPageUtils.clickClearAllBtn(page);
-		}
-	}
-
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@Test
-	@DisplayName("Validate Direct Export Data functionality")
-	void testDirectExportFunctionality(@PWPage Page page) throws Exception {
 		String expectedToastMessage = "Exporting data from ";
 		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
 		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
@@ -154,9 +104,22 @@ public class DragAndDropExportTests extends AbstractPlaywrightTestBase {
 		NotebookPageUtils.clickOnRunCellButton(page);
 		frameID = NotebookPageUtils.getFrameID(page);
 		NotebookPageUtils.getNotebookOutputTableHeader(page);
+
+		// export to a csv file in the app
 		AppExportPageUtils.clickOnExportOption(page);
 		boolean isExportDataSectionVisible = AppExportPageUtils.isExportDataSectionVisible(page);
 		Assertions.assertTrue(isExportDataSectionVisible, "Export Data section is not visible");
+		AppExportPageUtils.selectFrameForExportData(page, frameID);
+		AppExportPageUtils.selectFileTypeAs(page, "csv");
+		AppExportPageUtils.clickOnExportOption(page, "Create Export Button");
+		boolean isFileExported = AppExportPageUtils.isExportedFileVisibleInNotebookSection(page, frameID,
+				"csv");
+		Assertions.assertTrue(isFileExported, "Exported csv file is not visible in Notebook section");
+
+		// direct export of the same frame as a tsv download
+		AppExportPageUtils.clickOnExportOption(page);
+		Assertions.assertTrue(AppExportPageUtils.isExportDataSectionVisible(page),
+				"Export Data section is not visible for the direct export");
 		AppExportPageUtils.selectFrameForExportData(page, frameID);
 		AppExportPageUtils.selectFileTypeAs(page, "tsv");
 		AppExportPageUtils.setDirectExportToggle(page, "Turn ON");
@@ -171,6 +134,6 @@ public class DragAndDropExportTests extends AbstractPlaywrightTestBase {
 		// verify file display in notebook section
 		boolean isExportedFileVisible = AppExportPageUtils.isExportedFileVisibleInNotebookSection(page, frameID,
 				"tsv");
-		Assertions.assertTrue(isExportedFileVisible, "Exported file is not visible in Notebook section");
+		Assertions.assertTrue(isExportedFileVisible, "Exported tsv file is not visible in Notebook section");
 	}
 }

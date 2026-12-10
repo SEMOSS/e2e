@@ -1,5 +1,7 @@
 package aicore.unit.documentation.buildingapps.lowcode;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -35,6 +37,7 @@ import aicore.utils.page.app.NotebookPageUtils;
  * TestDatabase catalog is intentionally left in place; only the created app is deleted.
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class DragAndDropModelCatalogDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private String timestamp;

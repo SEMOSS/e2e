@@ -1,5 +1,7 @@
 package aicore.unit.documentation.platformnavigation;
 
+import org.junit.jupiter.api.extension.ExtendWith;
+import aicore.utils.extensions.DocumentationVersionCondition;
 import aicore.utils.TestTags;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +31,7 @@ import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.RequestAccessPopupUtils;
 import aicore.utils.StoragePageUtils;
 import aicore.utils.TestResourceTrackerHelper;
@@ -41,6 +44,7 @@ import aicore.pages.EmbedDocumentPageUtils;
  * except "Create a Function Form Document" (which creates no catalog, so the shared tearDown cleanup is a no-op).
  */
 @Tag(TestTags.DOCUMENTATION)
+@ExtendWith(DocumentationVersionCondition.class)
 public class FunctionCatalogDocumentationTests extends AbstractPlaywrightTestBase {
 
 	private static final Logger logger = LogManager.getLogger(FunctionCatalogDocumentationTests.class);
@@ -72,254 +76,190 @@ public class FunctionCatalogDocumentationTests extends AbstractPlaywrightTestBas
 		logout(page);
 	}
 
+	/**
+	 * The Add Function page and forms, creating, sharing and requesting access to REST and zip functions, editing a
+	 * function and discoverable functions. Replaces the former tests functionEngineCaptureAzureDocumentIntelligenceForm,
+	 * functionEngineProperties and functionEnginePropertiesCreateButton (the same Azure Document Intelligence form),
+	 * createAFunctionFormDocument, functionEngineAddZipDocument, createFunctionCaptureAccessControlScreenshot and
+	 * createFunctionCaptureRequestAccessScreenshot (one REST function: the request is the next steps after the access
+	 * control screenshot), createAFunction, and functionEngineEditInterfaceDocument,
+	 * functionEnginesFunctionAccessControlDocumentation and functionEnginesDiscoverableFunctionDocumentation (one
+	 * function uploaded from zip instead of three). Where two former tests wrote the same file (create_func,
+	 * functionAccessControl), the one that ran last before still runs last.
+	 */
 	@Test
-	@DisplayName("Create a Function")
-	void createAFunction(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		screenshots.captureAndHighlight("button", "Function");
-		MainMenuUtils.clickOnOpenFunction(page);
-		screenshots.captureAndHighlight("button", "Add Function");
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		screenshots.captureScreenshot("Function Options");
-		fillRestFunctionForm(page, "TestFunction", "WeatherFunction");
-		screenshots.captureAndHighlight("buttontype", "submit", "Create function");
-		AddFunctionFormUtils.clickOnConnectButton(page);
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		verifySuccessToastMessage(page, FUNCTION_ADDED_TOAST);
-		// Export is in the header's Actions menu; details are edited in the Settings tab
-		screenshots.captureAndHighlight("button", "Actions", "Export");
-		screenshots.captureAndHighlight("tab", "Settings", "Edit");
-		screenshots.captureAndHighlight("button", "Access Control");
-		AppSettingsPageUtils.clickOnAccessControlButton(page);
-		screenshots.captureAndHighlight("text", "Pending Requests");
-		AICorePageUtils.clickOnTabButton(page, "Usage");
-		screenshots.captureAndHighlight("tab", "Usage");
-		EditMetadataPageUtils.clickEditIcon(page);
-		screenshots.captureFormScreenshot("Edit Function Options");
-		EditMetadataPageUtils.clickOnClose(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, "Function");
-		logout(page);
-		loginEditor(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnDiscoverableFunctionsButton(page);
-		screenshots.captureAndHighlight("button", "Discoverable Functions");
-		verifyFunctionNameInCatalog(page, "TestFunction");
-		AddFunctionPageUtils.clickOnFunctionNameInCatalog(page, "TestFunction", timestamp);
-		screenshots.captureScreenshot("Request Access");
-		EmbedDocumentPageUtils.clickOnRequestAccessButton(page);
-		RequestAccessPopupUtils.selectAccessType(page, "author");
-		screenshots.captureScreenshot("Access Request");
-		RequestAccessPopupUtils.clickOnRequestButton(page);
-		logout(page);
-		loginAdmin(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		uploadFile(page, "Function/weatherFunctionTest.zip");
-		screenshots.captureScreenshot("Function ZIP");
-		StoragePageUtils.clickOnButton(page, "Close");
-		MainMenuUtils.openMainMenu(page);
-		screenshots.completeAndCompare("Function Catalog");
+	@DisplayName("Function catalog: Add Function forms, create, edit, share and discover functions")
+	void functionCatalogDocumentation(@PWPage Page page) throws Exception {
+		// each former test is a step, run in order; the first failure ends the test
+		Steps.run(
+				Steps.step("functionEngineCaptureAzureDocumentIntelligenceForm, functionEngineProperties and functionEnginePropertiesCreateButton", () -> {
+					// former functionEngineCaptureAzureDocumentIntelligenceForm
+					screenshots.start("PlatformNavigation/Function Catalog");
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenFunction(page);
+					AddFunctionPageUtils.clickOnAddFunctionButton(page);
+					screenshots.captureAndHighlight("testidelement, testidelement",
+							"importPageContent-connect-to-Azure-Document-Intelligence-img,tabs", "azure");
+					screenshots.completeAndCompare("FunctionEngines");
+
+					// former functionEngineProperties and functionEnginePropertiesCreateButton: the same form
+					AddFunctionFormUtils.selectFunction(page, "Azure Document Intelligence");
+					screenshots.captureAndHighlight("catalogformpage", "function-form-box", "func-prop");
+					screenshots.completeAndCompare("FunctionEngines");
+					screenshots.captureAndHighlight("testidelement", AddFunctionFormUtils.CONNECT_BUTTON_DATA_TESTID, "create_func");
+					screenshots.completeAndCompare("FunctionEngines");
+				}),
+				Steps.step("createAFunctionFormDocument", () -> {
+					// former createAFunctionFormDocument (it ran after functionEnginePropertiesCreateButton, so its create_func is
+					// the one kept); the form is opened again so the screenshot is not scrolled by the highlights above
+					startSection(page);
+					screenshots.start("PlatformNavigation/Function Catalog");
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenFunction(page);
+					AddFunctionPageUtils.clickOnAddFunctionButton(page);
+					AddFunctionFormUtils.selectFunction(page, "Azure Document Intelligence");
+					screenshots.captureScreenshot("create_func");
+					screenshots.completeAndCompare("Function Engines");
+				}),
+				Steps.step("functionEngineAddZipDocument", () -> {
+					startSection(page);
+					screenshots.start("PlatformNavigation/Function Catalog");
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenFunction(page);
+					AddFunctionPageUtils.clickOnAddFunctionButton(page);
+					CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
+					uploadFile(page, "Function/weatherFunctionTest.zip");
+					screenshots.captureScreenshot("add_zip");
+					screenshots.completeAndCompare("EditInterface");
+				}),
+				Steps.step("createFunctionCaptureAccessControlScreenshot and createFunctionCaptureRequestAccessScreenshot", () -> {
+					// former createFunctionCaptureAccessControlScreenshot, then createFunctionCaptureRequestAccessScreenshot
+					// (the same steps and more) on the same REST function
+					startSection(page);
+					screenshots.start("PlatformNavigation/Function Catalog");
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenFunction(page);
+					AddFunctionPageUtils.clickOnAddFunctionButton(page);
+					fillRestFunctionForm(page, "TestFunction", "WeatherFunction");
+					AddFunctionFormUtils.clickOnConnectButton(page);
+					CatalogAccessPageUtility.getCatalogAndCopyId(page);
+					AppSettingsPageUtils.clickOnAccessControlButton(page);
+					screenshots.captureScreenshot("functionAccessControl");
+					screenshots.completeAndCompare("Function Engines");
+					FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, "Function");
+					logout(page);
+					loginEditor(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenFunction(page);
+					AddFunctionPageUtils.clickOnDiscoverableFunctionsButton(page);
+					verifyFunctionNameInCatalog(page, "TestFunction");
+					AddFunctionPageUtils.clickOnFunctionNameInCatalog(page, "TestFunction", timestamp);
+					EmbedDocumentPageUtils.clickOnRequestAccessButton(page);
+					screenshots.captureScreenshot("functionRequestAccess");
+					StoragePageUtils.clickOnButton(page, "Cancel");
+					logout(page);
+					loginAdmin(page);
+					screenshots.completeAndCompare("Function Engines");
+				}),
+				Steps.step("createAFunction", () -> {
+					startSection(page);
+					screenshots.start("PlatformNavigation/Function Catalog");
+					MainMenuUtils.openMainMenu(page);
+					screenshots.captureAndHighlight("button", "Function");
+					MainMenuUtils.clickOnOpenFunction(page);
+					screenshots.captureAndHighlight("button", "Add Function");
+					AddFunctionPageUtils.clickOnAddFunctionButton(page);
+					screenshots.captureScreenshot("Function Options");
+					fillRestFunctionForm(page, "TestFunction", "WeatherFunction");
+					screenshots.captureAndHighlight("buttontype", "submit", "Create function");
+					AddFunctionFormUtils.clickOnConnectButton(page);
+					CatalogAccessPageUtility.getCatalogAndCopyId(page);
+					verifySuccessToastMessage(page, FUNCTION_ADDED_TOAST);
+					// Export is in the header's Actions menu; details are edited in the Settings tab
+					screenshots.captureAndHighlight("button", "Actions", "Export");
+					screenshots.captureAndHighlight("tab", "Settings", "Edit");
+					screenshots.captureAndHighlight("button", "Access Control");
+					AppSettingsPageUtils.clickOnAccessControlButton(page);
+					screenshots.captureAndHighlight("text", "Pending Requests");
+					AICorePageUtils.clickOnTabButton(page, "Usage");
+					screenshots.captureAndHighlight("tab", "Usage");
+					EditMetadataPageUtils.clickEditIcon(page);
+					screenshots.captureFormScreenshot("Edit Function Options");
+					EditMetadataPageUtils.clickOnClose(page);
+					AddFunctionPageUtils.clickOnAccessControl(page);
+					FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, "Function");
+					logout(page);
+					loginEditor(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenFunction(page);
+					AddFunctionPageUtils.clickOnDiscoverableFunctionsButton(page);
+					screenshots.captureAndHighlight("button", "Discoverable Functions");
+					verifyFunctionNameInCatalog(page, "TestFunction");
+					AddFunctionPageUtils.clickOnFunctionNameInCatalog(page, "TestFunction", timestamp);
+					screenshots.captureScreenshot("Request Access");
+					EmbedDocumentPageUtils.clickOnRequestAccessButton(page);
+					RequestAccessPopupUtils.selectAccessType(page, "author");
+					screenshots.captureScreenshot("Access Request");
+					RequestAccessPopupUtils.clickOnRequestButton(page);
+					logout(page);
+					loginAdmin(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenFunction(page);
+					AddFunctionPageUtils.clickOnAddFunctionButton(page);
+					CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
+					uploadFile(page, "Function/weatherFunctionTest.zip");
+					screenshots.captureScreenshot("Function ZIP");
+					StoragePageUtils.clickOnButton(page, "Close");
+					MainMenuUtils.openMainMenu(page);
+					screenshots.completeAndCompare("Function Catalog");
+				}),
+				Steps.step("functionEngineEditInterfaceDocument, functionEnginesFunctionAccessControlDocumentation and functionEnginesDiscoverableFunctionDocumentation", () -> {
+					// former functionEngineEditInterfaceDocument, functionEnginesFunctionAccessControlDocumentation and
+					// functionEnginesDiscoverableFunctionDocumentation: one function uploaded from zip
+					startSection(page);
+					screenshots.start("PlatformNavigation/Function Catalog");
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenFunction(page);
+					AddFunctionPageUtils.deleteCatalog(page, "Function", "WeatherFunctionTest");
+					AddFunctionPageUtils.clickOnAddFunctionButton(page);
+					CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
+					uploadFile(page, "Function/weatherFunctionTest.zip");
+					CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
+					CatalogAccessPageUtility.getCatalogAndCopyId(page);
+					verifySuccessToastMessage(page, "Successfully Created Function Database");
+					EditMetadataPageUtils.clickEditIcon(page);
+					resizeBrowserWindow(page, "1200,1100");
+					screenshots.captureScreenshot("EditInterface");
+					resizeBrowserWindow(page, "1280,720");
+					screenshots.completeAndCompare("EditInterface");
+					EditMetadataPageUtils.clickOnClose(page);
+					// (it ran after createFunctionCaptureAccessControlScreenshot, so its functionAccessControl is the one kept)
+					AddFunctionPageUtils.clickOnAccessControl(page);
+					screenshots.captureScreenshot("functionAccessControl");
+					screenshots.completeAndCompare("Function Access Control Page");
+					FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, "Function");
+					logout(page);
+					loginEditor(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenFunction(page);
+					AddFunctionPageUtils.clickOnDiscoverableFunctionsButton(page);
+					verifyFunctionNameInCatalog(page, "WeatherFunctionTest");
+					screenshots.captureAndHighlight("testidelement", AddFunctionPageUtils.DISCOVERABLE_FUNCTIONS_BUTTON_TESTID,
+							"discoverableFunction");
+					screenshots.completeAndCompare("Discoverable Function page");
+				}));
 	}
 
-	@Test
-	@DisplayName("Create a Function document for the Edit button")
-	void createAFunctionDocumentForTheEditButton(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		fillRestFunctionForm(page, "TestFunctionExport", "WeatherFunctionExport");
-		AddFunctionFormUtils.clickOnConnectButton(page);
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		verifySuccessToastMessage(page, FUNCTION_ADDED_TOAST);
-		screenshots.captureAndHighlight("tab", "Settings", "Edit");
-		screenshots.completeAndCompare("Function Catalog");
-	}
-
-	@Test
-	@DisplayName("Create a Function document for the Export button")
-	void createAFunctionDocumentForTheExportButton(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		fillRestFunctionForm(page, "TestFunctionExport", "WeatherFunctionExport");
-		AddFunctionFormUtils.clickOnConnectButton(page);
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		verifySuccessToastMessage(page, FUNCTION_ADDED_TOAST);
-		screenshots.captureAndHighlight("button", "Actions", "Export");
-		screenshots.completeAndCompare("Function Catalog Export Button");
-	}
-
-	@Test
-	@DisplayName("Create Function - Capture function AccessControl Screenshot")
-	void createFunctionCaptureAccessControlScreenshot(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		fillRestFunctionForm(page, "TestFunction", "WeatherFunction");
-		AddFunctionFormUtils.clickOnConnectButton(page);
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		AppSettingsPageUtils.clickOnAccessControlButton(page);
-		screenshots.captureScreenshot("functionAccessControl");
-		screenshots.completeAndCompare("Function Engines");
-	}
-
-	@Test
-	@DisplayName("Create Function - Capture function RequestAccess Screenshot")
-	void createFunctionCaptureRequestAccessScreenshot(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		fillRestFunctionForm(page, "TestFunction", "WeatherFunction");
-		AddFunctionFormUtils.clickOnConnectButton(page);
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		AppSettingsPageUtils.clickOnAccessControlButton(page);
-		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, "Function");
-		logout(page);
-		loginEditor(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnDiscoverableFunctionsButton(page);
-		verifyFunctionNameInCatalog(page, "TestFunction");
-		AddFunctionPageUtils.clickOnFunctionNameInCatalog(page, "TestFunction", timestamp);
-		EmbedDocumentPageUtils.clickOnRequestAccessButton(page);
-		screenshots.captureScreenshot("functionRequestAccess");
-		StoragePageUtils.clickOnButton(page, "Cancel");
-		logout(page);
-		loginAdmin(page);
-		screenshots.completeAndCompare("Function Engines");
-	}
-
-	@Test
-	@DisplayName("Create a Function Form Document")
-	void createAFunctionFormDocument(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		AddFunctionFormUtils.selectFunction(page, "Azure Document Intelligence");
-		screenshots.captureScreenshot("create_func");
-		screenshots.completeAndCompare("Function Engines");
-	}
-
-	@Test
-	@DisplayName("Function Engine Edit Interface Document")
-	void functionEngineEditInterfaceDocument(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.deleteCatalog(page, "Function", "WeatherFunctionTest");
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		uploadFile(page, "Function/weatherFunctionTest.zip");
-		CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		verifySuccessToastMessage(page, "Successfully Created Function Database");
-		EditMetadataPageUtils.clickEditIcon(page);
-		resizeBrowserWindow(page, "1200,1100");
-		screenshots.captureScreenshot("EditInterface");
-		resizeBrowserWindow(page, "1280,720");
-		screenshots.completeAndCompare("EditInterface");
-	}
-
-	@Test
-	@DisplayName("Function Engine - Capture Azure Document Intelligence form")
-	void functionEngineCaptureAzureDocumentIntelligenceForm(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		screenshots.captureAndHighlight("testidelement, testidelement",
-				"importPageContent-connect-to-Azure-Document-Intelligence-img,tabs", "azure");
-		screenshots.completeAndCompare("FunctionEngines");
-	}
-
-	@Test
-	@DisplayName("Function Engine - properties")
-	void functionEngineProperties(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		AddFunctionFormUtils.selectFunction(page, "Azure Document Intelligence");
-		screenshots.captureAndHighlight("catalogformpage", "function-form-box", "func-prop");
-		screenshots.completeAndCompare("FunctionEngines");
-	}
-
-	@Test
-	@DisplayName("Function Engine add zip Document")
-	void functionEngineAddZipDocument(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		uploadFile(page, "Function/weatherFunctionTest.zip");
-		screenshots.captureScreenshot("add_zip");
-		screenshots.completeAndCompare("EditInterface");
-	}
-
-	@Test
-	@DisplayName("Function Engine - properties")
-	void functionEnginePropertiesCreateButton(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		AddFunctionFormUtils.selectFunction(page, "Azure Document Intelligence");
-		screenshots.captureAndHighlight("testidelement", AddFunctionFormUtils.CONNECT_BUTTON_DATA_TESTID, "create_func");
-		screenshots.completeAndCompare("FunctionEngines");
-	}
-
-	@Test
-	@DisplayName("Function Engines - Function Access Control Documentation")
-	void functionEnginesFunctionAccessControlDocumentation(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.deleteCatalog(page, "Function", "WeatherFunctionTest");
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		uploadFile(page, "Function/weatherFunctionTest.zip");
-		CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		verifySuccessToastMessage(page, "Successfully Created Function Database");
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		screenshots.captureScreenshot("functionAccessControl");
-		screenshots.completeAndCompare("Function Access Control Page");
-	}
-
-	@Test
-	@DisplayName("Function Engines - Discoverable Function Documenatation")
-	void functionEnginesDiscoverableFunctionDocumentation(@PWPage Page page) throws Exception {
-		screenshots.start("PlatformNavigation/Function Catalog");
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.deleteCatalog(page, "Function", "WeatherFunctionTest");
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		uploadFile(page, "Function/weatherFunctionTest.zip");
-		CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
-		CatalogAccessPageUtility.getCatalogAndCopyId(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, "Function");
-		logout(page);
-		loginEditor(page);
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnDiscoverableFunctionsButton(page);
-		verifyFunctionNameInCatalog(page, "WeatherFunctionTest");
-		screenshots.captureAndHighlight("testidelement", AddFunctionPageUtils.DISCOVERABLE_FUNCTIONS_BUTTON_TESTID,
-				"discoverableFunction");
-		screenshots.completeAndCompare("Discoverable Function page");
+	/**
+	 * Back to the state a former test started in: the admin on the home page at the default viewport. Deletes what
+	 * the previous section created first, as the former tests' teardown did (one id per catalog type is tracked).
+	 */
+	private void startSection(Page page) {
+		screenshots.resetViewport();
+		HomePageUtils.navigateToHomePage(page);
+		deleteTestCatalogs(page);
+		// a new timestamp per section, as each former test had its own
+		timestamp = CommonUtils.getTimeStampName();
 	}
 
 	/** Fills the REST function form (everything before "User clicks on Connect button to create function") */
