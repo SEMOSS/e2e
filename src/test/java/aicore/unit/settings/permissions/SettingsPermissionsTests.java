@@ -69,15 +69,6 @@ public class SettingsPermissionsTests extends AbstractPlaywrightTestBase {
 	void setup(@PWPage Page page) {
 		clearTrackedResources();
 		timestamp = CommonUtils.getTimeStampName();
-		// the Author uploads the zips, but can't delete an engine with the same fixed id that an earlier run left
-		// under another owner (the upload then fails with "Engine id already exists"): remove leftovers as the admin
-		loginNativeAdmin(page);
-		for (Item item : ITEMS) {
-			if (item.fileName() != null) {
-				SemossApi.deleteEngineLeftFromZip(page, item.fileName());
-			}
-		}
-		logout(page);
 		loginAuthor(page);
 		this.page = page;
 	}

@@ -21,6 +21,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
@@ -60,6 +61,19 @@ public final class SemossApi {
 		return post(page, "api/engine/runPixel",
 				RequestOptions.create().setForm(FormData.create().set("expression", pixel).set("insightId", insightId)))
 				.getAsJsonObject().getAsJsonArray("pixelReturn");
+	}
+
+	/**
+	 * Logs a native user in through the API: the session cookie lands in the page's browser context, so the UI is
+	 * logged in on its next load. Much faster than the login form, which tests of the login page still use
+	 */
+	public static void login(Page page, String user, String password) {
+		APIResponse response = page.request().post(UrlUtils.getApi("api/auth/login"), withCsrfToken(page,
+				RequestOptions.create().setForm(FormData.create().set("username", user).set("password", password)
+						.set("disableRedirect", "true"))));
+		if (response.status() != 200) {
+			throw new IllegalStateException("Login as " + user + " failed with HTTP " + response.status());
+		}
 	}
 
 	/** Ends the server session and clears the browser context's cookies, so the next login starts clean */
@@ -218,6 +232,16 @@ public final class SemossApi {
 	 * Uploads an engine zip (path under {@link #TEST_DATA_DIR}) as the logged-in user and returns the new engine id.
 	 * The test zips carry a fixed engine id, so an engine left by an earlier run is deleted first.
 	 */
+	/** Deletes the engine a zip would create, in a separate session of the native admin (the page stays as is) */
+	private static void deleteEngineLeftFromZipAsAdmin(Page page, String zipFileName) {
+		try (BrowserContext adminContext = page.context().browser().newContext()) {
+			Page adminPage = adminContext.newPage();
+			login(adminPage, ConfigUtils.getValue(AICoreTestConstants.NATIVE_USERNAME),
+					ConfigUtils.getValue(AICoreTestConstants.NATIVE_PASSWORD));
+			deleteEngineLeftFromZip(adminPage, zipFileName);
+		}
+	}
+
 	public static String uploadEngineZip(Page page, String zipFileName, String engineType) {
 		Path zip = Paths.get(TEST_DATA_DIR + zipFileName);
 		deleteEngineLeftFromZip(page, zipFileName);
@@ -228,8 +252,18 @@ public final class SemossApi {
 		String fileLocation = post(page, "api/uploadFile/baseUpload?insightId=" + insightId,
 				RequestOptions.create().setMultipart(FormData.create().set("file", zip)))
 				.getAsJsonArray().get(0).getAsJsonObject().get("fileLocation").getAsString();
-		JsonElement output = runPixel(page, "UploadEngine(filePath=[" + quote(fileLocation) + "], engineTypes=["
-				+ quote(engineType) + "]);", insightId);
+		String upload = "UploadEngine(filePath=[" + quote(fileLocation) + "], engineTypes=[" + quote(engineType) + "]);";
+		JsonElement output;
+		try {
+			output = runPixel(page, upload, insightId);
+		} catch (IllegalStateException e) {
+			if (!e.getMessage().contains("Engine id already exists")) {
+				throw e;
+			}
+			// an earlier run left the engine under another owner, which this user can't delete
+			deleteEngineLeftFromZipAsAdmin(page, zipFileName);
+			output = runPixel(page, upload, insightId);
+		}
 		String engineId = output.getAsJsonObject().get("engine_id").getAsString();
 		logger.info("Uploaded {} as {} engine {}", zipFileName, engineType, engineId);
 		return engineId;

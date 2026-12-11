@@ -468,7 +468,7 @@ public class PlaywrightExtension implements BeforeAllCallback, AfterAllCallback,
 	}
 	
 	public String login(Page page, String user, String password) {
-		LoginPageUtils.loginWithNativeUser(page, user, password);
+		LoginPageUtils.loginThroughApi(page, user, password);
 		return "Login Successful";
 	}
 

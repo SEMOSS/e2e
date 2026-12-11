@@ -3,6 +3,7 @@ package aicore.unit.template;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 import aicore.utils.TestEnvironment;
@@ -17,6 +18,7 @@ import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
+import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
 import aicore.utils.page.app.AppTemplatePageUtils;
@@ -26,6 +28,8 @@ import aicore.utils.page.app.NotebookPageUtils;
 import aicore.utils.page.app.TemplateCreationUtils;
 import aicore.utils.page.model.ModelPageUtils;
 
+// the template turns a natural-language question into a query through the Llama model
+@Tag(TestTags.NEEDS_LLM)
 public class NLPQueryToGridTemplate extends AbstractPlaywrightTestBase {
 	
 	String appName = "Default Name Test App";

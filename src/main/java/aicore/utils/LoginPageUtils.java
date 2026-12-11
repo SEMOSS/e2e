@@ -5,6 +5,7 @@ import java.io.IOException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import aicore.framework.SemossApi;
 import aicore.framework.UrlUtils;
 import aicore.pages.home.HomePageUtils;
 import com.microsoft.playwright.Locator;
@@ -32,14 +33,7 @@ public class LoginPageUtils {
 	 */
 	public static void loginWithNativeUser(Page page, String user, String password) {
 		page.navigate(UrlUtils.getUrl("#/login"));
-		Locator acceptBtn = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Accept"));
-		if (acceptBtn.isVisible()) {
-			try {
-				acceptBtn.click();
-			} catch (Error | Exception e) {
-				logger.info("Failed to click Accept button: " + e.getMessage());
-			}
-		}
+		acceptCookieBanner(page);
 		// reload because after adding a new user in app and logging in with that user, the page needs to be refreshed
 		page.reload();
 		page.waitForLoadState(LoadState.NETWORKIDLE);
@@ -52,6 +46,34 @@ public class LoginPageUtils {
 		}
 		page.waitForLoadState(LoadState.NETWORKIDLE);
 		HomePageUtils.navigateToHomePage(page);
+	}
+
+	/**
+	 * Logs in through the API (much faster than the form) and opens the home page; for tests that need a logged-in
+	 * user rather than the login page itself
+	 */
+	public static void loginThroughApi(Page page, String user, String password) {
+		boolean appLoaded = !page.url().equals("about:blank");
+		SemossApi.login(page, user, password);
+		HomePageUtils.navigateToHomePage(page);
+		if (appLoaded) {
+			// the app was already open (e.g. as the previous user): a hash navigation doesn't reload it, so it
+			// would keep the old session's state
+			page.reload();
+		}
+		acceptCookieBanner(page);
+	}
+
+	/** Accepts the theme's cookie banner if it is shown (only when the theme configures one) */
+	private static void acceptCookieBanner(Page page) {
+		Locator acceptBtn = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Accept"));
+		if (acceptBtn.isVisible()) {
+			try {
+				acceptBtn.click();
+			} catch (Error | Exception e) {
+				logger.info("Failed to click Accept button: " + e.getMessage());
+			}
+		}
 	}
 
 	public static void clickLoginButton(Page page) {

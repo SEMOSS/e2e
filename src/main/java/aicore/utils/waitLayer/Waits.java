@@ -5,6 +5,9 @@ import java.util.function.Predicate;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import aicore.framework.AICoreTestConstants;
+import aicore.framework.ConfigUtils;
+
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.assertions.LocatorAssertions;
@@ -18,10 +21,16 @@ public class Waits {
     private static final Logger logger = LogManager.getLogger(Waits.class);
     
     // Default timeout values
-    public static final int DEFAULT_TIMEOUT = 30000; // 30 seconds
+    /** The configured page timeout ("timeout", 10 s by default), so these waits match the page's own */
+    public static final int DEFAULT_TIMEOUT = configuredTimeout();
     public static final int SHORT_TIMEOUT = 10000;   // 10 seconds
     public static final int LONG_TIMEOUT = 60000;    // 60 seconds
     
+
+    private static int configuredTimeout() {
+        String value = ConfigUtils.getValue(AICoreTestConstants.TIMEOUT);
+        return value == null || value.isBlank() ? 10000 : (int) Double.parseDouble(value);
+    }
 
     public static void waitForElementVisible(Locator locator) {
         waitForElementVisible(locator, DEFAULT_TIMEOUT);
