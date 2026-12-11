@@ -11,7 +11,8 @@ public class PersonalAccessTokenUtils {
 	// access key table
 	private static final String GENERATED_KEY_XPATH = "//td[contains(text(),'{keyName}')]";
 	private static final String GENERATED_DESCRIPTION_XPATH = "//td[text()='{description}']";
-	private static final String DELETE_BUTTON_XPATH = "//td[text()='{KeyName}']/following-sibling::td//button[@title='Delete']";
+	private static final String DELETE_BUTTON_XPATH = "//tr[td[normalize-space(text())='{KeyName}']]//button[@data-testid='myProfilePage-access-key-delete-btn']";
+	private static final String CONFIRM_DELETE_BUTTON_DATA_TESTID = "myProfilePage-delete-key-confirm-btn";
 
 	/////////////////// Methods to create token
 
@@ -104,22 +105,25 @@ public class PersonalAccessTokenUtils {
 
 	@Step("Validate keyName is in the table: {keyName}")
 	public static String validateGeneratedKey(Page page, String keyName) {
-		String generatedKeyName = page.textContent(GENERATED_KEY_XPATH.replace("{keyName}", keyName))
-				.trim();
-		return generatedKeyName;
+		Locator generatedKey = page.locator(GENERATED_KEY_XPATH.replace("{keyName}", keyName));
+		AICorePageUtils.waitFor(generatedKey);
+		return generatedKey.textContent().trim();
 	}
 
 	@Step("Validate description is in the table: {description}")
 	public static String validateDescriptionName(Page page, String description) {
-		String generatedDescription = page
-				.textContent(GENERATED_DESCRIPTION_XPATH.replace("{description}", description)).trim();
-		return generatedDescription;
+		Locator generatedDescription = page.locator(GENERATED_DESCRIPTION_XPATH.replace("{description}", description));
+		AICorePageUtils.waitFor(generatedDescription);
+		return generatedDescription.textContent().trim();
 	}
 	
 	@Step("Click on delete button for key: {keyName}")
 	public static void clickOnDeleteIcon(Page page, String keyName) {
-		String deleteButtonXpath = DELETE_BUTTON_XPATH.replace("{KeyName}", keyName);
-		page.waitForSelector(deleteButtonXpath);
-		page.click(deleteButtonXpath);
+		Locator deleteButton = page.locator(DELETE_BUTTON_XPATH.replace("{KeyName}", keyName));
+		AICorePageUtils.waitFor(deleteButton);
+		deleteButton.click();
+		Locator confirmButton = page.getByTestId(CONFIRM_DELETE_BUTTON_DATA_TESTID);
+		AICorePageUtils.waitFor(confirmButton);
+		confirmButton.click();
 	}
 }

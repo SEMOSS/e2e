@@ -8,12 +8,13 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 
-import aicore.base.GenericSetupUtils;
 import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
@@ -23,12 +24,12 @@ import aicore.pages.storage.AddStorageFormUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddCatalogPageBaseUtils;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.RequestAccessPopupUtils;
 import aicore.utils.SearchAndSelectCatalogPageUtils;
+import aicore.utils.Steps;
 import aicore.utils.StoragePageUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.ViewUsagePageUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
@@ -38,20 +39,15 @@ import aicore.utils.page.model.ModelPageUtils;
 
 public class AddStorageTests extends AbstractPlaywrightTestBase {
 
-	private static String storageName = "Amazon S3";
-	private static String timestamp = CommonUtils.getTimeStampName();
-	private static String catalogName = "Amazon S3 Storage" + timestamp;
+	private static final String storageName = "Amazon S3";
+	private String timestamp = CommonUtils.getTimeStampName();
+	private String catalogName = "Amazon S3 Storage" + timestamp;
 	
 	private static final String CHANGE_ACCESS_XPATH = "//button[text()='Change Access']";
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
-		
-		System.out.println("starting setup");
-		
-		// while logged in as author, the "Add Storage" button doesn't appear
-		// loginAuthor(page);
-		
+		// an admin: while logged in as author, the "Add Storage" button doesn't appear
 		loginNativeAdmin(page);
 		
 		// add Amazon S3 Storage
@@ -75,52 +71,61 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 			        .setOrigin("https://workshop.cfg.deloitte.com")
 			);
 		
-		String catalogAndCopyId = CatlogAccessPageUtility.getCatalogAndCopyId(page);
-		
-//		String expectedMessage = "Successfully added new storage to catalog";
-//		String actualMessage = StoragePageUtils.verifyStorageCreatedToastMessage(page, expectedMessage);
-//		Assertions.assertEquals(actualMessage, expectedMessage, "Storage creation is failed");
-		
-//		CatlogAccessPageUtility.getCatalogAndCopyId(page);
-		
-		System.out.println("finishing setup");
+		String catalogAndCopyId = CatalogAccessPageUtility.getCatalogAndCopyId(page);
+		// TODO check the "Successfully added new storage to catalog" toast (it can be gone before it is read)
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		//HomePageUtils.navigateToHomePage(page);
-		// MainMenuUtils.openMainMenu(page);
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_STORAGE, catalogName));
+		loginNativeAdmin(page); // a failed section can leave another user logged in
+		CommonUtils.deleteCatalogForCleanup(page, catalogName); // failures are logged; a test's result isn't replaced by its cleanup's
 		logout(page);
 	}
 	
+	/**
+	 * One storage for every check on its page (was 4 tests, each creating the same storage). Each section starts from
+	 * the storage's page as admin; the first failing section ends the test.
+	 */
 	@Test
-	public void validateUsageOfStorage_test(@PWPage Page page) {
-				
-//		System.out.println("starting test");
-		
+	@DisplayName("Storage page: usage, SMSS properties, overview with a read-only member, and the Change Access pop-up and request of an editor")
+	public void storagePage_test(@PWPage Page page) {
+		Steps.run(
+				section(page, "Usage", () -> validateUsageOfStorage_test(page)),
+				section(page, "SMSS properties", () -> validateSMSSpropertiesOfStorage_test(page)),
+				section(page, "Overview, and a read-only member", () -> viewStorageOverview_test(page)),
+				section(page, "Change Access pop-up and request", () -> validateChangeAccessPopupAndRequest_test(page)));
+	}
+
+	/** A section that starts on the storage's page */
+	private Steps.Step section(Page page, String name, Executable body) {
+		return Steps.step(name, () -> {
+			HomePageUtils.navigateToHomePage(page);
+			MainMenuUtils.openMainMenu(page);
+			MainMenuUtils.clickOnOpenStorage(page);
+			SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
+			SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, catalogName);
+			body.execute();
+		});
+	}
+
+	private void validateUsageOfStorage_test(Page page) {
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		
 		ViewUsagePageUtils.clickOnUsageTab(page);
 		
-		// commenting out broken assert: the "How to use in Javascript" text verification from the cucumber script
-		// since it's not on the screen
-//		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Javascript"));
-		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Pixel"));
+		// the Usage tab has no Javascript example any more
+		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in REST via Pixel"));
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Python"));
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use with LangChain API"));
 		Assertions.assertTrue(ViewUsagePageUtils.verifyExample(page, "How to use in Java"));
-		
-//		System.out.println("finishing test");
 	}
 		
-	@Test
-	public void validateSMSSpropertiesOfStorage_test(@PWPage Page page) {
+	private void validateSMSSpropertiesOfStorage_test(Page page) {
 		
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		
 		ModelPageUtils.clickOnSMSSTab(page);
 		
-		String field = "NAME";
+		String field = "ENGINE_DISPLAY_NAME";
 		String name = "Amazon S3 Storage";
 		String fullText = StoragePageUtils.verifyNameFiledInSMSS(page);
 		String actualName = CommonUtils.splitTrimValue(fullText, field);
@@ -141,21 +146,17 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		Assertions.assertEquals(actualName, expectedName, "Storage bucket is not matching");
 	}
 	
-	@Test
-	public void viewStorageOverview_test(@PWPage Page page) throws Exception {
+	private void viewStorageOverview_test(Page page) {
 		
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		
-		String catalogID = "copy Storage ID";
+		String catalogID = "Copy Storage ID";
 		boolean flag = AddCatalogPageBaseUtils.verifyCatalogID(page, catalogID);
 		Assertions.assertTrue(flag, "storage ID is not visible");
 		
 		AddCatalogPageBaseUtils.clickCopyIcon(page);
 		
-		String toastMessage = "ID copied to clipboard";
-		// commenting out broken asserts
-//		flag = AddCatalogPageBaseUtils.verifyCopyToastMessage(page, toastMessage);
-//		Assertions.assertTrue(flag, "copy message is not visible");
+		// TODO check the "ID copied to clipboard" toast (the old check was broken)
 		
 		EditMetadataPageUtils.clickEditIcon(page);
 		
@@ -167,11 +168,9 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		
 		EditMetadataPageUtils.clickOnSubmit(page);
 		
-		String expectedToastMessage = "Successfully set the new metadata values for the engine";
+		String expectedToastMessage = EditMetadataPageUtils.METADATA_SAVED_TOAST;
 		String actualToastMessage = AddCatalogPageBaseUtils.verifyEditSuccessfullToastMessage(page);
 		Assertions.assertEquals(actualToastMessage, expectedToastMessage);
-		// .waitforEditSuccessToastMessageToDisappear() is commented out in the cucumber methods
-		// AddCatalogPageBaseUtils.waitForEditSuccessToastMessageToDisappear(page);
 		
 		String expectedTags = "embeddings";
 		String[] tagArray = expectedTags.split(", ");
@@ -183,7 +182,7 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
 		
-		SettingsModelPageUtils.addMember(page, "Read", GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, "Read");
 		
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenStorage(page);
@@ -199,32 +198,31 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 		SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
 		SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, catalogName);
 		
-		flag =  StoragePageUtils.verifyChangeAccessButton(page);
-		// commenting out broken assert
-//		Assertions.assertTrue(flag, "User sees Change Access button");
+		// TODO check what a read-only member sees here: the old "sees Change Access button" assert was broken
+		StoragePageUtils.verifyChangeAccessButton(page);
 		
 		logout(page);
 		loginNativeAdmin(page);
 	}
 	
-	@Test
-	public void validateChangeAccessPopup_test(@PWPage Page page) throws Exception {
-		
+	/** The Change Access pop-up's contents and Cancel, then a request through it (they share the editor setup) */
+	private void validateChangeAccessPopupAndRequest_test(Page page) {
+
 		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Editor", GenericSetupUtils.useDocker());
+		SettingsModelPageUtils.addMember(page, "Editor");
 		logout(page);
 
 		loginEditor(page);
-		
+
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenStorage(page);
 		SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
 		SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, catalogName);
-		
+
 		page.locator(CHANGE_ACCESS_XPATH).click();
-		
+
 		List<String> options = Arrays.asList(
 				"Author",
 				"Editor",
@@ -233,53 +231,32 @@ public class AddStorageTests extends AbstractPlaywrightTestBase {
 				"Cancel Button",
 				"Request Button"
 				);
-				
+
 		String expectedTitle = "Change Access";
 		Assertions.assertTrue(RequestAccessPopupUtils.isPopupVisible(page), expectedTitle + " popup is not visible");
 		for (String option : options) {
 			Assertions.assertTrue(RequestAccessPopupUtils.isOptionVisible(page, option),
 					option + " is not visible in Change Access popup");
 		}
-		
+
 		StoragePageUtils.clickOnCancelButton(page);
-		
-		logout(page);
-		
-		loginNativeAdmin(page);
-	}
-	
-	@Test
-	public void validateChangeAccessRequest_test(@PWPage Page page) throws Exception {
-		
-		Assertions.assertTrue(AddCatalogPageBaseUtils.verifyCatalogName(page, catalogName));
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, "Editor", GenericSetupUtils.useDocker());
-		
-		logout(page);
-		
-		loginEditor(page);
-		
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenStorage(page);
-		SearchAndSelectCatalogPageUtils.searchCatalog(page, catalogName);
-		SearchAndSelectCatalogPageUtils.selectCatalogFromSearchOptions(page, catalogName);
-		
+
+		// request access
 		page.locator(CHANGE_ACCESS_XPATH).click();
-		
+
 		RequestAccessPopupUtils.selectAccessType(page, "author");
-		
+
 		RequestAccessPopupUtils.enterComment(page, "Access Request");
-		
+
 		RequestAccessPopupUtils.clickOnRequestButton(page);
-		
+
 		String expectedMessage = "Successfully requested access to engine";
 		String toastText = RequestAccessPopupUtils.isRequestSuccessToastVisible(page);
 		Assertions.assertTrue(toastText != null && toastText.contains(expectedMessage),
 				"Expected toast message to contain: '" + expectedMessage + "' but got: '" + toastText + "'");
-		
+
 		logout(page);
-		
+
 		loginNativeAdmin(page);
 	}
 	

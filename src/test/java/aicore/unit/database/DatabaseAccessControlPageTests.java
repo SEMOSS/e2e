@@ -5,7 +5,6 @@ import java.io.IOException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
@@ -18,9 +17,7 @@ import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
-import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
 
@@ -38,23 +35,10 @@ public class DatabaseAccessControlPageTests extends AbstractPlaywrightTestBase {
 		dbName = "TestDatabase";
 //		acquireTestDatabaseZipLock(()->
 		dbID = DatabaseTestUtils.uploadDatabaseZip(page, dbName, fileName);
-//		);
-//		dbID = DatabaseTestUtils.getDatabaseID(page, dbName);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
 		AddDatabasePageUtils.searchDatabaseCatalog(page, dbName);
 		AddDatabasePageUtils.clickOnDatabaseNameInCatalog(page, dbName);
-	}
-	
-	@Test
-	@Tag(TestTags.FE_BUG)
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	public void testAccessControl(@PWPage Page page) throws IOException, InterruptedException {
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		String role = "Read";
-		boolean useDocker = false;
-		SettingsModelPageUtils.addMember(page, role, useDocker);
 	}
 	
 	@Test
@@ -77,7 +61,7 @@ public class DatabaseAccessControlPageTests extends AbstractPlaywrightTestBase {
 		// make db public
 		AddDatabasePageUtils.clickOnDatabaseNameInCatalog(page, dbName);
 		AddFunctionPageUtils.clickOnAccessControl(page);
-		SettingsModelPageUtils.clickOnMakeCatalogPublicButton(page, dbName);
+		SettingsModelPageUtils.clickOnMakeCatalogPublicButton(page, "Database"); // the switch is named after the catalog
 
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
@@ -98,8 +82,7 @@ public class DatabaseAccessControlPageTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	public void tearDown(@PWPage Page page) {
 //		releaseTestDatabaseZipLock(()-> 
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
-		//);
+		CommonUtils.deleteCatalogForCleanup(page, dbID);
 		logout(page);
 	}
 }

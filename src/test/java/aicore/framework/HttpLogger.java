@@ -1,6 +1,5 @@
 package aicore.framework;
 
-import aicore.base.RunInfo;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -28,7 +27,7 @@ public class HttpLogger {
 	private static final String RESPONSE_LOG = RESPONSE_SB.toString();
 
 	public static void logRequest(Request s) {
-		String endpoint = RunInfo.getApiEndpoint();
+		String endpoint = ConfigUtils.getValue(AICoreTestConstants.API_ENDPOINT);
 		if (s.url().contains("/" + endpoint + "/")) {
 			try {
 				logger.info(REQUEST_LOG, s, s.url(), s.method(), s.allHeaders(), s.postData());
@@ -39,7 +38,7 @@ public class HttpLogger {
 	}
 
 	public static void logResponse(Response s) {
-		String endpoint = RunInfo.getApiEndpoint();
+		String endpoint = ConfigUtils.getValue(AICoreTestConstants.API_ENDPOINT);
 		if (s.url().contains("/" + endpoint + "/")) {
 			if (s.url().contains("milkyway.jpg")) {
 				logger.info("Milkway.jpg {}", s.status());

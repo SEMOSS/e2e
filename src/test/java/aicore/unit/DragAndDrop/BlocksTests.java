@@ -2,7 +2,7 @@ package aicore.unit.DragAndDrop;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.ArrayList;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -12,8 +12,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.api.function.Executable;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -21,6 +20,7 @@ import com.microsoft.playwright.Page;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
 import aicore.utils.page.app.BlockSettingsUtils;
@@ -31,14 +31,21 @@ import aicore.utils.page.app.TemplateCreationUtils;
 public class BlocksTests extends AbstractPlaywrightTestBase {
 	private static final Logger logger = LogManager.getLogger(BlocksTests.class);
     SoftAssertions softAssert = new SoftAssertions();
-	private String appName = "";
-	private String blockText = "";
+	private final List<String> appNames = new ArrayList<>();
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
 		loginAdmin(page);
-		logger.info("BEFORE ALL: creating App");
-		appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
+	}
+
+	/**
+	 * A new app, opened from the App Library in edit mode with the Blocks panel showing (was the per-test setup).
+	 * Every block gets an app of its own: once a block is on the page, the next drop doesn't select its block.
+	 */
+	private void createAppAndOpenBlocks(Page page) {
+		logger.info("creating App");
+		String appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
+		appNames.add(appName);
 
 		Assertions.assertTrue(DragAndDropBlocksPageUtils.verifyPage1IsVisible(page), "Page is not visible");
 		Assertions.assertTrue(DragAndDropBlocksPageUtils.verifyWelcomeTextboxIsVisible(page),
@@ -54,23 +61,77 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 		DragAndDropBlocksPageUtils.clickOnEditButton(page);
 
 		BlockSettingsUtils.clickOnBlockSettingsOption(page);
-		
-		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
-		
-		//BlockSettingsUtils.closeBlockSettings(page);
 
+		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
 	}
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		logger.info("After ALL: creating App");
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		logger.info("After ALL: deleting Apps");
+		for (String appName : appNames) {
+			CommonUtils.deleteAppForCleanup(page, appName);
+		}
 		logout(page);
 	}
 
+	/** One row of the text-section styling check (was a @ParameterizedTest row each) */
+	private record TextSectionBlock(String blockName, String destination, String text, String styles,
+			String expectedStyles, String font, String hexColor, String textAlignment) {
+	}
+
+	// headings and links no longer get bold / underline from the UI's default styles, so only the
+	// applied styles are expected for them
+	private static final List<TextSectionBlock> TEXT_SECTION_BLOCKS = List.of(
+			new TextSectionBlock("Text (h1)", "", "Heading 1 block", "Italic, Underlined", "Italic, Underlined",
+					"Times New Roman", "#ff6666", "Center"),
+			new TextSectionBlock("Text (h2)", "", "Heading 2 block", "Italic, Underlined", "Italic, Underlined",
+					"Arial", "#ff9900", "Left"),
+			new TextSectionBlock("Text (h3)", "", "Heading 3 block", "Italic, Underlined", "Italic, Underlined",
+					"Roboto", "#ffcc00", "Right"),
+			new TextSectionBlock("Text (h4)", "", "Heading 4 block", "Italic, Underlined", "Italic, Underlined",
+					"Times New Roman", "#ff5733", "Justify"),
+			new TextSectionBlock("Text (h5)", "", "Heading 5 block", "Italic, Underlined", "Italic, Underlined",
+					"Helvetica", "#ff007f", "Center"),
+			new TextSectionBlock("Text (h6)", "", "Heading 6 block", "Italic, Underlined", "Italic, Underlined",
+					"Georgia", "#ff5733", "Center"),
+			new TextSectionBlock("Text", "", "Text block", "Bold, Italic, Underlined", "Bold, Italic, Underlined",
+					"Arial", "#ffcc00", "Right"),
+			new TextSectionBlock("Markdown", "", "**Markdown** block", "Bold, Italic", "Bold, Italic",
+					"Times New Roman", "#ffcc00", "Left"));
+
+	// last: following its destination leaves the editor (it navigates back)
+	private static final TextSectionBlock LINK_BLOCK = new TextSectionBlock("Link", "https://playwright.dev/",
+			"Test App Link", "Bold, Italic", "Bold, Italic", "Times New Roman", "#ff5733", "Center");
+
+	/**
+	 * Every block check after a single login, each in a new app. Replaces eleven tests that each logged in: TC01
+	 * (Heading 1 block), the nine rows of TC02 (text section blocks: styling and link destination) and TC03 (Logs
+	 * block). The blocks are checked in order; the first failure ends the test.
+	 */
 	@Test
-	@DisplayName("TC01_Drag and Drop Heading 1 block")
-	void testDragAndDropHeading1Block(@PWPage Page page) {
+	@DisplayName("TC01-TC03_Drag and Drop blocks: Text section blocks (h1-h6, Text, Markdown, Link) with styling and "
+			+ "destination, a Heading 1 block, a Logs block")
+	void testDragAndDropBlocks(@PWPage Page page) {
+		List<Steps.Step> checks = new ArrayList<>();
+		for (TextSectionBlock block : TEXT_SECTION_BLOCKS) {
+			checks.add(inNewApp(page, "TC02 " + block.blockName(), () -> dragAndDropTextSectionBlock(page, block)));
+		}
+		checks.add(inNewApp(page, "TC01 Heading 1 block", () -> dragAndDropHeading1Block(page)));
+		checks.add(inNewApp(page, "TC03 Logs block", () -> dragAndDropLogsBlock(page)));
+		checks.add(inNewApp(page, "TC02 " + LINK_BLOCK.blockName(), () -> dragAndDropTextSectionBlock(page, LINK_BLOCK)));
+		Steps.run(checks);
+	}
+
+	/** A step that runs the check in a new app */
+	private Steps.Step inNewApp(Page page, String name, Executable check) {
+		return Steps.step(name, () -> {
+			createAppAndOpenBlocks(page);
+			check.execute();
+		});
+	}
+
+	private void dragAndDropHeading1Block(Page page) {
+		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
 		DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Text (h1)");
 		DragAndDropBlocksPageUtils.blockDropPosition(page, "Text (h1)");
 
@@ -79,35 +140,15 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 				"Mismatch between the expected and actual heading block text");
 	}
 
-	
-	static Stream<Arguments> textSectionBlocks() {
-		return Stream.of(
-				Arguments.of("Link", "https://playwright.dev/", "Test App Link", "Bold, Italic",
-						"Bold, Italic, Underlined", "Times New Roman", "#ff5733", "Center"),
-				Arguments.of("Text (h1)", "", "Heading 1 block", "Italic, Underlined", "Bold, Italic, Underlined",
-						"Times New Roman", "#ff6666", "Center"),
-				Arguments.of("Text (h2)", "", "Heading 2 block", "Italic, Underlined", "Bold, Italic, Underlined",
-						"Arial", "#ff9900", "Left"),
-				Arguments.of("Text (h3)", "", "Heading 3 block", "Italic, Underlined", "Bold, Italic, Underlined",
-						"Roboto", "#ffcc00", "Right"),
-				Arguments.of("Text (h4)", "", "Heading 4 block", "Italic, Underlined", "Bold, Italic, Underlined",
-						"Times New Roman", "#ff5733", "Justify"),
-				Arguments.of("Text (h5)", "", "Heading 5 block", "Italic, Underlined", "Bold, Italic, Underlined",
-						"Helvetica", "#ff007f", "Center"),
-				Arguments.of("Text (h6)", "", "Heading 6 block", "Italic, Underlined", "Bold, Italic, Underlined",
-						"Georgia", "#ff5733", "Center"),
-				Arguments.of("Text", "", "Text block", "Bold, Italic, Underlined", "Bold, Italic, Underlined",
-						"Arial", "#ffcc00", "Right"),
-				Arguments.of("Markdown", "", "**Markdown** block", "Bold, Italic", "Bold, Italic", "Times New Roman",
-						"#ffcc00", "Left"));
-	}
+	private void dragAndDropTextSectionBlock(Page page, TextSectionBlock block) {
+		String blockName = block.blockName();
+		String destination = block.destination();
+		String text = block.text();
+		String font = block.font();
+		String hexColor = block.hexColor();
+		String textAlignment = block.textAlignment();
 
-
-	@ParameterizedTest(name = "Drag and Drop Text section {0} block")
-	@DisplayName("TC02_Drag and Drop Text section block - styling and destination")
-	void testDragAndDropTextSectionBlock(String blockName, String destination, String text, String styles,
-			String expectedStyles, String font, String hexColor, String textAlignment, @PWPage Page page) {
-
+		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
 		DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, blockName);
 		DragAndDropBlocksPageUtils.blockDropPosition(page, blockName);
 		DragAndDropBlocksPageUtils.clickOnDroppedBlock(page, blockName);
@@ -124,21 +165,20 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 		}
 
 		BlockSettingsUtils.userSelectsTheAppearanceTab(page);
-		BlockSettingsUtils.selectTextStyle(page, styles);
+		BlockSettingsUtils.selectTextStyle(page, block.styles());
 		BlockSettingsUtils.selectTextFont(page, font);
 		BlockSettingsUtils.selectTextColor(page, hexColor.trim());
 		BlockSettingsUtils.selectTextAlign(page, textAlignment);
 		DragAndDropBlocksPageUtils.clickOnSaveAppButton(page);
 
-		String expectedBlockText = "Markdown".equals(blockName) ? text.replaceAll("\\*\\*(.*?)\\*\\*", "$1") : text;
-		blockText = expectedBlockText;
+		String blockText = "Markdown".equals(blockName) ? text.replaceAll("\\*\\*(.*?)\\*\\*", "$1") : text;
 
 		String actualText = DragAndDropBlocksPageUtils.getBlockText(page, blockName, blockText);
 		Assertions.assertEquals(blockText, actualText, "Mismatch between the expected and actual text");
 
 		Locator textBlockLocator = DragAndDropBlocksPageUtils.textSectionDragAndDroppedBlockLocator(page, blockName,
 				blockText);
-		List<String> appliedTextStyles = Arrays.asList(expectedStyles.split(", "));
+		List<String> appliedTextStyles = Arrays.asList(block.expectedStyles().split(", "));
 		List<String> actualAppliedTextStyles = CommonUtils.getAppliedStyles(textBlockLocator);
 		Assertions.assertEquals(appliedTextStyles, actualAppliedTextStyles,
 				"Mismatch between the expected and actual text styles");
@@ -163,9 +203,7 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
-	@Test
-	@DisplayName("TC03_Drag and Drop Text section Logs block")
-	void testDragAndDropLogsBlock(@PWPage Page page) {
+	private void dragAndDropLogsBlock(Page page) {
 		NotebookPageUtils.clickOnNotebooksOption(page);
 		NotebookPageUtils.clickOnCreateNewNotebook(page);
 		NotebookPageUtils.enterQueryName(page, "Test query");
@@ -178,11 +216,10 @@ public class BlocksTests extends AbstractPlaywrightTestBase {
 
 		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
 		DragAndDropBlocksPageUtils.selectPage(page, "page-1");
-		
-		
+
 		DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Logs");
 		DragAndDropBlocksPageUtils.blockDropPosition(page, "Logs");
-		DragAndDropBlocksPageUtils.clickOnDroppedBlock(page, "Logs");   
+		DragAndDropBlocksPageUtils.clickOnDroppedBlock(page, "Logs");
 		BlockSettingsUtils.clickOnBlockSettingsOption(page);
 		BlockSettingsUtils.selectQueryFromList(page, "Test query");
 		DragAndDropBlocksPageUtils.clickOnSaveAppButton(page);

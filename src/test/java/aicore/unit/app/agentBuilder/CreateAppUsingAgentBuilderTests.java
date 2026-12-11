@@ -3,18 +3,19 @@ package aicore.unit.app.agentBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
+import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.AddModelFormUtils;
 import aicore.utils.AICorePageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AgentBuilderAppsUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -25,6 +26,7 @@ public class CreateAppUsingAgentBuilderTests extends AbstractPlaywrightTestBase 
 
 	private String testModelName = "";
 	private String testAppName = "";
+	private String secondAppName = "";
 	private String openAiKey = "Test@1234";
 	private String successToastMessage = "Successfully added LLM to catalog";
 	
@@ -44,7 +46,7 @@ public class CreateAppUsingAgentBuilderTests extends AbstractPlaywrightTestBase 
 		AddModelFormUtils.enterCatalogName(page, testModelName);
 		AddModelFormUtils.enterOpenAIKey(page, openAiKey);
 		AddModelFormUtils.clickOnCreateModelButton(page);
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		String actualToastMessage = ModelPageUtils.modelCreationToastMessage(page, successToastMessage);
 		Assertions.assertEquals(actualToastMessage, successToastMessage, "Model creation failed");
 		String actualModelTitle = ModelPageUtils.verifyModelTitle(page, testModelName);
@@ -53,16 +55,22 @@ public class CreateAppUsingAgentBuilderTests extends AbstractPlaywrightTestBase 
 	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, testAppName);
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, testModelName);
+		CommonUtils.deleteAppForCleanup(page, testAppName);
+		CommonUtils.deleteAppForCleanup(page, secondAppName);
+		CommonUtils.deleteCatalogForCleanup(page, testModelName);
 		logout(page);
 	}
 	
+	/**
+	 * Both agent builder flows on one model. Replaces two tests that each created their own GPT-4.1 model:
+	 * testCreateAgentBuilderAppAndNavigateToBlocksPortion and
+	 * testCreateAgentbuilderAppUsingGlobalPromptAndNavigateToBlocksPortion.
+	 */
 	@Test
-	void testCreateAgentBuilderAppAndNavigateToBlocksPortion(@PWPage Page page) {
-		String timestamp = CommonUtils.getTimeStampName();
-		testAppName = "Demo App " + timestamp;
-		
+	@DisplayName("Agent builder: create an app with a set input, then one with inputs picked from a global prompt")
+	void testCreateAgentBuilderApps(@PWPage Page page) {
+		// an app with one input
+		testAppName = "Demo App " + CommonUtils.getTimeStampName();
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		AppPageUtils.clickOnCreateNewAppButton(page);
@@ -74,24 +82,21 @@ public class CreateAppUsingAgentBuilderTests extends AbstractPlaywrightTestBase 
 		AgentBuilderAppsUtils.setInput(page, "Userstory");
 		AICorePageUtils.clickOnButton(page, "Next");
 		AICorePageUtils.clickOnButton(page, "Next");
-        AgentBuilderAppsUtils.clickOnPreviewButton(page);
-        AgentBuilderAppsUtils.clickOnCreateAppButton(page);
-        String fetchName = AgentBuilderAppsUtils.userFetchAppName(page);
-        Assertions.assertFalse(fetchName.isEmpty(), "Fetched App Name is Empty");
-	}
-	
-	@Test
-	void testCreateAgentbuilderAppUsingGlobalPromptAndNavigateToBlocksPortion(@PWPage Page page) {
-		String timestamp = CommonUtils.getTimeStampName();
-		testAppName = "Demo App " + timestamp;
+		AgentBuilderAppsUtils.clickOnPreviewButton(page);
+		AgentBuilderAppsUtils.clickOnCreateAppButton(page);
+		String fetchName = AgentBuilderAppsUtils.userFetchAppName(page);
+		Assertions.assertFalse(fetchName.isEmpty(), "Fetched App Name is Empty");
+
+		// an app whose inputs are picked from a global prompt
+		secondAppName = "Demo App " + CommonUtils.getTimeStampName();
 		String prompt = "I am planning a 90 day project for a client in Federal Health. The project involves software development, "
 				+ "team training, and stakeholder presentations. Can you outline a project plan for me?";
-		
+		HomePageUtils.navigateToHomePage(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		AppPageUtils.clickOnCreateNewAppButton(page);
 		CreateAppPopupUtils.clickOnGetStartedButton(page, "Construct an agent");
-		AgentBuilderAppsUtils.enterName(page, testAppName, null); // no timestamp
+		AgentBuilderAppsUtils.enterName(page, secondAppName, null); // no timestamp
 		AgentBuilderAppsUtils.clickOnSelectLLM(page, testModelName);
 		AgentBuilderAppsUtils.fillPrompt(page, prompt);
 		AICorePageUtils.clickOnButton(page, "Next");
@@ -103,10 +108,10 @@ public class CreateAppUsingAgentBuilderTests extends AbstractPlaywrightTestBase 
 		AICorePageUtils.clickOnButton(page, "Next");
 		// TODO verify user text portions
 		AICorePageUtils.clickOnButton(page, "Next");
-        AgentBuilderAppsUtils.clickOnPreviewButton(page);
-        AgentBuilderAppsUtils.clickOnCreateAppButton(page);
-        String fetchName = AgentBuilderAppsUtils.userFetchAppName(page);
-        Assertions.assertFalse(fetchName.isBlank(), "Fetched App Name is Empty");
+		AgentBuilderAppsUtils.clickOnPreviewButton(page);
+		AgentBuilderAppsUtils.clickOnCreateAppButton(page);
+		fetchName = AgentBuilderAppsUtils.userFetchAppName(page);
+		Assertions.assertFalse(fetchName.isBlank(), "Fetched App Name is Empty");
 	}
-	
+
 }

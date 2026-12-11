@@ -16,7 +16,6 @@ import aicore.pages.model.settings.ModelAccessSettingsUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.ModelTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 
 public class ModelSettingsTests extends AbstractPlaywrightTestBase {
@@ -48,7 +47,7 @@ public class ModelSettingsTests extends AbstractPlaywrightTestBase {
     public void tearDown(@PWPage Page page) {
         loginNativeAdmin(page);
 		// Clean up: delete the test model catalog
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelCatalogName));
+		CommonUtils.deleteCatalogForCleanup(page, modelCatalogName); // failures are logged; a test's result isn't replaced by its cleanup's
         logout(page);
     }
 
@@ -65,11 +64,6 @@ public class ModelSettingsTests extends AbstractPlaywrightTestBase {
         actualTextMessage = ModelAccessSettingsUtils.verifyMakeDiscoverableSectionTextMessage(page);
         assertEquals(actualTextMessage, "Users cannot discover Model, view its details, or request access when it is non-discoverable.");
         assertTrue(ModelAccessSettingsUtils.verifyMakeDiscoverableToggleButtonIsVisible(page));
-        // verify Delete Model section
-        assertTrue(ModelAccessSettingsUtils.verifyMakePublicSectionIsVisible(page,"Delete Model"));
-        actualTextMessage = ModelAccessSettingsUtils.verifyDeleteSectionTextMessage(page);
-        assertEquals(actualTextMessage, "Delete Model from catalog.");
-        assertTrue(ModelAccessSettingsUtils.verifyDeleteButtonIsVisible(page));
         // Pending Requests section
         assertTrue(SettingsModelPageUtils.verifyPendingRequestsSectionIsVisible(page));
         actualTextMessage = SettingsModelPageUtils.verifyPendingRequestsSectionTextMessage(page);
@@ -81,6 +75,12 @@ public class ModelSettingsTests extends AbstractPlaywrightTestBase {
         assertTrue(SettingsModelPageUtils.verifyMembersSectionIsVisible(page));
         assertTrue(SettingsModelPageUtils.verifySearchMembersSearchBoxIsVisible(page));
         assertTrue(SettingsModelPageUtils.verifyAddMembersButtonIsVisible(page));
-        assertTrue(SettingsModelPageUtils.verifyRowsPerPageDropdownIsVisible(page));
+        // the members list no longer has a "Rows per page" dropdown (it loads more on scroll)
+        // verify Delete Model section (moved from Access Control to the Settings tab -> Dangerous section)
+        assertTrue(ModelAccessSettingsUtils.verifyDeleteSectionIsVisible(page, "Delete Model"));
+        actualTextMessage = ModelAccessSettingsUtils.verifyDeleteSectionTextMessage(page);
+        assertEquals("Permanently delete " + modelCatalogName + " for everyone who has access to it. This cannot be undone.",
+                actualTextMessage);
+        assertTrue(ModelAccessSettingsUtils.verifyDeleteButtonIsVisible(page));
     }
 }

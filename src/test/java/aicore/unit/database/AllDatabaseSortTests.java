@@ -3,6 +3,8 @@ package aicore.unit.database;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.util.Comparator;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -13,13 +15,12 @@ import com.microsoft.playwright.Page;
 
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.CatalogPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
-import aicore.utils.page.app.AppPageUtils;
 
 public class AllDatabaseSortTests extends AbstractPlaywrightTestBase {
 	private String TEST_DB_ID = null;
@@ -34,53 +35,53 @@ public class AllDatabaseSortTests extends AbstractPlaywrightTestBase {
 		// add 2 zip db
 //		acquireTestDatabaseZipLock(() ->
 		TEST_DB_ID = DatabaseTestUtils.uploadDatabaseZip(page, TestResources.TEST_DATABASE_NAME, TestResources.TEST_DATABASE_ZIP);
-		//);
-//		TEST_DB_ID = DatabaseTestUtils.getDatabaseID(page, TestResources.TEST_DATABASE_NAME);
 //		acquireDiabetesDatabaseZipLock(()->
 		DIABETES_DB_ID = DatabaseTestUtils.uploadDatabaseZip(page, TestResources.DIABETES_DATABASE_NAME, TestResources.DIABETES_DATABASE_ZIP);
-//		);
-//		DIABETES_DB_ID = DatabaseTestUtils.getDatabaseID(page, TestResources.DIABETES_DATABASE_NAME);
 		// need to return back to main engine page
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
 	}
 	
+	/** Name sort (the default sort by), then Date Created sort, on one pair of uploads */
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	@ResourceUploadLock(TestResources.DIABETES_DATABASE_ZIP)
-	void testNameSort(@PWPage Page page) {
-		AppPageUtils.clickOnFilterButton(page, "Ascending");
-		boolean isSortedInAscendingOrder = AppPageUtils.verifySortedInAscendingOrder(page);
-		Assertions.assertTrue(isSortedInAscendingOrder, "Database are not sorted in ascending order");
+	void testNameAndDateCreatedSort(@PWPage Page page) {
+		CatalogPageUtils.clickSortOrder(page, "Ascending");
+		Assertions.assertTrue(isInOrder(CatalogPageUtils.getCatalogItemNames(page), String.CASE_INSENSITIVE_ORDER, true),
+				"Database are not sorted in ascending order");
 
-		AppPageUtils.clickOnFilterButton(page, "Descending");
-		boolean isSortedInDescendingOrder = AppPageUtils.verifySortedInDescendingOrder(page);
-		Assertions.assertTrue(isSortedInDescendingOrder, "Database are not sorted in descending order");
+		CatalogPageUtils.clickSortOrder(page, "Descending");
+		Assertions.assertTrue(isInOrder(CatalogPageUtils.getCatalogItemNames(page), String.CASE_INSENSITIVE_ORDER, false),
+				"Database are not sorted in descending order");
+
+		CatalogPageUtils.selectSortBy(page, "Date Created");
+		CatalogPageUtils.clickSortOrder(page, "Ascending");
+		Assertions.assertTrue(isInOrder(CatalogPageUtils.getCatalogItemCreatedDates(page), Comparator.naturalOrder(), true),
+				"Database are not sorted by date created in ascending order");
+
+		CatalogPageUtils.clickSortOrder(page, "Descending");
+		Assertions.assertTrue(isInOrder(CatalogPageUtils.getCatalogItemCreatedDates(page), Comparator.naturalOrder(), false),
+				"Database are not sorted by date created in descending order");
 	}
-	
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@ResourceUploadLock(TestResources.DIABETES_DATABASE_ZIP)
-	void testDateCreatedSort(@PWPage Page page) {
-		AppPageUtils.selectSortByOption(page, "Date Created");
-		AppPageUtils.clickOnFilterButton(page, "Ascending");
-		boolean isSortedByDateCreatedAsc = AppPageUtils.verifySortedByDateCreated(page, true);
-		Assertions.assertTrue(isSortedByDateCreatedAsc, "Database are not sorted by date created in ascending order");
-		
-		AppPageUtils.clickOnFilterButton(page, "Descending");
-		boolean isSortedByDateCreatedDesc = AppPageUtils.verifySortedByDateCreated(page, false);
-		Assertions.assertTrue(isSortedByDateCreatedDesc, "Database are not sorted by date created in descending order");
+
+	private static <T> boolean isInOrder(List<T> values, Comparator<? super T> comparator, boolean ascending) {
+		for (int i = 1; i < values.size(); i++) {
+			int compare = comparator.compare(values.get(i - 1), values.get(i));
+			if (ascending ? compare > 0 : compare < 0) {
+				return false;
+			}
+		}
+		return true;
 	}
-	
+
 	@AfterEach
 	void cleanUp(@PWPage Page page) {
 		loginNativeAdmin(page);
 //		releaseDiabetesDatabaseZipLock(()-> 
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, TEST_DB_ID));
-		//);
+		CommonUtils.deleteCatalogForCleanup(page, TEST_DB_ID); // failures are logged; a test's result isn't replaced by its cleanup's
 //		releaseTestDatabaseZipLock(()-> 
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, DIABETES_DB_ID));
-//		);
+		CommonUtils.deleteCatalogForCleanup(page, DIABETES_DB_ID); // failures are logged; a test's result isn't replaced by its cleanup's
 		logout(page);
 	}
 }

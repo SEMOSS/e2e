@@ -1,19 +1,16 @@
 package aicore.pages.guardrail;
 
-import java.util.ArrayList;
-import java.util.List;
 
 import com.microsoft.playwright.Page;
 
 import aicore.pages.home.MainMenuUtils;
 import aicore.pages.model.AddModelFormUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.GuardrailPageUtils;
 import aicore.utils.StoragePageUtils;
 
 public class AddGuardrailFormUtils {
-	public static List<String> createdGuardrailIds = new ArrayList<>();
-	private static final String CATALOG_NAME_FIELD_DATATESTID = "guardrail-form-input-MODEL_NAME";
+	private static final String CATALOG_NAME_FIELD_DATATESTID = "guardrail-form-input-CATALOG_NAME";
 	private static final String NER_LABELS_FIELD_DATATESTID = "guardrail-form-input-NER_LABELS";
 	// Settings
 	private static final String DEFAULT_THRESHOLD_FIELD_DATATESTID = "guardrail-form-input-DEFAULT_THRESHOLD";
@@ -47,7 +44,7 @@ public class AddGuardrailFormUtils {
 		enterNerLabels(page, nerLabels);
 		enterDefaultThreshold(page, defaultThreshold);
 		AddModelFormUtils.clickOnCreateModelButton(page);
-		return CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		return CatalogAccessPageUtility.getCatalogAndCopyId(page);
 	}
 
 	public static void clickOnConnectButton(Page page) {

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -18,14 +19,10 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
-import aicore.pages.database.AddDatabaseFormUtils;
+import aicore.utils.DatabaseTestUtils;
 import aicore.pages.home.HomePageUtils;
-import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
-import aicore.utils.AddDatabasePageUtils;
-import aicore.utils.CatalogCreationFromZipUtil;
 import aicore.utils.CatalogPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
@@ -38,41 +35,28 @@ import aicore.utils.TestResources;
 public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 	private static final Logger logger = LogManager.getLogger(NotebookTransformationTests.class);
     SoftAssertions softAssert = new SoftAssertions();
-	private static final String CATALOG_TYPE = "Database";
 	private static final String TEST_DATABASE_NAME = "TestDatabase"; 
-	private String appName = "";
+	private final List<String> appNames = new ArrayList<>();
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
 	    logger.info("BEFORE ALL: creating DataBase");
 	    loginAdmin(page);
 	    HomePageUtils.navigateToHomePage(page);
-	    MainMenuUtils.openMainMenu(page);
-	    MainMenuUtils.clickOnOpenDatabase(page);
-	    AddDatabaseFormUtils.clickAddDatabaseButton(page);
-	    CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-	    String uploadedFileName = CatalogCreationFromZipUtil.uploadFile(page, TestResources.TEST_DATABASE_ZIP);
-
-	  
-	    softAssert.assertThat(uploadedFileName)
-	            .as("File name should not be null")
-	            .isNotNull();
-	    softAssert.assertThat(uploadedFileName)
-	            .as("Should be a zip file")
-	            .contains(".zip");
-
-	    CatalogCreationFromZipUtil.clickOnUploadButton_New(page);
-	    CatlogAccessPageUtility.getCatalogAndCopyId(page);
-
-	    softAssert.assertThat(AddDatabasePageUtils.verifyDatabaseTitle(page, TEST_DATABASE_NAME))
-	          .as("Database title is not visible")
-	          .isTrue();
+	    // TestDatabase is setup here, not under test: upload it through the API
+	    DatabaseTestUtils.uploadDatabaseZip(page, TEST_DATABASE_NAME, TestResources.TEST_DATABASE_ZIP);
 
 	    CatalogPageUtils.clickOnMetadataTab(page);
+	}
 
-	    
-	    logger.info("BEFORE ALL: creating App");
-	    appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
+	/**
+	 * A new app with a "Test" notebook whose first cell is a Custom Query on TestDatabase. Each transformation gets
+	 * its own app: hidden cells of another notebook stay in the page and NotebookPageUtils reads the first match.
+	 */
+	private void createAppWithCustomQueryNotebook(Page page) {
+	    logger.info("creating App");
+	    String appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
+	    appNames.add(appName);
 
 	    softAssert.assertThat(DragAndDropBlocksPageUtils.verifyPage1IsVisible(page))
 	            .as("Page is not visible")
@@ -80,17 +64,13 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 	    softAssert.assertThat(DragAndDropBlocksPageUtils.verifyWelcomeTextboxIsVisible(page))
 	            .as("Welcome text box not visible")
 	            .isTrue();
-
 	    softAssert.assertThat(DragAndDropBlocksPageUtils.verifyWelcomeText(page))
 	          .as("Mismatch between the expected and actual message")
 	          .isEqualTo("Welcome to the UI Builder! Drag and drop blocks to use in your app.");
-	    
-	    
+
 	    BlockSettingsUtils.closeBlockSettings(page);
-	    
-	    
-	    
-	    logger.info("BEFORE ALL: clickOnNotebooksOption");
+
+	    logger.info("clickOnNotebooksOption");
 		NotebookPageUtils.clickOnNotebooksOption(page);
 		NotebookPageUtils.clickOnCreateNewNotebook(page);
 		NotebookPageUtils.enterQueryName(page, "Test");
@@ -105,8 +85,10 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("AFTER ALL: Deleting App and Catalog");
-		CommonUtils.navigateAndDeleteApp(page, appName);
-		CommonUtils.navigateAndDeleteCatalog(page, CATALOG_TYPE,  TEST_DATABASE_NAME );	
+		for (String appName : appNames) {
+			CommonUtils.deleteAppForCleanup(page, appName);
+		}
+		CommonUtils.deleteCatalogForCleanup(page, TEST_DATABASE_NAME );	
 		logout(page);
 	}
 
@@ -157,10 +139,22 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 	}
 
 	
+	/**
+	 * The notebook transformations on one upload of TestDatabase, each in a new app of its own. Replaces three
+	 * tests that each uploaded TestDatabase and created an app: TC01 (Timestamp), TC02 (Date Difference) and
+	 * NotebookQueryUppercaseTests TC01 (Uppercase). They run in order; the first failure ends the test.
+	 */
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("TC01_Validate Timestamp function in Transformation")
-	void testValidateTimestampFunctionInTransformation(@PWPage Page page) {
+	@DisplayName("TC01-TC03_Validate notebook transformations: Timestamp, Date Difference using UI fields, Uppercase")
+	void testValidateNotebookTransformations(@PWPage Page page) {
+		validateTimestampFunctionInTransformation(page);
+		validateDateDifferenceTransformationUsingUiFields(page);
+		validateUppercaseFunctionInTransformation(page);
+	}
+
+	private void validateTimestampFunctionInTransformation(Page page) {
+		createAppWithCustomQueryNotebook(page);
 		NotebookPageUtils.writeQuery(page, "SELECT BMI FROM DIABETES LIMIT 20");
 		NotebookPageUtils.clickOnRunCellButton(page);
 		String frameID = NotebookPageUtils.getFrameID(page);
@@ -175,11 +169,8 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 		NotebookPageUtils.clickOnIncludeTimeCheckbox(page);
 		NotebookPageUtils.clickOnRunAllCellButton(page);
 
-//		List<String> expectedHeaderNamesIncludeTime = Arrays.asList("BMI", "BMI_IncludeTime");
-//		List<String> actualHeaderNamesIncludeTime = NotebookPageUtils.getNotebookOutputTableHeader(page);
 //		Assertions.assertEquals(expectedHeaderNamesIncludeTime, actualHeaderNamesIncludeTime,
 //				"Headers are not matching");
-//		verifyColumnValuesAreTodaysDateWithCurrentTime(page, "BMI_IncludeTime");
 
 		NotebookPageUtils.clickOnIncludeTimeCheckbox(page);
 		NotebookPageUtils.enterColumnName(page, "BMI_ExcludeTime");
@@ -192,10 +183,8 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 		verifyColumnValuesAreTodaysDateWithTimestamp(page, "BMI_ExcludeTime", "00:00:00");
 	}
 
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	@DisplayName("TC02_Validate Date Difference transformation using UI fields")
-	void testValidateDateDifferenceTransformationUsingUiFields(@PWPage Page page) {
+	private void validateDateDifferenceTransformationUsingUiFields(Page page) {
+		createAppWithCustomQueryNotebook(page);
 		NotebookPageUtils.writeQuery(page, "SELECT START_DATE, END_DATE FROM DIABETES LIMIT 20");
 		NotebookPageUtils.clickOnRunCellButton(page);
 		String frameID = NotebookPageUtils.getFrameID(page);
@@ -209,9 +198,6 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 		NotebookPageUtils.selectTransformationValueFromDropdown(page, "START_DATE", "Start Date Column");
 		NotebookPageUtils.selectTransformationValueFromDropdown(page, "END_DATE", "End Date Column");
 		
-		//review this step
-		//NotebookPageUtils.selectTransformationValueFromDropdown(page, "day", "Unit of Measure");
-		
 		NotebookPageUtils.enterColumnName(page, "DATE_DIFF_DAYS");
 		NotebookPageUtils.clickOnRunAllCellButton(page);
 
@@ -220,5 +206,27 @@ public class NotebookTransformationTests extends AbstractPlaywrightTestBase {
 		Assertions.assertEquals(expectedHeaderNames, actualHeaderNames, "Headers are not matching");
 
 		verifyColumnValuesGreaterThanOrEqualTo(page, "DATE_DIFF_DAYS", "0");
+	}
+
+	/** Was NotebookQueryUppercaseTests#testValidateUppercaseFunctionInTransformation, with the same setup */
+	private void validateUppercaseFunctionInTransformation(Page page) {
+		createAppWithCustomQueryNotebook(page);
+		NotebookPageUtils.writeQuery(page, "SELECT TASK_GROUP FROM DIABETES LIMIT 20");
+		NotebookPageUtils.clickOnRunCellButton(page);
+		String frameID = NotebookPageUtils.getFrameID(page);
+
+		NotebookPageUtils.mouseHoverOnNotebookHiddenOptionsOnCurrentCell(page);
+		NotebookPageUtils.clickTransformationOnCurrentCell(page);
+		NotebookPageUtils.selectTransformationOptionDropdown(page, "Uppercase");
+		BlockSettingsUtils.selectFrame(page, frameID);
+		NotebookPageUtils.selectColumnForTransformation(page, "TASK_GROUP");
+		NotebookPageUtils.clickOnRunAllCellButton(page);
+
+		List<String> expectedHeaderNames = Arrays.asList("TASK_GROUP");
+		List<String> actualHeaderNames = NotebookPageUtils.getNotebookOutputTableHeader(page);
+		Assertions.assertEquals(expectedHeaderNames, actualHeaderNames, "Headers are not matching");
+
+		Assertions.assertTrue(NotebookPageUtils.isColumnDataInUppercase(page, "TASK_GROUP"),
+				"Column data is not in uppercase format for column: TASK_GROUP");
 	}
 }

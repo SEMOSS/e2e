@@ -1,10 +1,14 @@
 package aicore.utils;
 
+import java.nio.file.Paths;
+import java.util.regex.Pattern;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.AriaRole;
 
 import io.qameta.allure.Step;
@@ -17,7 +21,7 @@ public class AddDatabaseFileUploadUtils {
 	private static final String DATABASE_TYPE_DROPDOWN_XPATH = "//*[@data-testid='database-form-input-DATABASE_TYPE']";
 	private static final String METAMODEL_TYPE_DROPDOWN_XPATH = "//*[@data-testid='database-form-input-METAMODEL_TYPE']";
 	private static final String METAMODEL_TYPE_SELECTION_TESTID = "database-form-option-METAMODEL_TYPE-{metaModelType}";
-	private static final String DATABASE_NAME_INPUT_XPATH = "//input[@data-testid='database-form-input-DATABASE_NAME']";
+	private static final String DATABASE_NAME_INPUT_XPATH = "//input[@data-testid='database-form-input-CATALOG_NAME']";
 	private static final String COLUMNS_XPATH = "//*[(@data-testid='column-name-input-0-{columnIndex}')]";
 	private static final String TOGGLE_BUTTON_TESTID = "toggle-button-0-{columnIndex}";
 	private static final String EDIT_BUTTON_TESTID = "edit-button-0-{columnIndex}";
@@ -29,7 +33,13 @@ public class AddDatabaseFileUploadUtils {
 	private static final String CREATE_RELATIONSHIP_BUTTON_TESTID = "engineMetadata-createrelationship-btn";
 	private static final String ADD_RELATIONSHIP_BUTTON_TESTID = "add-connection";
 	private static final String SAVE_RELATIONSHIP_BUTTON_TESTID = "save-connection";
+	private static final Pattern PARENT_TABLE_PLACEHOLDER = Pattern.compile("^Select (parent table|start node)$");
+	private static final Pattern CHILD_TABLE_PLACEHOLDER = Pattern.compile("^Select (child table|child node)$");
 	private static final String FULL_SCREEN_CLOSE_BUTTON_XPATH = "//button[@aria-label='Close']";
+	private static final String VIEWING_DATA_SOURCE_XPATH = "//span[normalize-space()='Viewing:']/following-sibling::button[@role='combobox']";
+	/** The form's data file input (FILE_UPLOAD), a hidden input behind the drop zone */
+	private static final String FILE_UPLOAD_INPUT_TESTID = "database-form-input-FILE_UPLOAD";
+	private static final String TEST_DATA_DIR = "src/test/resources/data/";
 
 	public static void selectTab(Page page, String tabName) {
 		logger.info("CLICK ON TAB: " + tabName);
@@ -53,6 +63,13 @@ public class AddDatabaseFileUploadUtils {
 		logger.info("SELECT METAMODEL TYPE: " + metaModelType);
 		page.locator(METAMODEL_TYPE_DROPDOWN_XPATH).click();
 		page.getByTestId(METAMODEL_TYPE_SELECTION_TESTID.replace("{metaModelType}", metaModelType)).click();
+	}
+
+	/** Adds a data file (path under src/test/resources/data) to the file upload form */
+	@Step("Upload data file: {fileName}")
+	public static void uploadFile(Page page, String fileName) {
+		logger.info("UPLOAD DATA FILE: " + fileName);
+		page.getByTestId(FILE_UPLOAD_INPUT_TESTID).setInputFiles(Paths.get(TEST_DATA_DIR + fileName));
 	}
 
 	@Step("Enter Database Name: {dbName}")
@@ -91,23 +108,15 @@ public class AddDatabaseFileUploadUtils {
 		}
 	}
 
+	/**
+	 * Whether the metamodel editor is showing the uploaded table (its "Viewing" file picker shows
+	 * the file, e.g. "Employee.tsv" for table "Employee")
+	 */
 	public static boolean verifyTableName(Page page, String tableName) {
-		if (tableName.contains("\\.")) {
-			String[] table = tableName.split("\\.");
-			String fileName = table[0];
-			String fileType = table[1];
-			Locator locator = page.locator("//button[@role='combobox']//span");
-			AICorePageUtils.waitFor(locator);
-			String tableIsVisable = locator.textContent();
-			return tableIsVisable.contains(fileName) && tableIsVisable.contains(fileType);
-		}
-		else {
-			Locator locator = page.getByTestId("table-name-input")
-					.and(page.locator("[value='"+tableName+"']"));
-			AICorePageUtils.waitFor(locator);
-			return locator.isVisible();
-		}
-
+		Locator viewing = page.locator(VIEWING_DATA_SOURCE_XPATH);
+		AICorePageUtils.waitFor(viewing);
+		PlaywrightAssertions.assertThat(viewing).containsText(tableName);
+		return true;
 	}
 
 	public static void verifyFullScreenBtn(Page page) {
@@ -140,16 +149,18 @@ public class AddDatabaseFileUploadUtils {
 		resetButton.click(new Locator.ClickOptions().setForce(true));
 	}
 
+	/** Opens Create Relationship and picks the parent and child (an RDF database calls them start/child nodes) */
 	public static void verifyCreateRealtionshipBtn(Page page, String parentTable, String childTable) {
 		page.getByTestId(CREATE_RELATIONSHIP_BUTTON_TESTID).click();
-		page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName("Select or type parent table"))
-				.isVisible();
-		page.getByRole(AriaRole.COMBOBOX).filter(new Locator.FilterOptions().setHasText("Select or type parent table"))
-				.click();
-		page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(parentTable)).click();
-		page.getByRole(AriaRole.COMBOBOX).filter(new Locator.FilterOptions().setHasText("Select or type child table"))
-				.click();
-		page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(childTable)).click();
+		selectRelationshipTable(page, PARENT_TABLE_PLACEHOLDER, parentTable);
+		selectRelationshipTable(page, CHILD_TABLE_PLACEHOLDER, childTable);
+	}
+
+	private static void selectRelationshipTable(Page page, Pattern placeholder, String table) {
+		Locator select = page.getByRole(AriaRole.COMBOBOX).filter(new Locator.FilterOptions().setHasText(placeholder));
+		AICorePageUtils.waitFor(select);
+		select.click();
+		page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(table).setExact(true)).click();
 	}
 
 	public static void verifySaveBtn(Page page) {

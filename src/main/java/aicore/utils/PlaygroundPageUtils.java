@@ -1,65 +1,81 @@
 package aicore.utils;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.regex.Pattern;
 
 import com.microsoft.playwright.FileChooser;
 import com.microsoft.playwright.Keyboard;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.LoadState;
+import com.microsoft.playwright.options.WaitForSelectorState;
 
 public class PlaygroundPageUtils {
 
 	private static final String PLAYGROUND_APP_BUTTON_TEXT = "Launch Playground";
 	private static final String PLACEHOLDER_PROMPT_XPATH = "//div//div[contains(text(),'{prompt}')]";
-	private static final String CONFIGURATION_MENU_XPATH = "//form";
-	private static final String ADD_MCP_TOOL_XPATH = "//div[text()='Toolbox']/following-sibling::button";
-	private static final String ADD_KNOWLEDGE_TOOL_XPATH = "//div[text()='Knowledge']/following-sibling::button";
-	private static final String SAVE_BUTTON_XPATH = "//button[text()='Save']";
-	private static final String MCP_TOOL_XPATH = "//div[contains(text(),'{MCP}')]";
+	/** The composer's editor */
+	private static final String PROMPT_INPUT_NAME = "Enter text";
+	private static final String SEARCH_PLACEHOLDER = "Search";
+	private static final String REMOVE_BUTTON_PREFIX = "Remove ";
+	// Settings panel of the chat's Workspace sidebar, opened with the "/settings" slash command
+	private static final String SETTINGS_SLASH_COMMAND = "/settings";
+	/**
+	 * The slash menu's Settings panel command, named by its label and description ("Settings This room's
+	 * model, instructions, knowledge, and tools")
+	 */
+	private static final Pattern SETTINGS_SLASH_OPTION_NAME = Pattern.compile("^Settings(?![a-z])");
+	private static final String SETTINGS_PANEL_TITLE = "Settings";
+	/** Panel tab is named "Settings Close Settings" */
+	private static final Pattern SETTINGS_PANEL_NAME_PATTERN = Pattern.compile("^" + SETTINGS_PANEL_TITLE + "\\b");
+	private static final String MODEL_LABEL = "Model";
+	private static final String INSTRUCTIONS_LABEL = "Instructions";
+	private static final String INSTRUCTIONS_PLACEHOLDER = "Update Instructions";
+	/** Only shown when the enableTemperature feature flag is on; label reads "Temperature (0.30)" */
+	/** Model picker (EngineSelect) popover */
+	private static final String POPOVER_CONTENT_CSS = "[data-slot='popover-content']";
+	// Knowledge / Tools sections of the Settings panel: regions named "Knowledge {count}" / "Tools {count}"
+	private static final Pattern KNOWLEDGE_SECTION_NAME_PATTERN = Pattern.compile("^Knowledge\\b");
+	private static final Pattern TOOLS_SECTION_NAME_PATTERN = Pattern.compile("^Tools\\b");
+	private static final String ADD_KNOWLEDGE_BUTTON_NAME = "Add Knowledge";
+	private static final String ADD_TOOLS_BUTTON_NAME = "Add Tools";
+	private static final String NO_KNOWLEDGE_MESSAGE = "No Knowledge selected.";
+	// "Configure your chat" dialog (Knowledge / Toolboxes tabs) opened by Add Knowledge / Add Tools
+	private static final String CONFIGURE_CHAT_DIALOG_NAME = "Configure your chat";
+	private static final String SAVE_BUTTON_NAME = "Save";
 	private static final String CREATE_WORKSPACE_XPATH = "//button[text()='Create an Agent']";
 	private static final String CARD_TITLE_XPATH = "//div[@data-slot='card-title']";
-	private static final String WORKSPACE_PROFILE_XPATH = "//div[@role='menuitem']//span[text()='{workspaceName}']";
-	private static final String SEARCH_WORKSPACE_XPATH = "//div/div[@role='group']//input[@placeholder='Search']";
-	private static final String WORKSPACE_NAME_INPUT_XPATH = "workspaceForm-textField-name";
-	private static final String WORKSPACE_DESCRIPTION_INPUT_XPATH = "workspaceForm-description-txt";
-	private static final String WORKSPACE_CREATE_XPATH = "workspaceForm-submit-btn";
-	private static final String WORKSPACE_MENU_XPATH = "//div/button[@aria-haspopup='menu']";
-	private static final String WORKSPACE_NEW_CHAT_XPATH = "//div[@data-slot='card-title' and text()='{workspaceName}']/../../following-sibling::div//button";
-	private static final String NO_WORKSPACE_PRESENT_XPATH = "//*[text()='No results found']";
-	private static final String WORKSPACE_MENU_OPTION_XPATH = "//*[contains(@role, 'menuitem') and text()='{optionName}']";
-	private static final String SIDEBAR_TOGGLE_XPATH = "//button[@data-slot='sidebar-trigger']";
-	private static final String NO_PROMPT_EXIST_XPATH = "//div[@data-slot='sidebar-content']//*[text()='No rooms found']";
-	private static final String PROMPT_XPATH = "//div[@data-slot='sidebar-group']//*[text()='{prompt}']";
-	private static final String PROMPT_DELETE_BUTTON_XPATH = "//div[@data-slot='sidebar-group']//*[text()='{prompt}']//following-sibling::button";
-	private static final String SIDEBAR_XPATH = "//div[@data-slot='sidebar-group']";
+	/** The chat's agent in the "Add to your chat" menu */
+	private static final String WORKSPACE_PROFILE_XPATH = "//div[@role='menuitem']//span[normalize-space(text())='Agent: {workspaceName}']";
+	// agents (were workspaces): My Agents list (#/agent), agent page (#/agent/{id}) and its new/edit form
+	private static final String AGENTS_NAV_LINK_CSS = "a[aria-label='agent']";
+	private static final String WORKSPACE_NAME_INPUT_PLACEHOLDER = "Enter a name";
+	private static final String WORKSPACE_DESCRIPTION_INPUT_PLACEHOLDER = "Enter description";
+	/** "Create" on the new agent form, "Save" on the edit agent form */
+	private static final String WORKSPACE_CREATE_OR_SAVE_CSS = "[data-testid='workspace-new-page--create-btn'], [data-testid='workspace-edit-page--save-btn']";
+	private static final String WORKSPACE_EDIT_BUTTON_DATA_TESTID = "workspace-detail-page--edit-btn";
+	private static final String WORKSPACE_DELETE_BUTTON_DATA_TESTID = "workspace-detail-page--delete-btn";
+	private static final String WORKSPACE_CONFIRM_DELETE_BUTTON_DATA_TESTID = "workspace-detail-page--confirm-delete-btn";
+	private static final String WORKSPACE_CARD_XPATH = "//div[@data-slot='card'][.//div[@data-slot='card-title' and normalize-space(text())='{workspaceName}']]";
+	private static final String WORKSPACE_NEW_CHAT_BUTTON_NAME = "New Chat";
+	/** The navigation rail's toggle: "Open navigation" while the sidebar is closed, "Close sidebar" while open */
+	private static final String SIDEBAR_TOGGLE_XPATH = "//button[@aria-label='Open navigation' or @aria-label='Close sidebar']";
+	private static final String OPEN_SIDEBAR_BUTTON_XPATH = "//button[@aria-label='Open navigation']";
 	private static final String RESPONSE_XPATH = "//div[@data-slot='markdown']";
-	private static final String SETTINGS_XPATH = "//span[text()='Open Settings']";
-	private static final String ASK_XPATH = "//span[text()='Ask']";
-	private static final String LOADING_SPINNER_XPATH = "//div[@role='textbox']";
-	private static final String MCP_SEARCH_BAR_XPATH = "//*[text()='Edit Toolbox']//..//..//input[@placeholder='Search']";
-	private static final String MCP_CHECKBOX_XPATH = "//*[contains(text(),'{MCP}')]//../../button";
-	private static final String KNOWLEDGE_CHECKBOX_XPATH = "//*[contains(text(),'{KNOWLEDGE}')]//../../button";
-	private static final String KNOWLEDGE_CHECKBOX_STATUS_XPATH = "//*[contains(text(),'{KNOWLEDGE}')]//../../button[@role='checkbox']//span";
-	private static final String MCP_ADDED_XPATH = "//*[@data-slot='badge']//div[contains(text(),'{MCP}')]";
-	private static final String KNOWLEDGE_LIST_XPATH = "//div[text()='Knowledge']//../..//div/span";
-	private static final String TEMPERATURE_INPUT_XPATH = "//label[contains(text(),'Temperature')]";
-	private static final String MAX_TOKEN_INPUT_XPATH = "//*[text()='Max Token']//../../input";
-	private static final String INSTRUCTION_INPUT_XPATH = "//*[text()='Instructions']//../../textarea";
-	private static final String KNOWLEDGE_DELETE_XPATH = "//div[text()='Knowledge']//../..//span[contains(text(),'{KNOWLEDGE}')]//following-sibling::button";
-	private static final String MCP_LIST_XPATH = "//div[text()='Toolbox']//../..//span[contains(text(),'{MCP}')]";
-	private static final String MCP_DELETED_LIST_XPATH = "//div[text()='Toolbox']//../..//span[contains(text(),'Play')]/..";
-	private static final String KNOWLEDGE_LIST_MESSAGE_XPATH = "//div[text()='Knowledge']//../..//span";
-	private static final String MCP_LIST_MESSAGE_XPATH = "//div[text()='Toolbox']//../..//span";
-	private static final String MCP_DELETE_XPATH = "//div[text()='Toolbox']//../..//span[contains(text(),'{MCP}')]//following-sibling::button";
-	private static final String MODEL_CATALOG_DROPDOWN = "//div//label[text()='Model']//following-sibling::button//span";
-	private static final String MODEL_CATALOG_DROPDOWN_CHECKED = "//div[@role='group']//div//span[contains(text(),'{catalogName}')]/../../*[1]";
-	private static final String MODEL_CATALOG_SEARCH_INPUT = "//div/div/input[@placeholder='Search']";
-	private static final String KNOWLEDGE_CATALOG_SEARCH_INPUT = "//div/div/input[@placeholder='Search']";
-	private static final String MODEL_ITEM_BY_NAME = "//div[@data-slot='command-group']//div//div//div//span[contains(text(),'{modelName}')]";
-	private static final String OPEN_SETTING_ICON_XPATH = "//button[@aria-label='Open settings']";
+	private static final String STOP_RESPONSE_BUTTON_NAME = "Stop the response";
+	private static final double MODEL_RESPONSE_TIMEOUT = 120000;
+	// "+" (Add to your chat) menu of the prompt input
+	private static final String ADD_TO_CHAT_BUTTON_NAME = "Add to your chat";
+	private static final String ATTACH_FILES_MENU_ITEM_NAME = "Attach Files";
+	// tour
+	private static final String USER_MENU_TRIGGER_XPATH = "//*[@data-tour='tour-take-tour']";
+	private static final String TAKE_TOUR_MENU_ITEM_NAME = "Take a Tour";
+	private static final Pattern TOUR_STEP_COUNTER_PATTERN = Pattern.compile("^\\s*\\d+ / \\d+\\s*$");
 
 	public static void clickOnPlaygroundAppButton(Page page) {
 		Locator anchor = page.getByText(PLAYGROUND_APP_BUTTON_TEXT);
@@ -68,20 +84,18 @@ public class PlaygroundPageUtils {
 		page.waitForLoadState(LoadState.NETWORKIDLE);
 	}
 
-	public static void verifyButtons(Page page, String buttonName) {
-		page.getByLabel(buttonName).isVisible();
-		page.getByLabel(buttonName).isEnabled();
-	}
 
 	public static void verifyTextareaPlaceholder(Page page, String placeholder) {
-		Locator textarea = page.locator(PLACEHOLDER_PROMPT_XPATH.replace("{prompt}", placeholder));
+		Locator textarea = page.locator(PLACEHOLDER_PROMPT_XPATH.replace("{prompt}", placeholder)).first();
+		AICorePageUtils.waitFor(textarea);
 		if (!textarea.isVisible()) {
 			throw new AssertionError("Expected placeholder: " + placeholder + ", but found: " + textarea.textContent());
 		}
 	}
 
 	public static void clickOnWorkspaceButton(Page page) {
-		Locator workspaceButton = page.locator("//li//a[@aria-label ='agent']");
+		Locator workspaceButton = page.locator(AGENTS_NAV_LINK_CSS);
+		AICorePageUtils.waitFor(workspaceButton);
 		if (workspaceButton.isEnabled()) {
 			workspaceButton.click();
 		} else {
@@ -91,6 +105,8 @@ public class PlaygroundPageUtils {
 
 	public static void clickOnCreateNewWorkspaceButton(Page page) {
 		Locator createNewWorkspaceButton = page.locator(CREATE_WORKSPACE_XPATH);
+		AICorePageUtils.waitFor(createNewWorkspaceButton);
+		waitForEnabledState(createNewWorkspaceButton, true);
 		if (createNewWorkspaceButton.isEnabled()) {
 			createNewWorkspaceButton.click();
 		} else {
@@ -98,13 +114,12 @@ public class PlaygroundPageUtils {
 		}
 	}
 
+	/** "Create" (new agent) or "Save" (edit agent); opens the agent's page */
 	public static void clickOnNewCreateWorkspaceButton(Page page) {
-		Locator createNewWorkspaceButton = page.getByTestId(WORKSPACE_CREATE_XPATH);
-		if (createNewWorkspaceButton.isEnabled()) {
-			createNewWorkspaceButton.click();
-		} else {
-			throw new AssertionError("The 'Create New Workspace' button is disabled and cannot be clicked on the form");
-		}
+		Locator createButton = page.locator(WORKSPACE_CREATE_OR_SAVE_CSS);
+		assertThat(createButton).isEnabled();
+		createButton.click();
+		page.waitForURL(Pattern.compile("#/agent/[^/]+$"));
 	}
 
 	public static void verifyWorkspaceCreatedWithDescription(Page page, String workspaceName, String description) {
@@ -129,13 +144,12 @@ public class PlaygroundPageUtils {
 		}
 	}
 
+	/** "New Chat" on the agent's card in the My Agents list */
 	public static void selectWorkspaceChatFromList(Page page, String workspaceName) {
-		Locator workspace = page.locator(WORKSPACE_NEW_CHAT_XPATH.replace("{workspaceName}", workspaceName));
-		if (workspace.isEnabled()) {
-			workspace.click();
-		} else {
-			throw new AssertionError("The workspace '" + workspaceName + "' is disabled and cannot be selected.");
-		}
+		Locator newChat = page.locator(WORKSPACE_CARD_XPATH.replace("{workspaceName}", workspaceName))
+				.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(WORKSPACE_NEW_CHAT_BUTTON_NAME));
+		AICorePageUtils.waitFor(newChat);
+		newChat.click();
 	}
 
 	public static void verifyWorkspaceSelectedInList(Page page, String workspaceName) {
@@ -146,76 +160,60 @@ public class PlaygroundPageUtils {
 		}
 	}
 
+	/** Deletes the agent whose page is open */
 	public static void clickOnDeleteWorkspaceButton(Page page) {
-		Locator WorkspaceMenuButton = page.locator(WORKSPACE_MENU_XPATH);
-		if (WorkspaceMenuButton.isEnabled()) {
-			WorkspaceMenuButton.click();
-		} else {
-			throw new AssertionError("The 'Workspaces menu' button is disabled and cannot be clicked.");
-		}
-		Locator deleteWorkspaceButton = page.locator(WORKSPACE_MENU_OPTION_XPATH.replace("{optionName}", "Delete"));
-		if (deleteWorkspaceButton.isEnabled()) {
-			deleteWorkspaceButton.click();
-		} else {
-			throw new AssertionError("The 'Delete Workspace' button is disabled and cannot be clicked.");
-		}
+		Locator deleteButton = page.getByTestId(WORKSPACE_DELETE_BUTTON_DATA_TESTID);
+		AICorePageUtils.waitFor(deleteButton);
+		deleteButton.click();
+		Locator confirm = page.getByTestId(WORKSPACE_CONFIRM_DELETE_BUTTON_DATA_TESTID);
+		AICorePageUtils.waitFor(confirm);
+		confirm.click();
 	}
 
+	/** Opens the edit form of the agent whose page is open */
 	public static void clickOnEditWorkspaceButton(Page page) {
-		Locator WorkspaceMenuButton = page.locator(WORKSPACE_MENU_XPATH);
-		if (WorkspaceMenuButton.isEnabled()) {
-			WorkspaceMenuButton.click();
-		} else {
-			throw new AssertionError("The 'Workspaces menu' button is disabled and cannot be clicked.");
-		}
-		Locator editWorkspaceButton = page.locator(WORKSPACE_MENU_OPTION_XPATH.replace("{optionName}", "Edit"));
-		if (editWorkspaceButton.isEnabled()) {
-			editWorkspaceButton.click();
-		} else {
-			throw new AssertionError("The 'Edit Workspace' button is disabled and cannot be clicked.");
-		}
+		Locator editButton = page.getByTestId(WORKSPACE_EDIT_BUTTON_DATA_TESTID);
+		AICorePageUtils.waitFor(editButton);
+		editButton.click();
 	}
 
-	public static void verifyWorkspaceDeleted(Page page) {
-		Locator noWorkspaceExist = page.locator(NO_WORKSPACE_PRESENT_XPATH);
-		AICorePageUtils.waitFor(noWorkspaceExist);
-		if (!noWorkspaceExist.isVisible()) {
-			throw new AssertionError("Workspace is still present in the list.");
-		}
+	/** Search box of the My Agents list (the collapsed sidebar has a hidden one too) */
+	private static Locator getAgentsSearchBox(Page page) {
+		return page.getByPlaceholder(SEARCH_PLACEHOLDER, new Page.GetByPlaceholderOptions().setExact(true))
+				.filter(new Locator.FilterOptions().setVisible(true));
+	}
+
+	/** After deleting, the My Agents list opens without the agent */
+	public static void verifyWorkspaceDeleted(Page page, String workspaceName) {
+		page.waitForURL(Pattern.compile("#/agent$"));
+		AICorePageUtils.waitFor(getAgentsSearchBox(page));
+		assertThat(page.locator(WORKSPACE_CARD_XPATH.replace("{workspaceName}", workspaceName))).hasCount(0);
 	}
 
 	public static void enterWorkspaceName(Page page, String workspaceName) {
-		Locator createNewWorkspaceButton = page.getByTestId(WORKSPACE_NAME_INPUT_XPATH);
-		if (createNewWorkspaceButton.isEnabled()) {
-			createNewWorkspaceButton.fill(workspaceName);
-		} else {
-			throw new AssertionError("The 'Workspace Name' input field is disabled and cannot be filled.");
-		}
+		Locator nameInput = page.getByPlaceholder(WORKSPACE_NAME_INPUT_PLACEHOLDER);
+		AICorePageUtils.waitFor(nameInput);
+		nameInput.fill(workspaceName);
 	}
 
 	public static void enterWorkspaceDescription(Page page, String workspaceDescription) {
-		Locator createNewWorkspaceButton = page.getByTestId(WORKSPACE_DESCRIPTION_INPUT_XPATH);
-		if (createNewWorkspaceButton.isEnabled()) {
-			createNewWorkspaceButton.fill(workspaceDescription);
-		} else {
-			throw new AssertionError("The 'Workspace Description' input field is disabled and cannot be filled.");
-		}
+		Locator descriptionInput = page.getByPlaceholder(WORKSPACE_DESCRIPTION_INPUT_PLACEHOLDER);
+		AICorePageUtils.waitFor(descriptionInput);
+		descriptionInput.fill(workspaceDescription);
 	}
 
 	public static void searchWorkspace(Page page, String workspaceName) {
-		Locator workspaceSearchBox = page.locator(SEARCH_WORKSPACE_XPATH);
-		if (workspaceSearchBox.isEnabled()) {
-			workspaceSearchBox.fill(workspaceName);
-			page.waitForTimeout(500);
-		} else {
-			throw new AssertionError("The 'Workspace Search' input field is disabled and cannot be filled.");
-		}
+		Locator workspaceSearchBox = getAgentsSearchBox(page);
+		AICorePageUtils.waitFor(workspaceSearchBox);
+		workspaceSearchBox.fill(workspaceName);
+		// the filtered result is awaited by verifyWorkspaceDisplayedInSearchResults (retrying hasCount)
 	}
 
 	public static void verifyWorkspaceDisplayedInSearchResults(Page page, String workspaceName) {
 		Locator searchedWorkspace = page.locator(CARD_TITLE_XPATH);
-		AICorePageUtils.waitFor(searchedWorkspace);
-		String workspaceTitle = searchedWorkspace.textContent();
+		AICorePageUtils.waitFor(searchedWorkspace.first());
+		assertThat(searchedWorkspace).hasCount(1);
+		String workspaceTitle = searchedWorkspace.textContent().trim();
 		if (!workspaceTitle.equals(workspaceName)) {
 			throw new AssertionError(
 					"Search function failed. Expected workspace: " + workspaceName + ", but found: " + workspaceTitle);
@@ -223,10 +221,9 @@ public class PlaygroundPageUtils {
 	}
 
 	public static void verifyWorkspaceSelectionInMenu(Page page, String workspaceName, String menuName) {
-		Locator button = page.getByLabel(menuName);
-		if (button.isEnabled()) {
-			button.click();
-		}
+		Locator button = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(menuName).setExact(true));
+		AICorePageUtils.waitFor(button);
+		button.click();
 		Locator workspaceProfile = page.locator(WORKSPACE_PROFILE_XPATH.replace("{workspaceName}", workspaceName));
 		AICorePageUtils.waitFor(workspaceProfile);
 		if (!workspaceProfile.isVisible()) {
@@ -244,6 +241,7 @@ public class PlaygroundPageUtils {
 
 	public static void clickOnChatInterfaceButton(Page page, String buttonName) {
 		Locator button = page.getByLabel(buttonName);
+		waitForEnabledState(button, true);
 		if (button.isEnabled()) {
 			button.click();
 		} else {
@@ -251,198 +249,207 @@ public class PlaygroundPageUtils {
 		}
 	}
 
-	public static void clickOnOpenConfigurationMenuButton(Page page, String buttonName) {
-		Locator button = page.getByLabel(buttonName);
-		Locator openSettingButton = page.locator(SETTINGS_XPATH);
-		Locator askModeButton = page.locator(ASK_XPATH);
-		if (button.isEnabled()) {
-			button.click();
-			if (openSettingButton.isVisible()) {
-				openSettingButton.click();
-				askModeButton.click();
-			} else {
-				throw new AssertionError("The 'Open Settings' button is not visible and cannot be clicked.");
-			}
-		} else {
-			throw new AssertionError("The button '" + buttonName + "' is disabled and cannot be clicked.");
-		}
+	/** Opens the chat's Settings panel (Workspace sidebar) with the "/settings" slash command of the composer */
+	public static void openSettingsPanel(Page page) {
+		Locator prompt = page.getByRole(AriaRole.TEXTBOX,
+				new Page.GetByRoleOptions().setName(PROMPT_INPUT_NAME).setExact(true));
+		AICorePageUtils.waitFor(prompt);
+		prompt.click();
+		page.keyboard().type(SETTINGS_SLASH_COMMAND, new Keyboard.TypeOptions().setDelay(50));
+		Locator command = page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(SETTINGS_SLASH_OPTION_NAME));
+		AICorePageUtils.waitFor(command);
+		command.click();
+		verifyConfigurationMenuIsOpened(page);
 	}
 
-	public static void verifyModelCatalogDropdownPresent(Page page, String modelName) {
-		Locator dropdown = page.locator(MODEL_CATALOG_DROPDOWN);
-		AICorePageUtils.waitFor(dropdown);
-		String dropdownText = dropdown.textContent();
-		if (!dropdown.isVisible() && (dropdownText == null || dropdownText.isEmpty())) {
-			throw new AssertionError("Model catalog text not visible");
-		}
+	private static Locator getSettingsPanel(Page page) {
+		return page.getByRole(AriaRole.TABPANEL, new Page.GetByRoleOptions().setName(SETTINGS_PANEL_NAME_PATTERN));
 	}
 
+	/** Model picker of the Settings panel (the composer has its own model picker) */
+	private static Locator getModelDropdown(Page page) {
+		return getSettingsPanel(page).getByRole(AriaRole.COMBOBOX,
+				new Locator.GetByRoleOptions().setName(MODEL_LABEL).setExact(true));
+	}
+
+	private static Locator getModelDropdownPopover(Page page) {
+		return page.locator(POPOVER_CONTENT_CSS).filter(new Locator.FilterOptions().setVisible(true));
+	}
+
+	private static Locator getModelOption(Page page, String modelName) {
+		return getModelDropdownPopover(page).getByRole(AriaRole.OPTION)
+				.filter(new Locator.FilterOptions().setHasText(modelName)).first();
+	}
+
+	/** Knowledge or Tools section of the Settings panel */
+	private static Locator getSettingsSection(Page page, Pattern sectionName) {
+		return getSettingsPanel(page).getByRole(AriaRole.REGION, new Locator.GetByRoleOptions().setName(sectionName));
+	}
+
+	/** "Configure your chat" dialog opened by Add Knowledge / Add Tools */
+	private static Locator getConfigureChatDialog(Page page) {
+		return page.getByRole(AriaRole.DIALOG,
+				new Page.GetByRoleOptions().setName(CONFIGURE_CHAT_DIALOG_NAME).setExact(true));
+	}
+
+	/** Knowledge / toolbox card checkbox in the "Configure your chat" dialog, named after the item */
+	private static Locator getConfigureChatCheckbox(Page page, String itemName) {
+		return getConfigureChatDialog(page).getByRole(AriaRole.CHECKBOX,
+				new Locator.GetByRoleOptions().setName(itemName).setExact(true)).first();
+	}
+
+	private static Locator getRemoveButton(Locator scope, String itemName) {
+		return scope.getByRole(AriaRole.BUTTON,
+				new Locator.GetByRoleOptions().setName(REMOVE_BUTTON_PREFIX + itemName).setExact(true));
+	}
+
+	private static void clickSettingsSectionButton(Page page, Pattern sectionName, String buttonName) {
+		Locator button = getSettingsSection(page, sectionName).getByRole(AriaRole.BUTTON,
+				new Locator.GetByRoleOptions().setName(buttonName).setExact(true));
+		AICorePageUtils.waitFor(button);
+		button.click();
+		AICorePageUtils.waitFor(getConfigureChatDialog(page));
+	}
+
+	/** Checks an item in the "Configure your chat" dialog, which must be unchecked before */
+	private static void checkConfigureChatItem(Page page, String itemName) {
+		Locator checkbox = getConfigureChatCheckbox(page, itemName);
+		AICorePageUtils.waitFor(checkbox);
+		assertThat(checkbox).not().isChecked();
+		checkbox.check();
+		assertThat(checkbox).isChecked();
+	}
+
+	private static void searchInConfigureChatDialog(Page page, String text) {
+		Locator input = getConfigureChatDialog(page).getByPlaceholder(SEARCH_PLACEHOLDER,
+				new Locator.GetByPlaceholderOptions().setExact(true));
+		AICorePageUtils.waitFor(input);
+		input.fill(text);
+	}
+
+	private static void saveConfigureChatDialog(Page page) {
+		Locator dialog = getConfigureChatDialog(page);
+		Locator save = dialog.getByRole(AriaRole.BUTTON,
+				new Locator.GetByRoleOptions().setName(SAVE_BUTTON_NAME).setExact(true));
+		assertThat(save).isEnabled();
+		save.click();
+		dialog.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
+	}
+
+	private static void verifyItemInSettingsSection(Page page, Pattern sectionName, String itemName) {
+		assertThat(getSettingsSection(page, sectionName).getByRole(AriaRole.LISTITEM)
+				.filter(new Locator.FilterOptions().setHasText(itemName))).isVisible();
+	}
+
+	private static void removeItemFromSettingsSection(Page page, Pattern sectionName, String itemName) {
+		Locator removeButton = getRemoveButton(getSettingsSection(page, sectionName), itemName);
+		AICorePageUtils.waitFor(removeButton);
+		removeButton.click();
+		assertThat(removeButton).hasCount(0);
+	}
+
+	private static void verifySettingsSectionEmpty(Page page, Pattern sectionName, String emptyMessage) {
+		assertThat(getSettingsSection(page, sectionName).getByText(emptyMessage,
+				new Locator.GetByTextOptions().setExact(true))).isVisible();
+	}
+
+	/** @param label label of the model picker in the Settings panel ("Model") */
+	public static void verifyModelCatalogDropdownPresent(Page page, String label) {
+		Locator dropdown = getSettingsPanel(page).getByRole(AriaRole.COMBOBOX,
+				new Locator.GetByRoleOptions().setName(label).setExact(true));
+		assertThat(dropdown).isVisible();
+		assertThat(dropdown).not().hasText("");
+	}
+
+	/** Opens the Settings panel's model picker (no-op when it is already open) */
 	public static void clickOnModelCatalogDropdown(Page page) {
-		Locator dropdown = page.locator(MODEL_CATALOG_DROPDOWN);
+		Locator dropdown = getModelDropdown(page);
 		AICorePageUtils.waitFor(dropdown);
-		try {
+		if (!"true".equals(dropdown.getAttribute("aria-expanded"))) {
 			dropdown.click();
-		} catch (Exception e) {
-			dropdown.click(new Locator.ClickOptions().setForce(true));
 		}
+		AICorePageUtils.waitFor(getModelDropdownPopover(page));
 	}
 
 	public static void verifyKnowledgeIsChecked(Page page, String knowledgeName) {
-		Locator checkbox = page.locator(KNOWLEDGE_CHECKBOX_STATUS_XPATH.replace("{KNOWLEDGE}", knowledgeName));
-		AICorePageUtils.waitFor(checkbox);
-		String checkboxState = checkbox.getAttribute("data-state");
-		if (!checkboxState.equals("checked")) {
-			throw new AssertionError("Knowledge with name'" + knowledgeName + "' is not checked in catalog ");
-		}
+		assertThat(getConfigureChatCheckbox(page, knowledgeName)).isChecked();
 	}
 
+	/**
+	 * The Settings panel's model picker shows the chat's selected model.
+	 *
+	 * @param modelName "default" for the default model the chat starts with
+	 */
 	public static void verifyModelIsChecked(Page page, String modelName) {
-		Locator dropdown = page.locator(MODEL_CATALOG_DROPDOWN);
-		AICorePageUtils.waitFor(dropdown);
-		String dropdownText = dropdown.textContent();
-		if (!(modelName.equals("default")) && dropdownText.contains(modelName)) {
-			Locator checkbox = page.locator(MODEL_CATALOG_DROPDOWN_CHECKED.replace("{catalogName}", modelName));
-			AICorePageUtils.waitFor(checkbox);
-			if (!checkbox.isVisible()) {
-				throw new AssertionError("Model with partial name'" + modelName + "' is not checked in dropdown");
-			}
+		Locator dropdown = getModelDropdown(page);
+		if ("default".equals(modelName)) {
+			assertThat(dropdown).not().hasText("");
+		} else {
+			assertThat(dropdown).containsText(modelName);
 		}
 	}
 
 	public static void searchModelInSearchbox(Page page, String modelName) {
-		Locator input = page.locator(MODEL_CATALOG_SEARCH_INPUT);
+		Locator input = getModelDropdownPopover(page).getByPlaceholder(SEARCH_PLACEHOLDER,
+				new Locator.GetByPlaceholderOptions().setExact(true));
 		AICorePageUtils.waitFor(input);
 		input.fill(modelName);
-		page.waitForTimeout(300);
 	}
 
+	/** Searches the Knowledge tab of the "Configure your chat" dialog; the knowledge must be listed */
 	public static void searchKnowledgeInSearchbox(Page page, String knowledgeName) {
-		Locator input = page.locator(KNOWLEDGE_CATALOG_SEARCH_INPUT);
-		AICorePageUtils.waitFor(input);
-		input.fill(knowledgeName);
-		page.waitForTimeout(300);
+		searchInConfigureChatDialog(page, knowledgeName);
+		AICorePageUtils.waitFor(getConfigureChatCheckbox(page, knowledgeName));
 	}
 
 	public static void verifyModelVisibleInDropdown(Page page, String modelName) {
-		Locator model = page.locator(MODEL_ITEM_BY_NAME.replace("{modelName}", modelName));
-		AICorePageUtils.waitFor(model);
-		if (!model.isVisible()) {
-			throw new AssertionError("Model '" + modelName + "' not visible in dropdown");
-		}
+		assertThat(getModelOption(page, modelName)).isVisible();
 	}
 
 	public static void verifyInstructionsSectionIsDisplayed(Page page) {
-		Locator maxTokenSection = page.locator(INSTRUCTION_INPUT_XPATH);
-		AICorePageUtils.waitFor(maxTokenSection);
-		String placeholder = maxTokenSection.getAttribute("placeholder");
-		if (placeholder == null || placeholder.isEmpty() || !placeholder.contains("Update Instructions")) {
-			throw new AssertionError("Instructions section is not visible");
-		}
-
+		Locator instructions = getSettingsPanel(page).getByRole(AriaRole.TEXTBOX,
+				new Locator.GetByRoleOptions().setName(INSTRUCTIONS_LABEL).setExact(true));
+		assertThat(instructions).isVisible();
+		assertThat(instructions).hasAttribute("placeholder", INSTRUCTIONS_PLACEHOLDER);
 	}
 
-	public static void verifyMaxTokenSectionIsDisplayed(Page page) {
-		Locator maxTokenSection = page.locator(MAX_TOKEN_INPUT_XPATH);
-		AICorePageUtils.waitFor(maxTokenSection);
-		String placeholder = maxTokenSection.getAttribute("placeholder");
-		if (placeholder == null || placeholder.isEmpty() || !placeholder.contains("Update token length")) {
-			throw new AssertionError("Max Token section is not visible");
-		}
-
-	}
-
-	public static void verifyTemperatureSectionIsDisplayed(Page page, String temperature) {
-		Locator temperatureSection = page.locator(TEMPERATURE_INPUT_XPATH);
-		AICorePageUtils.waitFor(temperatureSection);
-		String textContent = temperatureSection.textContent();
-		if (textContent == null || textContent.isEmpty() || !textContent.contains(temperature)) {
-			throw new AssertionError("Temperature section is not visible");
-		}
-
-	}
 
 	public static void selectModelFromDropdown(Page page, String modelName) {
-		Locator model = page.locator(MODEL_ITEM_BY_NAME.replace("{modelName}", modelName));
+		Locator model = getModelOption(page, modelName);
 		AICorePageUtils.waitFor(model);
-		try {
-			model.click();
-		} catch (Exception e) {
-			model.click(new Locator.ClickOptions().setForce(true));
-		}
-		page.waitForTimeout(300);
+		model.click();
+		assertThat(getModelDropdownPopover(page)).hasCount(0);
 	}
 
 	public static void verifyConfigurationMenuIsOpened(Page page) {
-		Locator configMenu = page.locator(CONFIGURATION_MENU_XPATH);
-		if (!configMenu.isVisible()) {
-			throw new AssertionError("Expected the Configuration Menu to be opened, but it is not visible.");
-		}
+		assertThat(getSettingsPanel(page).getByRole(AriaRole.HEADING,
+				new Locator.GetByRoleOptions().setName(SETTINGS_PANEL_TITLE).setExact(true))).isVisible();
 	}
 
 	public static void clickOnSidebarToggleButton(Page page) {
-		Locator toggleButton = page.locator(SIDEBAR_TOGGLE_XPATH);
-		if (!toggleButton.isVisible()) {
-			throw new AssertionError("Sidebar toggle button is not visible.");
-		}
+		Locator toggleButton = page.locator(SIDEBAR_TOGGLE_XPATH).first();
+		assertThat(toggleButton).isVisible();
 		toggleButton.click();
 	}
 
-	public static void verifyPromptPresentInSidebarHistory(Page page, String prompt) {
-		Locator promptLocator = page.locator("//div[@data-slot='sidebar-group']//*[text()='" + prompt + "']");
-		AICorePageUtils.waitFor(promptLocator);
-		if (!promptLocator.isVisible()) {
-			throw new AssertionError("Prompt '" + prompt + "' is not present in the sidebar history.");
-		}
-	}
 
-	public static void hoverOverSidebarHistoryItem(Page page, String prompt) {
-		Locator promptLocator = page.locator(PROMPT_XPATH.replace("{prompt}", prompt));
-		AICorePageUtils.waitFor(promptLocator);
-		if (!promptLocator.isVisible()) {
-			throw new AssertionError("Prompt '" + prompt + "' is not present in the sidebar history.");
-		}
-		promptLocator.hover();
-	}
 
-	public static void clickDeleteIconForSidebarHistoryItem(Page page, String prompt) {
-		Locator deleteIconLocator = page.locator(PROMPT_DELETE_BUTTON_XPATH.replace("{prompt}", prompt));
-		AICorePageUtils.waitFor(deleteIconLocator);
-		if (!deleteIconLocator.isVisible()) {
-			throw new AssertionError("Delete icon for prompt '" + prompt + "' is not visible in the sidebar history.");
-		}
-		deleteIconLocator.click();
-	}
 
-	public static void verifyPromptNotPresentInSidebarHistory(Page page, String prompt) {
-		Locator promptLocator = page.locator(NO_PROMPT_EXIST_XPATH);
-		AICorePageUtils.waitFor(promptLocator);
-		if (!promptLocator.isVisible()) {
-			throw new AssertionError("Prompt '" + prompt + "' is still present in the sidebar history.");
-		}
-	}
 
-	public static void verifySidebarState(Page page, boolean state) {
-		Locator sidebar = page.locator(SIDEBAR_XPATH);
-		AICorePageUtils.waitFor(sidebar);
-		boolean isVisible = sidebar.isVisible();
-		if (state && !isVisible) {
-			throw new AssertionError("Expected sidebar to be visible, but it is not.");
-		} else if (!state && isVisible) {
-			throw new AssertionError("Expected sidebar to be hidden, but it is visible.");
-		}
-	}
 
+	/** Waits until the response is done: the send button shows "Stop the response" while the model answers */
 	public static void waitForModelResponse(Page page) {
-		Locator spinner = page.locator(LOADING_SPINNER_XPATH);
-		String attributeValue = spinner.getAttribute("aria-disabled");
-		if (!attributeValue.equals("true")) {
-			throw new AssertionError(
-					"Timeout waiting for loading spinner to disappear. Response loading took too long.");
+		Locator stopButton = page.getByRole(AriaRole.BUTTON,
+				new Page.GetByRoleOptions().setName(STOP_RESPONSE_BUTTON_NAME).setExact(true));
+		try {
+			stopButton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN)
+					.setTimeout(MODEL_RESPONSE_TIMEOUT));
+		} catch (TimeoutError e) {
+			throw new AssertionError("Timeout waiting for the model response. Response loading took too long.", e);
 		}
 	}
 
 	public static void verifyModelResponseDisplayed(Page page) {
-		page.waitForTimeout(3000);
 		Locator responseLocator = page.locator(RESPONSE_XPATH);
 		AICorePageUtils.waitFor(responseLocator);
 		if (!responseLocator.isVisible()) {
@@ -450,181 +457,79 @@ public class PlaygroundPageUtils {
 		}
 	}
 
+	/** "Add Tools" in the Settings panel: opens the Toolboxes tab of the "Configure your chat" dialog */
 	public static void clickOnToolboxDropdown(Page page) {
-		Locator addMcpToolLocator = page.locator(ADD_MCP_TOOL_XPATH);
-		if (!addMcpToolLocator.isVisible()) {
-			throw new AssertionError("Add MCP Tool button is not visible.");
-		}
-		addMcpToolLocator.click();
+		clickSettingsSectionButton(page, TOOLS_SECTION_NAME_PATTERN, ADD_TOOLS_BUTTON_NAME);
 	}
 
+	/** "Add Knowledge" in the Settings panel: opens the Knowledge tab of the "Configure your chat" dialog */
 	public static void clickOnKnowledgeDropdown(Page page) {
-		Locator addKnowledgeToolLocator = page.locator(ADD_KNOWLEDGE_TOOL_XPATH);
-		if (!addKnowledgeToolLocator.isVisible()) {
-			throw new AssertionError("Add Knowledge Tool button is not visible.");
-		}
-		addKnowledgeToolLocator.click();
+		clickSettingsSectionButton(page, KNOWLEDGE_SECTION_NAME_PATTERN, ADD_KNOWLEDGE_BUTTON_NAME);
 	}
 
 	public static void saveAddedKnowledgeList(Page page) {
-		Locator SaveMcpToolLocator = page.locator(SAVE_BUTTON_XPATH);
-		if (!SaveMcpToolLocator.isVisible()) {
-			throw new AssertionError("Save Knowledge button is not visible.");
-		}
-		SaveMcpToolLocator.click();
+		saveConfigureChatDialog(page);
 	}
 
 	public static void saveAddedMCPList(Page page) {
-		Locator SaveMcpToolLocator = page.locator(SAVE_BUTTON_XPATH);
-		if (!SaveMcpToolLocator.isVisible()) {
-			throw new AssertionError("Save MCP button is not visible.");
-		}
-		SaveMcpToolLocator.click();
+		saveConfigureChatDialog(page);
 	}
 
+	/** @param modelName full name of the MCP app */
 	public static void clickOverifyMCPAppVisibleInAvailableTools(Page page, String modelName) {
-		Locator MCPToolLocator = page.locator(MCP_CHECKBOX_XPATH.replace("{MCP}", modelName)).first();
-		String beforeState = MCPToolLocator.getAttribute("data-state");
-		AICorePageUtils.waitFor(MCPToolLocator);
-		if (!MCPToolLocator.isVisible()) {
-			throw new AssertionError("MCP Tool is not visible.");
-		}
-		if (beforeState.equals("checked")) {
-			throw new AssertionError("MCP Tool '" + modelName + "' is already selected.");
-		}
-		MCPToolLocator.click();
-		page.waitForTimeout(600);
-		String afterState = MCPToolLocator.getAttribute("data-state");
-		if (!afterState.equals("checked")) {
-			throw new AssertionError("MCP Tool '" + modelName + "' is not selected.");
-		}
+		checkConfigureChatItem(page, modelName);
 	}
 
 	public static void clickVerifyKnowledgeVisibleInAvailableTools(Page page, String knowledgeName) {
-		Locator KnowledgeToolLocator = page.locator(KNOWLEDGE_CHECKBOX_XPATH.replace("{KNOWLEDGE}", knowledgeName))
-				.first();
-		String beforeState = KnowledgeToolLocator.getAttribute("data-state");
-		AICorePageUtils.waitFor(KnowledgeToolLocator);
-		if (!KnowledgeToolLocator.isVisible()) {
-			throw new AssertionError("Knowledge Tool is not visible.");
-		}
-		if (beforeState.equals("checked")) {
-			throw new AssertionError("Knowledge Tool '" + knowledgeName + "' is already selected.");
-		}
-		KnowledgeToolLocator.click();
-		page.waitForTimeout(600);
-		String afterState = KnowledgeToolLocator.getAttribute("data-state");
-		if (!afterState.equals("checked")) {
-			throw new AssertionError("Knowledge Tool '" + knowledgeName + "' is not selected.");
-		}
+		checkConfigureChatItem(page, knowledgeName);
 	}
 
 	public static void deleteAddedMCPModelMCPSection(Page page, String modelName) {
-		Locator MCPListToolLocator = page.locator(MCP_DELETED_LIST_XPATH.replace("{MCP}", modelName));
-		Locator MCPToolLocator = page.locator(MCP_DELETE_XPATH.replace("{MCP}", modelName));
-		if (MCPListToolLocator.isVisible()) {
-			MCPListToolLocator.hover();
-			MCPToolLocator.click();
-			page.waitForTimeout(600);
-
-		}
+		removeItemFromSettingsSection(page, TOOLS_SECTION_NAME_PATTERN, modelName);
 	}
 
 	public static void deleteAddedKnowledgeModelKnowledgeSection(Page page, String knowledgeName) {
-		Locator knowledgeListToolLocator = page.locator(KNOWLEDGE_LIST_XPATH);
-		Locator knowledgeToolLocator = page.locator(KNOWLEDGE_DELETE_XPATH.replace("{KNOWLEDGE}", knowledgeName));
-		if (knowledgeListToolLocator.isVisible()) {
-			knowledgeListToolLocator.hover();
-			knowledgeToolLocator.click();
-			page.waitForTimeout(600);
-
-		}
+		removeItemFromSettingsSection(page, KNOWLEDGE_SECTION_NAME_PATTERN, knowledgeName);
 	}
 
-	public static void verifyMCPModelRemovedMCPSection(Page page, String modelName) {
-		Locator MCPListToolMessage = page.locator(MCP_LIST_MESSAGE_XPATH);
-		AICorePageUtils.waitFor(MCPListToolMessage);
-		String expectedMessage = "No Toolbox Found";
-		String actualMessage = MCPListToolMessage.textContent();
-		if (!actualMessage.equals(expectedMessage)) {
-			throw new AssertionError("Expected message: '" + expectedMessage + "', but found: '" + actualMessage + "'");
-		}
 
-	}
-
+	/**
+	 * The removed MCP app is no longer listed in the Tools section. (The section used to read "No Tools selected."
+	 * once empty; it now always lists the room's Default tools, so it is never empty.)
+	 */
 	public static void verifyMCPRemovedToolboxSection(Page page, String MCPName) {
-		Locator MCPListToolMessage = page.locator(MCP_LIST_MESSAGE_XPATH);
-		AICorePageUtils.waitFor(MCPListToolMessage);
-		String expectedMessage = "No Toolbox Found";
-		String actualMessage = MCPListToolMessage.textContent();
-		if (!actualMessage.equals(expectedMessage)) {
-			throw new AssertionError("Expected message: '" + expectedMessage + "', but found: '" + actualMessage + "'");
-		}
-
+		Locator toolsSection = getSettingsSection(page, TOOLS_SECTION_NAME_PATTERN);
+		assertThat(toolsSection).isVisible();
+		assertThat(toolsSection.getByRole(AriaRole.LISTITEM).filter(new Locator.FilterOptions().setHasText(MCPName)))
+				.hasCount(0);
 	}
 
 	public static void verifyKnowledgeRemovedKnowledgeSection(Page page, String knowledgeName) {
-		Locator knowledgeListToolMessage = page.locator(KNOWLEDGE_LIST_MESSAGE_XPATH);
-		AICorePageUtils.waitFor(knowledgeListToolMessage);
-		String expectedMessage = "No Knowledge Found";
-		String actualMessage = knowledgeListToolMessage.textContent();
-		if (!actualMessage.equals(expectedMessage)) {
-			throw new AssertionError("Expected message: '" + expectedMessage + "', but found: '" + actualMessage + "'");
-		}
-
+		verifySettingsSectionEmpty(page, KNOWLEDGE_SECTION_NAME_PATTERN, NO_KNOWLEDGE_MESSAGE);
 	}
 
+	/** Searches the Toolboxes tab of the "Configure your chat" dialog and checks the MCP app (full name) */
 	public static void searchAndSelectMCPModel(Page page, String modelName) {
-		Locator MCPToolLocator = page.locator(MCP_TOOL_XPATH.replace("{MCP}", modelName)).first();
-		AICorePageUtils.waitFor(MCPToolLocator);
-		String MCPName = MCPToolLocator.textContent();
-		Locator MCPSearchBarLocator = page.locator(MCP_SEARCH_BAR_XPATH);
-		AICorePageUtils.waitFor(MCPSearchBarLocator);
-		MCPSearchBarLocator.fill(MCPName);
-		page.waitForTimeout(600);
-		Locator newMCPToolLocator = page.locator(MCP_CHECKBOX_XPATH.replace("{MCP}", modelName)).first();
-		String beforeState = newMCPToolLocator.getAttribute("data-state");
-		AICorePageUtils.waitFor(newMCPToolLocator);
-		if (!newMCPToolLocator.isVisible()) {
-			throw new AssertionError("MCP Tool is not visible.");
-		}
-		if (beforeState.equals("checked")) {
-			throw new AssertionError("MCP Tool '" + modelName + "' is already selected.");
-		}
-		newMCPToolLocator.click();
-		page.waitForTimeout(600);
-		String afterState = newMCPToolLocator.getAttribute("data-state");
-		if (!afterState.equals("checked")) {
-			throw new AssertionError("MCP Tool '" + modelName + "' is not selected.");
-		}
+		searchInConfigureChatDialog(page, modelName);
+		checkConfigureChatItem(page, modelName);
 	}
 
+	/** Checked MCP apps are listed at the bottom of the dialog with a "Remove {name}" button */
 	public static void verifyAddedMCPAppSelectedList(Page page, String modelName) {
-		Locator MCPListToolLocator = page.locator(MCP_ADDED_XPATH.replace("{MCP}", modelName)).first();
-		AICorePageUtils.waitFor(MCPListToolLocator);
-		if (!MCPListToolLocator.isVisible()) {
-			throw new AssertionError("MCP Tool is not added/visible in the selected list.");
-		}
+		assertThat(getRemoveButton(getConfigureChatDialog(page), modelName)).isVisible();
 	}
 
 	public static void verifyAddedKnowledgeModelKnowledgeSection(Page page, String knowledgeName) {
-		Locator knowledgeListToolLocator = page.locator(KNOWLEDGE_LIST_XPATH);
-		AICorePageUtils.waitFor(knowledgeListToolLocator);
-		if (!knowledgeListToolLocator.isVisible() && !knowledgeListToolLocator.textContent().contains(knowledgeName)) {
-			throw new AssertionError("Knowledge Tool is not added/visible in the side list.");
-		}
+		verifyItemInSettingsSection(page, KNOWLEDGE_SECTION_NAME_PATTERN, knowledgeName);
 	}
 
 	public static void verifyAddedMCPModelMCPSection(Page page, String modelName) {
-		Locator MCPListToolLocator = page.locator(MCP_LIST_XPATH.replace("{MCP}", modelName)).first();
-		AICorePageUtils.waitFor(MCPListToolLocator);
-		if (!MCPListToolLocator.isVisible()) {
-			throw new AssertionError("MCP Tool is not added/visible in the side list.");
-		}
+		verifyItemInSettingsSection(page, TOOLS_SECTION_NAME_PATTERN, modelName);
 	}
 
 	public static void verifyButtonIsEnabled(Page page, String buttonName) {
 		Locator button = page.getByLabel(buttonName);
+		waitForEnabledState(button, true);
 		if (!button.isEnabled()) {
 			throw new AssertionError("Expected the button '" + buttonName + "' to be enabled, but it is disabled.");
 		}
@@ -632,37 +537,43 @@ public class PlaygroundPageUtils {
 
 	public static void verifyButtonIsDisabled(Page page, String buttonName) {
 		Locator button = page.getByLabel(buttonName);
+		waitForEnabledState(button, false);
 		if (button.isEnabled()) {
 			throw new AssertionError("Expected the button '" + buttonName + "' to be disabled, but it is enabled.");
 		}
 	}
 
-	public static void clickOnOpenSettingsOptionButton(Page page) {
-		page.waitForTimeout(2000);
-		Locator openSettingOption = page.locator(OPEN_SETTING_ICON_XPATH);
-		openSettingOption.isVisible();
-		openSettingOption.click();
+
+	/**
+	 * Waits (bounded) for the button to become enabled or disabled, e.g. the send button enables once the
+	 * prompt is typed; the caller then checks the settled state and reports a mismatch
+	 */
+	private static void waitForEnabledState(Locator button, boolean enabled) {
+		try {
+			if (enabled) {
+				assertThat(button).isEnabled();
+			} else {
+				assertThat(button).isDisabled();
+			}
+		} catch (AssertionError e) {
+			// reported by the caller
+		}
 	}
 
+	/** True when the option is shown in the "Add to your chat" menu */
 	public static boolean selectOption(Page page, String optionName) {
-		return page.getByText(optionName).isVisible();
+		Locator option = page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName(optionName));
+		AICorePageUtils.waitFor(option);
+		return option.isVisible();
 	}
 	
-	private static Locator getFileTile(Page page, String fileType) {
-	    return page.locator(String.format(
-	        "//span[normalize-space()='%s']/ancestor::div[contains(@class,'group')][1]",
-	        fileType.toLowerCase()
-	    ));
-	}
-
+	/** Name of the pending attachment of the given file type, read from its "Remove {name}" button */
 	public static String verifyUploadedFile(Page page, String fileType) {
-	    Locator fileTile = getFileTile(page, fileType);
-	    AICorePageUtils.waitFor(fileTile);
-	    fileTile.hover();
-
-	    Locator tooltip = page.getByRole(AriaRole.TOOLTIP);
-	    AICorePageUtils.waitFor(tooltip);
-	    return tooltip.innerText().trim();
+		Locator removeButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(
+				Pattern.compile("^" + REMOVE_BUTTON_PREFIX + ".*\\." + fileType + "$",
+						Pattern.CASE_INSENSITIVE)));
+		AICorePageUtils.waitFor(removeButton);
+		return removeButton.getAttribute("aria-label").substring(REMOVE_BUTTON_PREFIX.length()).trim();
 	}
 
 	public static void uploadFileInPlaygrounds(Page page, String fileName) {
@@ -674,7 +585,7 @@ public class PlaygroundPageUtils {
 			FileChooser fileChooser = page.waitForFileChooser(() -> {
 			    page.getByRole(
 			        AriaRole.MENUITEM,
-			        new Page.GetByRoleOptions().setName("Add Documents")
+			        new Page.GetByRoleOptions().setName(ATTACH_FILES_MENU_ITEM_NAME)
 			    ).click();
 			});
 
@@ -682,44 +593,57 @@ public class PlaygroundPageUtils {
 	}
 
 	public static void openSideBar(Page page) {
-		Locator sidebar = page.locator("//button[@data-slot='sidebar-trigger']");
-		if (sidebar.isVisible()) {
-			sidebar.click();
+		// the toggle renders with the navigation rail; only click it when the sidebar is closed
+		page.locator(SIDEBAR_TOGGLE_XPATH).first().waitFor();
+		Locator openSidebar = page.locator(OPEN_SIDEBAR_BUTTON_XPATH).first();
+		if (openSidebar.isVisible()) {
+			openSidebar.click();
 		}
 	}
 
+	/** Relaunches the tour from the user menu (avatar at the bottom of the sidebar) */
 	public static void launchTour(Page page) {
-		Locator nextTourButton = page.locator("//button[@data-tour='tour-take-tour']");
-		if (nextTourButton.isVisible()) {
-			nextTourButton.click();
-		}
+		Locator userMenu = page.locator(USER_MENU_TRIGGER_XPATH);
+		AICorePageUtils.waitFor(userMenu);
+		userMenu.click();
+		Locator takeTour = page.getByRole(AriaRole.MENUITEM,
+				new Page.GetByRoleOptions().setName(TAKE_TOUR_MENU_ITEM_NAME).setExact(true));
+		AICorePageUtils.waitFor(takeTour);
+		takeTour.click();
+	}
+
+	private static Locator getTourButton(Page page, String buttonName) {
+		return page.getByRole(AriaRole.DIALOG).getByRole(AriaRole.BUTTON,
+				new Locator.GetByRoleOptions().setName(buttonName).setExact(true));
 	}
 
 	public static void skipTourButton(Page page) {
-		Locator skipTourButton = page.locator("//button[text()='Skip']");
-		if (skipTourButton.isVisible()) {
-			skipTourButton.click();
-		}
+		Locator skipTourButton = getTourButton(page, "Skip");
+		AICorePageUtils.waitFor(skipTourButton);
+		skipTourButton.click();
+		skipTourButton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
 	}
 
 	public static void nextTourButton(Page page) {
-		Locator nextTourButton = page.locator("//button[text()='Next']");
-		if (nextTourButton.isVisible()) {
-			nextTourButton.click();
-		}
+		Locator nextTourButton = getTourButton(page, "Next");
+		AICorePageUtils.waitFor(nextTourButton);
+		nextTourButton.click();
 	}
 
+	/** Total number of tour steps, from the tour card's step counter ("1 / 9") */
 	public static int getTotalSteps(Page page) {
-		Locator totalStepsLocator = page.locator("//span[contains(text(),'Welcome')]//ancestor::div//following-sibling::div//span");
+		Locator totalStepsLocator = page.getByRole(AriaRole.DIALOG).locator("span")
+				.filter(new Locator.FilterOptions().setHasText(TOUR_STEP_COUNTER_PATTERN));
 		AICorePageUtils.waitFor(totalStepsLocator);
 		String totalStepsText = totalStepsLocator.textContent().trim();
-		totalStepsText = totalStepsText.split(" ")[0].trim();
+		totalStepsText = totalStepsText.substring(totalStepsText.lastIndexOf('/') + 1).trim();
 		try {
 			return Integer.parseInt(totalStepsText);
 		} catch (NumberFormatException e) {
 			throw new AssertionError("Failed to parse total steps from text: '" + totalStepsText + "'", e);
 		}
 	}
+
 	public static void closeTourButton(Page page) {
 		Locator closeTourButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Close tour"));
 		try {
@@ -734,10 +658,8 @@ public class PlaygroundPageUtils {
 
 	public static void clickOnAddFilesButton(Page page) {
 		Locator addFilesButton = page.getByRole(AriaRole.BUTTON,
-				new Page.GetByRoleOptions().setName("Add files, agents, and more"));
+				new Page.GetByRoleOptions().setName(ADD_TO_CHAT_BUTTON_NAME).setExact(true));
 		AICorePageUtils.waitFor(addFilesButton);
-		if (addFilesButton.isVisible()) {
-			addFilesButton.click();
-		}
+		addFilesButton.click();
 	}
 }

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
+import aicore.utils.TestEnvironment;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
@@ -41,7 +42,7 @@ public class VariableGuideTemplate extends AbstractPlaywrightTestBase {
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -76,6 +77,7 @@ public class VariableGuideTemplate extends AbstractPlaywrightTestBase {
 		
 		
 		
+		TestEnvironment.assumeTemplateAvailable(page, "Variables Guide");
 		appName = TemplateCreationUtils.createAppFromTemplate(page, "Variables Guide");	
 		String fetchName = CreateAppPopupUtils.userFetchAppName(page);
 		Assertions.assertFalse(fetchName.isEmpty(), "Fetched App Name is Empty");

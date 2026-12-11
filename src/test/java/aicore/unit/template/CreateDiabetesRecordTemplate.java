@@ -1,16 +1,18 @@
 package aicore.unit.template;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
 import aicore.utils.page.app.AppTemplatePageUtils;
@@ -24,6 +26,7 @@ import aicore.utils.TestResources;
 public class CreateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	
 	String appName = "Default Name Test App";
+	private final List<String> appNames = new ArrayList<>();
 	
 	private static final String TEMPLATE_NAME = "Create Diabetes Record";
 	private static final String QUERY_NAME = "insert-diabetes-record";
@@ -41,11 +44,10 @@ public class CreateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
-		CommonUtils.navigateAndDeleteCatalog(
-		        page,
-		        TestResourceTrackerHelper.CATALOG_TYPE_DATABASE,
-		        TestResources.TEST_DATABASE_NAME
+		for (String createdAppName : appNames) {
+			CommonUtils.deleteAppForCleanup(page, createdAppName);
+		}
+		CommonUtils.deleteCatalogForCleanup(page, TestResources.TEST_DATABASE_NAME
 		    );
 	    logout(page);
 	}
@@ -69,11 +71,24 @@ public class CreateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	        "Query output is not visible");
 	}
 	
+	/**
+	 * Both checks of the template on one upload of TestDatabase, each in a new app from the template. Replaces two
+	 * tests that each uploaded TestDatabase: CreateDiabetesRecordTemplate_test and
+	 * CreateDiabetesRecordTemplateQueryValidation_test. They run in order; the first failure ends the test.
+	 */
 	@Test
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
+	@DisplayName("Create Diabetes Record template: its notebook's query returns the DIABETES columns, and a record "
+			+ "added from the preview is found by a query")
 	public void CreateDiabetesRecordTemplate_test (@PWPage Page page) {
-		
+		TestEnvironment.assumeTemplateAvailable(page, TEMPLATE_NAME);
+		runTemplateNotebookAndVerifyHeaders(page);
+		addRecordFromPreviewAndQueryIt(page);
+	}
+
+	private void runTemplateNotebookAndVerifyHeaders(Page page) {
 		appName = TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
+		appNames.add(appName);
 		verifyAppCreated(page);
 		BlockSettingsUtils.closeBlockSettings(page);
 		NotebookPageUtils.clickOnNotebooksOption(page);
@@ -99,34 +114,13 @@ public class CreateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 		        "TASK_NAME",
 		        "TOOLTIP");
 	}
-	
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	public void ValidateupdatedDiabetesRecord_test (@PWPage Page page) {
-		
-		appName = TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
 
-		verifyAppCreated(page);
-		AppTemplatePageUtils.clickPreviewButton(page);
-		NotebookPageUtils.addValueInField(page, "ID", "1234");
-		NotebookPageUtils.addValueInField(page, "AGE", "23");
-		NotebookPageUtils.addValueInField(page, "GENDER", "Male");
-		NotebookPageUtils.addValueInField(page, "LOCATION", "Delhi");
-        System.out.println("Before Clicking add record");
-		NotebookPageUtils.clickOnRecordButton(page, "Add record");
-        System.out.println("after Clicking add record");
-		NotebookPageUtils.checkSuccessMessage(page, "true");
-
-	}
-	
-	
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-	public void CreateDiabetesRecordTemplateQueryValidation_test (@PWPage Page page) {
+	/** Adding a record from the preview (and its success message) is the first half; the query then finds it */
+	private void addRecordFromPreviewAndQueryIt(Page page) {
 		String query= "SELECT * from diabetes WHERE ID=16767 AND AGE=35 AND LOCATION='Pune' AND GENDER='Male'";
-		
-		appName = TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
 
+		appName = TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
+		appNames.add(appName);
 		verifyAppCreated(page);
 		AppTemplatePageUtils.clickPreviewButton(page);
 		NotebookPageUtils.addValueInField(page, "ID", "16767");
@@ -149,4 +143,3 @@ public class CreateDiabetesRecordTemplate extends AbstractPlaywrightTestBase {
 	}
 
 }
-	    

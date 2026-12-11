@@ -5,7 +5,7 @@ import aicore.pages.app.settings.AppAccessControlPageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -22,8 +22,11 @@ public class VerifyCreatedByMeFilterTests extends AbstractPlaywrightTestBase {
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, adminAppName);
-		CommonUtils.navigateAndDeleteApp(page, editorAppName);
+		CommonUtils.deleteAppForCleanup(page, adminAppName);
+		logout(page);
+		// only its owner can delete the editor's app
+		loginEditor(page);
+		CommonUtils.deleteAppForCleanup(page, editorAppName);
 		logout(page);
 	}
 
@@ -37,7 +40,7 @@ public class VerifyCreatedByMeFilterTests extends AbstractPlaywrightTestBase {
 		loginEditor(page);
 		editorAppName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
 
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		AppAccessControlPageUtils.makeAppPublic(page, editorAppName);
 

@@ -1,23 +1,33 @@
 package aicore.utils.page.app;
 
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.LoadState;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.options.AriaRole;
+import aicore.pages.base.CommonSelectors;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.TestResourceTrackerHelper;
+import aicore.utils.UploadCatalogUtils;
 import aicore.utils.waitLayer.Waits;
 import io.qameta.allure.Step;
 
 public class CreateAppPopupUtils {
 	private static final Logger logger = LogManager.getLogger(CreateAppPopupUtils.class);
 
-	public static List<String> createdAppNames = new ArrayList<>();
+	/** Names of the apps this test thread created (test classes run in parallel) */
+	private static final ThreadLocal<List<String>> CREATED_APP_NAMES = ThreadLocal.withInitial(ArrayList::new);
+
+	public static List<String> createdAppNames() {
+		return CREATED_APP_NAMES.get();
+	}
 
 	
     // App Type Cards - Get Started buttons
@@ -33,17 +43,16 @@ public class CreateAppPopupUtils {
     private static final String CREATE_BUTTON_DATATESTID = "newAppModal-create-btn";
     private static final String CANCEL_BUTTON_DATATESTID = "newAppModal-cancel-btn";
     
-    // Share/IFrame related
-    private static final String IFRAME_BUTTON_XPATH = "//button[text()='IFrame']";
-    private static final String SHARE_ICON_DATATESTID = "ShareRoundedIcon";
-    private static final String CLOSE_ICON_DATATESTID = "ClearIcon";
+    // Share App dialog: its "Embed" tab holds the iframe code (was the IFrame button)
+    private static final String SHARE_DIALOG_EMBED_TAB_NAME = "Embed";
     
     // App selection and navigation
-    private static final String SELECT_APP_XPATH = "//*[text()='{Select_App}']";
-    private static final String USER_FETCH_APP_NAME_XPATH = "//a[contains(@href,'/view')]//div";
-    private static final String BREADCRUMB_LINK_XPATH = "//a//div[text()='{appName}']";
+    private static final String USER_FETCH_APP_NAME_XPATH = "//nav[@aria-label='breadcrumb']//a[contains(@href,'#/app/')]";
+    private static final String BREADCRUMB_LINK_XPATH = "//nav[@aria-label='breadcrumb']//a[normalize-space()='{appName}']";
     private static final String UPLOAD_BUTTON_DATATESTID = "createAppSection-upload-btn";
-    private static final String CREATE_NEW_APP_BTN_DATATESTID = "appCatalogPage-create-new-app-btn";
+    private static final String UPLOAD_DIALOG_SUBMIT_XPATH = "//div[@data-slot='dialog-footer']//button[normalize-space()='Upload']";
+    private static final String TEST_DATA_DIR = "src/test/resources/data/";
+    private static final String CREATE_NEW_APP_BTN_DATATESTID = AppPageUtils.CREATE_NEW_APP_DATA_TEST_ID;
     
     
     // ==================== ACTIONS - Get Started ====================
@@ -104,7 +113,8 @@ public class CreateAppPopupUtils {
         Waits.waitForElementVisible(tagField);
         tagField.fill(tag);
         page.keyboard().press("Enter");
-        page.waitForTimeout(300); 
+        // Enter adds the tag and clears the field
+        PlaywrightAssertions.assertThat(tagField).hasValue("");
         logger.info("Tag entered: {}", tag);
     }
     
@@ -143,26 +153,28 @@ public class CreateAppPopupUtils {
     @Step("Click on Share App button")
     public static void clickOnShareAppButton(Page page) {
         logger.info("Clicking on Share App button");
-        Locator shareButton = page.getByTestId(SHARE_ICON_DATATESTID);
-        Waits.waitForElementClickable(shareButton);
-        shareButton.click();
+        UploadCatalogUtils.clickOnShareAppLink(page);
+        Waits.waitForElementVisible(page.locator(CommonSelectors.DIALOG_CONTENT_XPATH));
         logger.info("Share button clicked");
     }
     
     @Step("Click on IFrame button")
     public static void clickOnIframeButton(Page page) {
         logger.info("Clicking on IFrame button");
-        page.waitForTimeout(500);
-        Locator iframeButton = page.locator(IFRAME_BUTTON_XPATH).first();
-        iframeButton.click(new Locator.ClickOptions().setForce(true));
+        Locator embedTab = page.locator(CommonSelectors.DIALOG_CONTENT_XPATH).getByRole(AriaRole.TAB,
+                new Locator.GetByRoleOptions().setName(SHARE_DIALOG_EMBED_TAB_NAME).setExact(true));
+        Waits.waitForElementClickable(embedTab);
+        embedTab.click();
         logger.info("IFrame button clicked");
     }
     
     @Step("Click on Close button")
     public static void clickOnCloseButton(Page page) {
         logger.info("Clicking on Close button");
-        Locator closeButton = page.getByTestId(CLOSE_ICON_DATATESTID).nth(1);
-        closeButton.click(new Locator.ClickOptions().setForce(true));
+        // the share dialog has no close button of its own; Escape closes it
+        Locator dialog = page.locator(CommonSelectors.DIALOG_CONTENT_XPATH);
+        page.keyboard().press("Escape");
+        Waits.waitForElementHidden(dialog);
         logger.info("Close button clicked");
     }
     
@@ -175,22 +187,36 @@ public class CreateAppPopupUtils {
         logger.info("Upload button clicked");
     }
     
+    /**
+     * In the "Upload app" dialog (opened by {@link #clickOnUploadButton}): selects the zip file and
+     * clicks Upload. Folder type stays at its default, "App Zip".
+     *
+     * @param fileName path relative to src/test/resources/data/
+     */
+    @Step("Upload app zip {fileName}")
+    public static void uploadAppZip(Page page, String fileName) {
+        logger.info("Uploading app zip: {}", fileName);
+        Locator dialog = page.locator(CommonSelectors.DIALOG_CONTENT_XPATH);
+        Waits.waitForElementVisible(dialog);
+        dialog.locator("input[type='file']").setInputFiles(Paths.get(TEST_DATA_DIR + fileName));
+        Locator uploadButton = dialog.locator(UPLOAD_DIALOG_SUBMIT_XPATH);
+        Waits.waitForElementClickable(uploadButton);
+        uploadButton.click();
+        Waits.waitForElementHidden(dialog);
+        logger.info("App zip uploaded: {}", fileName);
+    }
+
     // ==================== ACTIONS - App Selection & Navigation ====================
     
-    @Step("Select app from dropdown: {appName}")
+    /** Opens an app from the Settings -> App, Agent, & Skill Settings list (was a project dropdown) */
+    @Step("Select app from settings list: {appName}")
     public static void selectApp(Page page, String appName, String timestamp) {
         logger.info("Selecting app: {} with timestamp: {}", appName, timestamp);
         String appNameWithTimestamp = appName + " " + timestamp;
-        
-        Locator projectInput = page.getByPlaceholder("Project");
-        Waits.waitForElementVisible(projectInput);
-        projectInput.click();
-        projectInput.fill(appNameWithTimestamp);
-        
-        Locator appOption = page.locator(SELECT_APP_XPATH.replace("{Select_App}", appNameWithTimestamp));
-        Waits.waitForElementVisible(appOption);
-        appOption.click();
-        
+        AppPageUtils.searchApp(page, appNameWithTimestamp, "");
+        Locator appItem = AppPageUtils.getAppCard(page, appNameWithTimestamp);
+        Waits.waitForElementVisible(appItem);
+        appItem.click();
         logger.info("App selected: {}", appNameWithTimestamp);
     }
     
@@ -224,7 +250,7 @@ public class CreateAppPopupUtils {
         enterAppDescription(page, appDescription);
         enterTags(page, appTags);
         clickOnCreateButton(page);
-        createdAppNames.add(appName);
+        CREATED_APP_NAMES.get().add(appName);
         logger.info("App created and added to list: {}", appName);
     }
     
@@ -234,10 +260,10 @@ public class CreateAppPopupUtils {
     @Step("Fetch app name from page")
     public static String userFetchAppName(Page page) {
         logger.info("Fetching app name from page");
-        page.waitForTimeout(5000);
-        
         Locator appNameLocator = page.locator(USER_FETCH_APP_NAME_XPATH);
         Waits.waitForElementVisible(appNameLocator);
+        // the breadcrumb shows the app's display name (or its name) once the app is loaded
+        PlaywrightAssertions.assertThat(appNameLocator).hasText(Pattern.compile("\\S"));
         
         String actualAppName = appNameLocator.textContent().trim();
         TestResourceTrackerHelper.getInstance().setAppName(actualAppName);
@@ -248,14 +274,14 @@ public class CreateAppPopupUtils {
     
     
     public static void deleteCreatedApps(Page page) {
-        logger.info("Deleting all created apps: {}", createdAppNames);
-        for (String appName : createdAppNames) {
+        logger.info("Deleting all created apps: {}", CREATED_APP_NAMES.get());
+        for (String appName : CREATED_APP_NAMES.get()) {
             if (appName != null && !appName.isBlank()) {
                 CommonUtils.navigateAndDeleteApp(page, appName);
                 logger.info("Deleted app: {}", appName);
             }
         }
-        createdAppNames.clear();
+        CREATED_APP_NAMES.get().clear();
         logger.info("All created apps deleted successfully");
     }
     

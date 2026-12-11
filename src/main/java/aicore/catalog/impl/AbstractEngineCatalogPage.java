@@ -5,10 +5,13 @@ import org.apache.logging.log4j.Logger;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 
 import aicore.catalog.api.ICatalog;
 import aicore.pages.base.AbstractBasePage;
+import aicore.pages.base.CommonSelectors;
+import aicore.pages.base.EditMetadataPageUtils;
 import aicore.utils.AICorePageUtils;
 
 public abstract class AbstractEngineCatalogPage extends AbstractBasePage implements ICatalog {
@@ -16,46 +19,27 @@ public abstract class AbstractEngineCatalogPage extends AbstractBasePage impleme
 
 	// TODO should move to separate file if this list starts to become too large
 	/** create or add new catalog item constants */
-	private static final String CATALOG_TYPE_SELECTOR_TAG = "{catalog_type}";
 	private static final String CATALOG_NAME_SELECTOR_TAG = "{catalog_name}";
-	private static final String ENGINE_NEW_CATALOG_TEST_ID = "engineIndex-add-" + CATALOG_TYPE_SELECTOR_TAG + "-btn";
-	private static final String APP_NEW_CATALOG_TEST_ID = "appCatalogPage-create-new-app-btn";
 
 	/** SEARCH */
 	private static final String ENGINE_SEARCH_BAR_TESTID = "search-bar";
 	private static final String APP_SEARCH_BAR_ARIA_LABEL = "Search apps"; /// app catalog search bar currently does not
 																			/// have a test id
-	private static final String ENGINE_SEARCHED_CARD_TEST_ID = "genericEngineCards-" + CATALOG_TYPE_SELECTOR_TAG + "-"
-			+ CATALOG_NAME_SELECTOR_TAG;
+	/** catalog item (list row or card) whose name is {catalog_name} */
+	private static final String ENGINE_SEARCHED_CARD_XPATH = "//a[starts-with(@data-testid,'catalogGridItem-')][.//p[@title='"
+			+ CATALOG_NAME_SELECTOR_TAG + "']]";
+	/** how long a search may take to show an existing item */
+	private static final double SEARCH_RESULT_TIMEOUT_MS = 5000;
 	private static final String APP_SEARCHED_CARD_TEST_ID = "appTileCard-" + CATALOG_NAME_SELECTOR_TAG + "-row";
 
 	/** settings page tabs */
 	private static final String ENGINE_SETTINGS_ACCESS_CONTROL_TAB_TST_ID = "engineLayout-Access Control-tab";
 	private static final String APP_SETTINGS_ACCESS_CONTROL_TAB_TEXT = "Access Control";
-	private static final String ACCESS_SETTINGS_DELETE_BUTTON_TEST_ID = "//button[contains(@data-testid,'-delete-btn')]";
-	private static final String DELETE_CONFIRMATION_POPUP_XPATH = "//div[@data-slot='dialog-content']";
-	private static final String ACCESS_SETTINGS_CONFIRM_DELETE_BUTTON_TEST_ID = "//button[contains(@data-testid,'confirmDelete-btn')]";
+	private static final String ACCESS_SETTINGS_DELETE_BUTTON_TEST_ID = CommonSelectors.DELETE_BUTTON_XPATH;
+	private static final String DELETE_CONFIRMATION_POPUP_XPATH = CommonSelectors.DIALOG_CONTENT_XPATH;
+	private static final String ACCESS_SETTINGS_CONFIRM_DELETE_BUTTON_TEST_ID = CommonSelectors.CONFIRM_DELETE_BUTTON_XPATH;
 
 	
-	public static void clickCreateOrAddNewCatalog(Page page, CATALOG_TYPE catalogType) {
-		Locator locator = null;
-		switch (catalogType) {
-		case CATALOG_TYPE.APP:
-			locator = page.getByTestId(APP_NEW_CATALOG_TEST_ID);
-			break;
-		case CATALOG_TYPE.DATABASE:
-		case CATALOG_TYPE.STORAGE:
-		case CATALOG_TYPE.MODEL:
-		case CATALOG_TYPE.VECTOR:
-		case CATALOG_TYPE.FUNCTION:
-		case CATALOG_TYPE.GUARDRAIL:
-			locator = page
-					.getByTestId(ENGINE_NEW_CATALOG_TEST_ID.replace(CATALOG_TYPE_SELECTOR_TAG, catalogType.getType()));
-			break;
-		}
-		waitAndClick(locator);
-		logger.info("Clicked on Add " + catalogType.getType() + " Button");
-	}
 
 	
 	public static void deleteCatalogIfExists(Page page, CATALOG_TYPE catalogType, String catalogName) {
@@ -63,8 +47,12 @@ public abstract class AbstractEngineCatalogPage extends AbstractBasePage impleme
 		searchForCatalog(page, catalogType, catalogName);
 		// step 2. click on the catalog
 		if (selectCatalog(page, catalogType, catalogName)) { // if catalog exists, we click and continue, otherwise we are done deleting
-		// step 3. click on the access control tab
-		clickOnAccessControl(page, catalogType);
+		// step 3. open the delete section: Settings -> Dangerous for engines, Access Control for apps
+		if (catalogType == CATALOG_TYPE.APP) {
+			clickOnAccessControl(page, catalogType);
+		} else {
+			EditMetadataPageUtils.openDangerousSection(page);
+		}
 		// step 4. click delete button
 		Locator locator = page.locator(ACCESS_SETTINGS_DELETE_BUTTON_TEST_ID);
 		waitAndClick(locator);
@@ -112,9 +100,14 @@ public abstract class AbstractEngineCatalogPage extends AbstractBasePage impleme
 		case CATALOG_TYPE.VECTOR:
 		case CATALOG_TYPE.FUNCTION:
 		case CATALOG_TYPE.GUARDRAIL:
-			catalogLocator = page.getByTestId(
-					ENGINE_SEARCHED_CARD_TEST_ID.replace(CATALOG_TYPE_SELECTOR_TAG, catalogType.getType().toUpperCase())
-							.replace(CATALOG_NAME_SELECTOR_TAG, catalogName));
+			catalogLocator = page.locator(ENGINE_SEARCHED_CARD_XPATH.replace(CATALOG_NAME_SELECTOR_TAG, catalogName))
+					.first();
+			// the search filters as you type, so give an existing item time to show up
+			try {
+				catalogLocator.waitFor(new Locator.WaitForOptions().setTimeout(SEARCH_RESULT_TIMEOUT_MS));
+			} catch (TimeoutError e) {
+				logger.info("No " + catalogType.getType() + " named " + catalogName);
+			}
 			break;
 		}
 		if (catalogLocator.isVisible()) {
@@ -125,46 +118,18 @@ public abstract class AbstractEngineCatalogPage extends AbstractBasePage impleme
 	}
 
 	
-	public void navigateToCatalogSetting(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void viewOverviewTab(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void viewDependenciesTab(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void viewMCPUsageTab(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void viewCommitsTab(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void viewSettingsTab(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void viewAccessControlTab(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	public static void clickOnAccessControl(Page page, CATALOG_TYPE catalogType) {
 		Locator btn = null;
@@ -186,28 +151,12 @@ public abstract class AbstractEngineCatalogPage extends AbstractBasePage impleme
 	}
 
 	
-	public void viewFilesTab(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void viewSMSSTab(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void exportCatalog(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void editCatalog(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
 	public void openCatalog(Page page) {
@@ -216,45 +165,17 @@ public abstract class AbstractEngineCatalogPage extends AbstractBasePage impleme
 	}
 
 	
-	public void filterCatalogPage(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void searchByFilter(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void toggleBetweenCatalogListTabs(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void toggleSearchAscendingDescending(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void searchForCatalogTypes(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void uploadCatalog(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 	
-	public void clickOnCatalogTypeToAdd(Page page) {
-		// TODO Auto-generated method stub
-
-	}
 
 }

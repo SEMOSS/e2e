@@ -1,17 +1,17 @@
 package aicore.unit.DragAndDrop.charts;
+import aicore.utils.page.app.ChartBlockPageUtils;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
@@ -54,24 +54,7 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 		NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
 		NotebookPageUtils.selectDatabaseFromDropdown(page, "TestDatabase");
 
-		verifyFieldsColumnNames(
-		        page,
-		        "Age",
-		        "BloodPressure",
-		        "BMI",
-		        "DiabetesPedigreeFunction",
-		        "DIABETES_UNIQUE_ROW_ID",
-		        "End_Date",
-		        "Glucose",
-		        "Insulin",
-		        "Milestone",
-		        "Outcome",
-		        "Pregnancies",
-		        "SkinThickness",
-		        "Start_Date",
-		        "Task_Group",
-		        "Task_Name",
-		        "Tooltip");
+		verifyFieldsColumnNames(page, TestResources.TEST_DATABASE_COLUMNS);
 		NotebookPageUtils.selectAllColumns(page);
 		NotebookPageUtils.clickOnImportButton(page);
 		NotebookPageUtils.deleteFirstCell(page);
@@ -83,14 +66,9 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 		if (databaseId != null && !databaseId.isBlank()) {
-        	Assertions.assertTrue(
-                CommonUtils.navigateAndDeleteCatalog(
-                        page,
-                        TestResourceTrackerHelper.CATALOG_TYPE_DATABASE,
-                        databaseId),
-		"Test database was not deleted");
+        	CommonUtils.deleteCatalogForCleanup(page, databaseId); // failures are logged; a test's result isn't replaced by its cleanup's
 		}
 	    logout(page);
 	}
@@ -111,11 +89,11 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 	}
 	
 	
-	private void verifyFieldsColumnNames(Page page, String... expectedColumns) {
+	private void verifyFieldsColumnNames(Page page, List<String> expectedColumns) {
 	    List<String> actualColumns = NotebookPageUtils.checkColumnNamesOnUI(page);
 
 	    Assertions.assertEquals(
-	            Arrays.asList(expectedColumns),
+	            NotebookPageUtils.sortedColumnNames(expectedColumns),
 	            actualColumns,
 	            "Columns are not matching");
 	}
@@ -142,12 +120,12 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 	private void verifyDataGridColumnNames(Page page, String... expectedColumns) {
 	    Assertions.assertEquals(
 	            Arrays.asList(expectedColumns),
-	            DragAndDropBlocksPageUtils.checkDataGridColumnNamesOnUI(page),
+	            ChartBlockPageUtils.checkDataGridColumnNamesOnUI(page),
 	            "Data Grid columns are not matching");
 	}
 	
 	private void verifyColumnNotPresent(Page page, String columnName) {
-	    List<String> uiColumns = DragAndDropBlocksPageUtils.checkDataGridColumnNamesOnUI(page);
+	    List<String> uiColumns = ChartBlockPageUtils.checkDataGridColumnNamesOnUI(page);
 
 	    Assertions.assertFalse(
 	            uiColumns.contains(columnName),
@@ -155,7 +133,7 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 	}
 	
 	private void verifyPaginationOptions(Page page, String... rowsPerPageOptions) {
-	    DragAndDropBlocksPageUtils.validatePaginationForRowsPerPageOptions(
+	    ChartBlockPageUtils.validatePaginationForRowsPerPageOptions(
 	            page,
 	            Arrays.asList(rowsPerPageOptions));
 	}
@@ -167,40 +145,20 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 	    DragAndDropBlocksPageUtils.clickOnDroppedBlock(page, blockName);
 	    BlockSettingsUtils.clickOnBlockSettingsOption(page);
 	    BlockSettingsUtils.clickOnDataTab(page);
-//		BlockSettingsUtils.selectFrame(page, frameId);
-	    fetchFrameId(page);
-//	    DragAndDropBlocksPageUtils.clickOnSyncChangesButton(page);
-
+	    BlockSettingsUtils.selectFrame(page, frameId);
+	    // load the frame's columns into the grid
+	    ChartBlockPageUtils.clickOnSyncChangesButton(page);
 	}
 	
+	/**
+	 * One grid on the imported frame: its columns, then paging through it at each rows-per-page option, then removing
+	 * a column (was two tests that each rebuilt the database, app and notebook)
+	 */
 	@Test
+	@DisplayName("Data Grid on a notebook frame: columns, pagination and removing a column")
 	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-    public void validateDataGridPagination_test(@PWPage Page page) {
-		
-		System.out.println("Step 0");
-
+	public void validateDataGridPagination_test(@PWPage Page page) {
 		configureBlock(page, "page-1", "Data Grid");
-
-//		verifyDataGridColumnNames(
-//		        page,
-//		        "Age",
-//		        "BLOODPRESSURE",
-//		        "BMI",
-//		        "DIABETES_UNIQUE_ROW_ID",
-//		        "DIABETESPEDIGREEFUNCTION",
-//		        "END_DATE",
-//		        "Glucose",
-//		        "INSULIN",
-//		        "MILESTONE",
-//		        "OUTCOME",
-//		        "PREGNANCIES",
-//		        "SKINTHICKNESS",
-//		        "START_DATE",
-//		        "TASK_GROUP",
-//		        "TASK_NAME",
-//		        "TOOLTIP");
-//		
-		
 
 		verifyDataGridColumnNames(
 		        page,
@@ -219,23 +177,18 @@ public class DragAndDropDataGrid extends AbstractPlaywrightTestBase{
 		        "Start_Date",
 		        "Task_Group",
 		        "Task_Name",
-		        "Tooltip");		
-		
-		DragAndDropBlocksPageUtils.removeColumnFromDataGrid(page, "Age");
-		DragAndDropBlocksPageUtils.clickOnSyncChangesButton(page);	
-		verifyColumnNotPresent(page, "Age"); 
-	}
-	
-	@Test
-	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
-    public void DragAndDropDataGridvalidatePagnation_test(@PWPage Page page) {
-		
-		configureBlock(page, "page-1", "Data Grid");
-	    fetchFrameId(page);
+		        "Tooltip");
+
 		verifyPaginationOptions(
 		        page,
 		        "10",
 		        "50",
 		        "100");
+
+		// the pagination check leaves the Tools tab open; the columns are on the Data tab
+		BlockSettingsUtils.clickOnDataTab(page);
+		// removing a column applies right away; syncing would add the frame's columns back
+		ChartBlockPageUtils.removeColumnFromDataGrid(page, "Age");
+		verifyColumnNotPresent(page, "Age");
 	}
 }

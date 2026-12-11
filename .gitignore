@@ -14,8 +14,10 @@ state.json
 /results
 src/test/resources/data/screenshots/
 .env.local
-/screenshots/**/actualChart.png
-/screenshots/**/diffChart.png
 /testresults/
 /downloads
 /allure-results/
+/test-output/
+/Version*-SNAPSHOT/
+/test-results/
+.DS_Store

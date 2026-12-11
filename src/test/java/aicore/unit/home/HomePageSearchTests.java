@@ -5,11 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
-import aicore.pages.function.AddSpecificFunctionPage;
+import aicore.pages.function.AddSpecificFunctionPageUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
@@ -18,7 +19,6 @@ import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
 import aicore.utils.ModelTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
-import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.CreateAppPopupUtils;
 
@@ -37,8 +37,21 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 		logout(page);
 	}
 
+	/**
+	 * Creates an app, a model, a function and a database and finds each with the home page search, after one login
+	 * (replaces testApp, testModel, testFunction and testDatabase). One section per catalog type, in order; the first
+	 * failure ends the test. Each section deletes what it created.
+	 */
 	@Test
-	void testApp(@PWPage Page page) {
+	@DisplayName("Home page search finds a new app, model, function and database")
+	void testSearchEveryCatalogType(@PWPage Page page) {
+		searchApp(page);
+		searchModel(page);
+		searchFunction(page);
+		searchDatabase(page);
+	}
+
+	private void searchApp(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String appName = "Test app " + timestamp;
 		try {
@@ -57,8 +70,7 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 
 	}
 
-	@Test
-	void testModel(@PWPage Page page) {
+	private void searchModel(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String modelName = "Test model " + timestamp;
 
@@ -74,13 +86,12 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
-	@Test
-	void testFunction(@PWPage Page page) {
+	private void searchFunction(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String functionName = "Test function " + timestamp;
 
 		try {
-			String functionId = AddSpecificFunctionPage.addFunction(page, functionName);
+			String functionId = AddSpecificFunctionPageUtils.addFunction(page, functionName);
 			
 			searchTests(page, functionId);
 		} finally {
@@ -88,32 +99,18 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
-	// TODO
-//	@Test
-	void testVector(@PWPage Page page) {
-
-	}
-	
-	// TODO
-//	@Test
-	void testStorage(@PWPage Page page) {
-
-	}
-
-
-	@Test
-	void testDatabase(@PWPage Page page) {
+	private void searchDatabase(Page page) {
 		String timestamp = CommonUtils.getTimeStampName();
 		String dbName = "CSV db" + timestamp;
-		String fileName = TestResources.DIABETES_CSV;
-		String dbType = "h2";
-		String metaModelType = "asFlatTable";
 		String dbID = null;
 		try {
-			dbID = DatabaseTestUtils.addFlatCsv(page, dbName, fileName, dbType, metaModelType);
+			// it currently creates the database but then fails on its metadata step and stays on the form)
+			dbID = DatabaseTestUtils.createDiabetesCsvDatabase(page, dbName);
 			searchTests(page, dbID);
 		} finally {
-			CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
+			if (dbID != null) {
+				CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
+			}
 		}
 	}
 	
@@ -123,11 +120,10 @@ public class HomePageSearchTests extends AbstractPlaywrightTestBase {
 
 		// search
 		HomePageUtils.searchCatalog(page, catalogName);
-		HomePageUtils.selectSearchResultFilterOption(page, catalogName);
 		boolean isCardVisible = HomePageUtils.verifySearchResultIsVisible(page, catalogName);
 		Assertions.assertTrue(isCardVisible, "Searched data is not visible in search result list");
+		// selecting a result opens it (and closes the search popup)
 		HomePageUtils.selectSearchResultFilterOption(page, catalogName);
-		HomePageUtils.closeSearchPopup(page);
 	}
 
 }

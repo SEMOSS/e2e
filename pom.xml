@@ -8,15 +8,16 @@
     <name>e2e</name>
 
     <properties>
-        <java.version>21</java.version>
+        <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
+        <java.version>25</java.version>
         <log4j.version>2.24.3</log4j.version>
         <junit.version>6.0.0</junit.version>
-        <cucumber.version>7.31.0</cucumber.version>
         <assertj.version>3.27.6</assertj.version>
         <playwright.version>1.58.0</playwright.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Allure reports -->
-		<aspectj.version>1.9.21</aspectj.version>
+		<!-- the weaver must read Java 25 class files: 1.9.25 or later -->
+		<aspectj.version>1.9.27</aspectj.version>
 		<allure.version>2.32.0</allure.version>
 		<allure.maven.version>2.17.0</allure.maven.version>
 		<allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
@@ -39,12 +40,21 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
                 <configuration>
+                    <!-- one JVM per group suite, one after another, so memory is released between groups
+                         (FullSuite runs everything in one JVM, for the IDE) -->
                     <includes>
-                        <include>**/FullSuite.java</include>
+                        <include>**/suite/*GroupSuite.java</include>
                     </includes>
+                    <forkCount>1</forkCount>
+                    <reuseForks>false</reuseForks>
+                    <runOrder>alphabetical</runOrder>
+                    <systemPropertyVariables>
+                        <!-- lets the report listener open the Allure report once per mvn run, not once per JVM -->
+                        <allure.runId>${maven.build.timestamp}</allure.runId>
+                    </systemPropertyVariables>
                     <!-- AspectJ weaving required for Allure @Step/@Attachment annotations -->
                     <argLine>
-                        -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"
+                        -Xmx2g -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"
                     </argLine>
                 </configuration>
                 <dependencies>
@@ -125,13 +135,6 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>io.cucumber</groupId>
-                <artifactId>cucumber-bom</artifactId>
-                <version>${cucumber.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
                 <groupId>org.junit</groupId>
                 <artifactId>junit-bom</artifactId>
                 <version>${junit.version}</version>
@@ -184,31 +187,11 @@
             <version>2.18.0</version>
         </dependency>
 
-        <!-- https://mvnrepository.com/artifact/org.json/json -->
+        <!-- used directly for SEMOSS API responses (Playwright also brings it in) -->
         <dependency>
-            <groupId>org.json</groupId>
-            <artifactId>json</artifactId>
-            <version>20250107</version>
-        </dependency>
-
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <version>2.18.2</version>
-        </dependency>
-
-        <!-- https://mvnrepository.com/artifact/org.apache.httpcomponents.client5/httpclient5 -->
-        <dependency>
-            <groupId>org.apache.httpcomponents.client5</groupId>
-            <artifactId>httpclient5</artifactId>
-            <version>5.4.3</version>
-        </dependency>
-
-        <!-- https://mvnrepository.com/artifact/org.apache.httpcomponents.client5/httpclient5-fluent -->
-        <dependency>
-            <groupId>org.apache.httpcomponents.client5</groupId>
-            <artifactId>httpclient5-fluent</artifactId>
-            <version>5.4.3</version>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.13.2</version>
         </dependency>
 
         <!--
@@ -216,18 +199,6 @@
         TEST DEPENDENCIES
 
         -->
-
-        <dependency>
-            <groupId>io.cucumber</groupId>
-            <artifactId>cucumber-java</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>io.cucumber</groupId>
-            <artifactId>cucumber-junit-platform-engine</artifactId>
-            <scope>test</scope>
-        </dependency>
 
         <!-- https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter -->
         <dependency>
@@ -279,10 +250,6 @@
 		<dependency>
 			<groupId>io.qameta.allure</groupId>
 			<artifactId>allure-junit5</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>io.qameta.allure</groupId>
-			<artifactId>allure-cucumber7-jvm</artifactId>
 		</dependency>
 
     </dependencies>

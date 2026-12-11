@@ -6,9 +6,12 @@ import org.apache.logging.log4j.Logger;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 
+import aicore.framework.UrlUtils;
+
 public class UserRegistrationPageUtils {
 	private static final Logger logger = LogManager.getLogger(UserRegistrationPageUtils.class);
 
+	private static final String LOGIN_PAGE_PATH = "#/login";
 	private static final String REGISTER_NOW_BUTTON_DATA_TEST_ID = "loginPage-button-registerPage";
 	private static final String FIRST_NAME_FIELD_DATA_TEST_ID = "loginPage-textField-firstNameRegister";
 	private static final String LAST_NAME_FIELD_DATA_TEST_ID = "loginPage-textField-lastNameRegister";
@@ -21,8 +24,15 @@ public class UserRegistrationPageUtils {
 	private static final String CONFIRM_PASSWORD_FIELD_DATA_TEST_ID = "loginPage-textField-passwordConfirm";
 	private static final String REGISTER_BUTTON_DATA_TEST_ID = "loginPage-button-register";
 
+	public static void navigateToLoginPage(Page page) {
+		page.navigate(UrlUtils.getUrl(LOGIN_PAGE_PATH));
+	}
+
+	/** "Register Now" on the login page (shown when native registration is enabled) */
 	public static void clickOnRegisterNowButton(Page page) {
-		page.getByTestId(REGISTER_NOW_BUTTON_DATA_TEST_ID).click();
+		Locator registerNow = page.getByTestId(REGISTER_NOW_BUTTON_DATA_TEST_ID);
+		AICorePageUtils.waitFor(registerNow);
+		registerNow.click();
 	}
 
 	public static void fillUserRegistartionFormField(Page page, String fieldName, String fieldValue) {
@@ -66,6 +76,8 @@ public class UserRegistrationPageUtils {
 	}
 
 	public static String verifyRegitrationSuccessMessage(Page page, String messageText) {
-		return page.getByText(messageText).textContent().trim();
+		Locator message = page.getByText(messageText).first();
+		AICorePageUtils.waitFor(message);
+		return message.textContent().trim();
 	}
 }

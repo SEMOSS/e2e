@@ -5,12 +5,22 @@ import java.net.URI;
 public class UrlUtils {
 
 	private static String newWebRoute = "packages/client/dist/";
-	
-	private static String getUrlBase(){
-		if (ResourcePool.get() == null) { // only necessary until resource pool is removed
-			return JunitUrlUtils.getUrl();
-		}
-		return ResourcePool.get().getUrl();
+
+	/** Root of the server under test, e.g. "http://localhost:9090/" (from the URLS setting) */
+	private static volatile String baseUrl = "";
+
+	/** Sets the server under test from the URLS setting (its first entry) */
+	public static void initFromConfig() {
+		String first = ConfigUtils.getValue(AICoreTestConstants.URLS).split(",")[0].trim();
+		baseUrl = first.endsWith("/") ? first : first + "/";
+	}
+
+	public static String getBaseUrl() {
+		return baseUrl;
+	}
+
+	private static String getUrlBase() {
+		return baseUrl;
 	}
 
 	public static String getApi(String path) {

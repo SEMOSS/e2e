@@ -43,12 +43,18 @@ public class BISystemAppUtils {
 	private static final String INSIGHT_SAVE_BUTTON_XPATH = "//div[@class='smss-action workspace-save__action']//span[normalize-space(text())='Save']";
 	private static final String INSIGHT_SAVE_TOAST_MESSAGE_XPATH = "//div[@class='smss-alert__content smss-alert__content--closable']";
 
+	// visualization options
+	private static final String VISUALIZATION_TYPE_OPTION_XPATH = "//span[text()='{type}']";
+	private static final String X_AXIS_DROPPABLE_AREA_XPATH = "//span[text()='{axis}']//../../..//ul";
+	private static final String FIELD_BUTTON_XPATH = "//div[@title='{fieldName} is a Number']";
+	private static final String TOOLS_OPTION_XPATH = "//span[text()='{optionName}']";
+	private static final String CHART_TABLE_XPATH = "//div[@role='grid']";
+
 	public static void navigateToBIApp(Page page) {
 		HomePageUtils.navigateToHomePage(page);
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
-		HomePageUtils.clickOnSystemApp(page);
-		HomePageUtils.clickOnBIApp(page);
+		AppPageUtils.openSystemApp(page, "BI");
 		BISystemAppUtils.closeWelcomePopup(page);
 	}
 	
@@ -120,6 +126,8 @@ public class BISystemAppUtils {
 	
 	public static void clickOnVisualizeDataOption(Page page) {
 		page.click(VISUALIZE_THIS_DATA_OPTION_XPATH);
+		// kept: the legacy BI app (not in the client source) opens the visualization with no known element to
+		// wait on, and callers screenshot right after
 		page.waitForTimeout(300);
 	}
 	
@@ -154,6 +162,40 @@ public class BISystemAppUtils {
 		page.setInputFiles(UPLOAD_FILE_BUTTON_XPATH,
 				Paths.get(ConfigUtils.getValue(AICoreTestConstants.BI_IMPORT_EXCEL_FILE)));
 	}
-	
-	
+
+	public static void clickOnNewProjectButton(Page page) {
+		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("New project")).click();
+	}
+
+	public static void selectVisualizationType(Page page, String visualizationType) {
+		page.locator(VISUALIZATION_TYPE_OPTION_XPATH.replace("{type}", visualizationType)).click();
+	}
+
+	public static void dragFieldToXAxis(Page page, String fieldName, String axis) {
+		page.dragAndDrop(FIELD_BUTTON_XPATH.replace("{fieldName}", fieldName.toUpperCase()),
+				X_AXIS_DROPPABLE_AREA_XPATH.replace("{axis}", axis));
+	}
+
+	public static void clickOnToolsOption(Page page) {
+		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("TOOLS")).isVisible();
+		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("TOOLS")).click();
+	}
+
+	public static void selectToolOption(Page page, String toolOption) {
+		page.click(TOOLS_OPTION_XPATH.replace("{optionName}", toolOption));
+	}
+
+	public static void hoverAddPanelAndSelectAddChart(Page page, String panelType) {
+		page.getByTitle("Add Panel").hover();
+		page.getByTitle(panelType).click();
+		page.locator(CHART_TABLE_XPATH).hover();
+	}
+
+	public static void clickOnPresentationModeOption(Page page) {
+		page.getByTitle("Toggle Presentation").click();
+	}
+
+	public static void clickOnSideMenuOption(Page page) {
+		page.getByTitle("Share or Export").click();
+	}
 }

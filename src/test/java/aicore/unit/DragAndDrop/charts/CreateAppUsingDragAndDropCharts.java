@@ -1,11 +1,15 @@
 package aicore.unit.DragAndDrop.charts;
+import aicore.utils.page.app.ChartBlockPageUtils;
+import java.util.Map;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -21,6 +25,7 @@ import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
 import aicore.utils.page.app.AppPageUtils;
 import aicore.utils.page.app.BlockSettingsUtils;
+import aicore.utils.page.app.ChartDataUtils;
 import aicore.utils.page.app.CreateAppPopupUtils;
 import aicore.utils.page.app.DragAndDropBlocksPageUtils;
 import aicore.utils.page.app.NotebookPageUtils;
@@ -32,6 +37,9 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 	
 	
 	
+	/** The database a chart test uploads; deleted in teardown */
+	private String databaseId;
+
 	@BeforeEach
 	void setup(@PWPage Page page) {
 		loginNativeAdmin(page);
@@ -41,7 +49,11 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
+		if (databaseId != null) {
+			CommonUtils.deleteCatalogForCleanup(page, databaseId);
+			databaseId = null;
+		}
 	    logout(page);
 	}
 	
@@ -50,30 +62,30 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 	    Assertions.assertFalse(appName.isEmpty(), "Fetched App Name is Empty");
 	}
 	
-	private void verifyChartMatchesBaseline(Page page, String chartName) {
-	    try {
-	        String removeSpace = chartName.replace(" ", "");
-	        String folderName = Character.toLowerCase(removeSpace.charAt(0))
-	                + removeSpace.substring(1);
+	/**
+	 * What each chart should render for the columns mapped in {@link #chartData()}: its ECharts series type and the
+	 * mapped columns, read from the chart's option instead of comparing screenshots
+	 */
+	private static final Map<String, Map<String, String>> EXPECTED_CHART = Map.of(
+			"Scatter Plot", Map.of("series.0.type", "scatter", "xAxis.0.name", "BloodPressure", "yAxis.0.name", "BMI"),
+			"Line Chart", Map.of("series.0.type", "line", "series.0.name", "BloodPressure", "xAxis.0.name", "Age",
+					"yAxis.0.name", "BloodPressure"),
+			"Bar Chart", Map.of("series.0.type", "bar", "series.0.name", "BloodPressure", "xAxis.0.name", "Age"),
+			"Bar Chart - Stacked", Map.of("series.0.type", "bar", "series.0.stack", "stack", "xAxis.0.name", "Age",
+					"yAxis.0.name", "BMI"),
+			"Pie Chart", Map.of("series.0.type", "pie", "series.0.data.0.name", "21"),
+			"Gantt Chart", Map.of("series.0.type", "custom", "series.0.name", "Task_Name", "series.0.data.0.name",
+					"Task_1", "series.1.name", "Milestones", "xAxis.0.type", "time"),
+			"Dendrogram Chart", Map.of("series.0.type", "tree", "series.0.data.0.name", "Root",
+					"series.0.data.0.children.0.name", "Age"),
+			"World Map Chart", Map.of("series.0.type", "scatter", "series.0.coordinateSystem", "geo", "geo.0.map",
+					"world"));
 
-	        String basePath = "screenshots/" + folderName + "/";
-	        String actualImagePath = basePath + "actualChart.png";
-	        String expectedImagePath = basePath + "expectedChart.png";
-	        String diffImagePath = basePath + "diffChart.png";
-
-	        DragAndDropBlocksPageUtils.closeBlocksOption(page);
-	        DragAndDropBlocksPageUtils.takeChartScreenshot(page, actualImagePath, chartName);
-
-	        Assertions.assertTrue(
-	                CommonUtils.compareImages(actualImagePath, expectedImagePath, diffImagePath),
-	                "Images do not match for chart: " + chartName);
-
-	    } catch (Exception e) {
-	        Assertions.fail("Image comparison failed: " + e.getMessage(), e);
-	    }
+	private void verifyChartRendered(Page page, String chartName) {
+		DragAndDropBlocksPageUtils.closeBlocksOption(page);
+		ChartDataUtils.assertOption(page, chartName, EXPECTED_CHART.get(chartName));
 	}
-	
-	
+
 	private void verifyCatalogTitle(Page page, String expectedDatabaseName) {
 	    Assertions.assertTrue(
 	            AddDatabasePageUtils.verifyDatabaseTitle(page, expectedDatabaseName),
@@ -87,7 +99,7 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 	    List<String> actualColumns = NotebookPageUtils.checkColumnNamesOnUI(page);
 
 	    Assertions.assertEquals(
-	            expectedColumns,
+	            NotebookPageUtils.sortedColumnNames(expectedColumns),
 	            actualColumns,
 	            "Columns under the fields panel do not match.");
 	}
@@ -132,7 +144,7 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 	private void verifyDuplicateRemoved(Page page, String blockName) {
 
 	    boolean chartIsRemoved =
-	            DragAndDropBlocksPageUtils.chartIsRemoved(
+	            ChartBlockPageUtils.chartIsRemoved(
 	                    page,
 	                    initialChartCount,
 	                    blockName);
@@ -144,7 +156,7 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 	
 	private void verifyDuplicateChart(Page page, String blockName) {
 	    Assertions.assertTrue(
-	            DragAndDropBlocksPageUtils.duplicatedChartIsVisiable(
+	            ChartBlockPageUtils.duplicatedChartIsVisiable(
 	                    page,
 	                    initialChartCount,
 	                    blockName),
@@ -153,9 +165,9 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 	private void duplicateChart(Page page, String blockName) {
 
 	    initialChartCount =
-	            DragAndDropBlocksPageUtils.getInitialcount(page, blockName);
+	            ChartBlockPageUtils.getInitialcount(page, blockName);
 
-	    DragAndDropBlocksPageUtils.clickOnDuplicateIcon(page);
+	    ChartBlockPageUtils.clickOnDuplicateIcon(page);
 	}
 
 	private void createChart(
@@ -178,14 +190,14 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 
 	    dragColumnsToFields(page, columnNames, fieldNames);
 
-	    verifyChartMatchesBaseline(page, blockName);
+	    verifyChartRendered(page, blockName);
 	    
 	    DragAndDropBlocksPageUtils.clickOnDroppedBlock(page, blockName);
 
 	    duplicateChart(page, blockName);
 	    verifyDuplicateChart(page, blockName);
 
-	    DragAndDropBlocksPageUtils.clickOnDeleteIcon(page);
+	    ChartBlockPageUtils.clickOnDeleteIcon(page);
 
 	    verifyDuplicateRemoved(page, blockName);	    
 
@@ -197,42 +209,42 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 
 	        Arguments.of(
 	                "Scatter Plot",
-	                "AGE, BLOODPRESSURE, BMI, GLUCOSE",
+	                "Age, BloodPressure, BMI, Glucose",
 	                "Select Label, Select X Axis, Select Y Axis, Select Tooltip"),
 
 	        Arguments.of(
 	                "Line Chart",
-	                "AGE, BLOODPRESSURE, BMI",
+	                "Age, BloodPressure, BMI",
 	                "Select X Axis, Select Y Axis, Select Tooltip"),
 
 	        Arguments.of(
 	                "Bar Chart",
-	                "AGE, BLOODPRESSURE",
+	                "Age, BloodPressure",
 	                "Select X Axis, Select Y Axis"),
 
 	        Arguments.of(
 	                "Bar Chart - Stacked",
-	                "AGE, BMI, GLUCOSE, INSULIN",
+	                "Age, BMI, Glucose, Insulin",
 	                "Select X Axis, Select Y Axis, Select Category, Select Tooltip"),
 
 	        Arguments.of(
 	                "Pie Chart",
-	                "AGE, BLOODPRESSURE",
+	                "Age, BloodPressure",
 	                "Select Label, Select Value"),
 
 	        Arguments.of(
 	                "Gantt Chart",
-	                "TASK_NAME, START_DATE, END_DATE, TASK_GROUP, MILESTONE, TOOLTIP",
+	                "Task_Name, Start_Date, End_Date, Task_Group, Milestone, Tooltip",
 	                "Select Task, Select Start Date, Select End Date, Select Task Group, Select MileStone, Select Tooltip"),
 
 	        Arguments.of(
 	                "Dendrogram Chart",
-	                "AGE, BLOODPRESSURE",
+	                "Age, BloodPressure",
 	                "Select Dimensions, Select Facet"),
 
 	        Arguments.of(
 	                "World Map Chart",
-	                "DIABETES_UNIQUE_ROW_ID, AGE, BMI, SKINTHICKNESS, TOOLTIP",
+	                "DIABETES_UNIQUE_ROW_ID, Age, BMI, SkinThickness, Tooltip",
 	                "Select Label, Select Latitude, Select Longitude, Select Size, Select Tooltip")
 	    );
 	}
@@ -242,7 +254,7 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
     public void DragAndDropDataCharts_test( String blockName,String columnNames,String fieldNames, @PWPage Page page) {
 
 		
-		String databaseId = DatabaseTestUtils.uploadDatabaseZip(
+		databaseId = DatabaseTestUtils.uploadDatabaseZip(
 		        page,
 		        "TestDatabase",
 		         TestResources.TEST_DATABASE_ZIP);
@@ -272,6 +284,7 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 		        "Age, BloodPressure, BMI, DiabetesPedigreeFunction, DIABETES_UNIQUE_ROW_ID, End_Date, Glucose, Insulin, Milestone, Outcome, Pregnancies, SkinThickness, Start_Date, Task_Group, Task_Name, Tooltip");
 		
 		NotebookPageUtils.selectAllColumns(page);
+		NotebookPageUtils.clickOnImportButton(page);
 		NotebookPageUtils.deleteFirstCell(page);
 		NotebookPageUtils.enterDataLimit(page, "20");
 		NotebookPageUtils.clickOnRunCellButton(page);
@@ -287,6 +300,7 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 	            fieldNames);	
 	}
 	
+	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	@Test
     public void DragAndDropDataMermaidChart_test(@PWPage Page page) {
 		String BlockName = "Mermaid Chart";
@@ -304,7 +318,11 @@ public class CreateAppUsingDragAndDropCharts extends AbstractPlaywrightTestBase{
 		BlockSettingsUtils.clickOnBlockSettingsOption(page);
 		BlockSettingsUtils.enterValueInGraphTD(page, "A-->D");
 		DragAndDropBlocksPageUtils.clickOnSaveAppButton(page);
-		verifyChartMatchesBaseline(page, "Mermaid Chart"); 
+		// Mermaid draws an SVG (not ECharts): the entered "A-->D" edge shows both nodes
+		DragAndDropBlocksPageUtils.closeBlocksOption(page);
+		Locator diagram = page.locator("svg[aria-roledescription]");
+		PlaywrightAssertions.assertThat(diagram).containsText("A");
+		PlaywrightAssertions.assertThat(diagram).containsText("D");
 	}
 
 }

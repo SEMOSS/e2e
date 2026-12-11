@@ -2,25 +2,31 @@ package aicore.unit.model;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
+import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
+import aicore.pages.model.EditModelPageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.CatalogPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.ModelTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
+import aicore.utils.Steps;
 import aicore.utils.annotations.PWPage;
-import aicore.utils.page.app.AppPageUtils;
 
 public class ModelPageFiltersTests extends AbstractPlaywrightTestBase {
     
     private String modelCatalogNameAsc = null;
     private String modelCatalogNameDesc = null;
+    private String timestamp;
 
     @BeforeEach
     public void setup(@PWPage Page page) {
@@ -28,7 +34,7 @@ public class ModelPageFiltersTests extends AbstractPlaywrightTestBase {
 		loginNativeAdmin(page);
 
         // setup models
-        String timestamp = CommonUtils.getTimeStampName();
+        timestamp = CommonUtils.getTimeStampName();
 		modelCatalogNameAsc = "Ascending Model" + timestamp;
         modelCatalogNameDesc = "Descending Model" + timestamp;
 		String modelType = "OpenAI";
@@ -50,31 +56,59 @@ public class ModelPageFiltersTests extends AbstractPlaywrightTestBase {
     public void tearDown(@PWPage Page page) {
         loginNativeAdmin(page);
 		// Clean up: delete the test model catalog
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelCatalogNameAsc));
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelCatalogNameDesc));
+		CommonUtils.deleteCatalogForCleanup(page, modelCatalogNameAsc); // failures are logged; a test's result isn't replaced by its cleanup's
+		CommonUtils.deleteCatalogForCleanup(page, modelCatalogNameDesc); // failures are logged; a test's result isn't replaced by its cleanup's
         logout(page);
     }
 
-    @Test    
-    public void testNameSort(@PWPage Page page) {
-        AppPageUtils.clickOnFilterButton(page, "Ascending");
-		boolean isSortedInAscendingOrder = AppPageUtils.verifySortedInAscendingOrder(page);
-		Assertions.assertTrue(isSortedInAscendingOrder, "Models are not sorted in ascending order");
-
-		AppPageUtils.clickOnFilterButton(page, "Descending");
-		boolean isSortedInDescendingOrder = AppPageUtils.verifySortedInDescendingOrder(page);
-		Assertions.assertTrue(isSortedInDescendingOrder, "Models are not sorted in descending order");
+    /**
+     * Both sort checks on the same two models (was testNameSort and testDateCreatedSort, each creating both models).
+     * The date sort reloads the model catalog first, so it starts unsorted and unsearched.
+     */
+    @Test
+    @DisplayName("Model catalog sorted by name and by date created, ascending and descending")
+    public void testSort(@PWPage Page page) {
+		Steps.run(
+				Steps.step("Sort by name", () -> testNameSort(page)),
+				Steps.step("Sort by date created", () -> {
+					HomePageUtils.navigateToHomePage(page);
+					MainMenuUtils.openMainMenu(page);
+					MainMenuUtils.clickOnOpenModel(page);
+					testDateCreatedSort(page);
+				}));
     }
 
-    @Test
-    public void testDateCreatedSort(@PWPage Page page) {
-		AppPageUtils.selectSortByOption(page, "Date Created");
-		AppPageUtils.clickOnFilterButton(page, "Ascending");
-		boolean isSortedByDateCreatedAsc = AppPageUtils.verifySortedByDateCreated(page, true);
-		Assertions.assertTrue(isSortedByDateCreatedAsc, "Models are not sorted by date created in ascending order");
-		
-		AppPageUtils.clickOnFilterButton(page, "Descending");
-		boolean isSortedByDateCreatedDesc = AppPageUtils.verifySortedByDateCreated(page, false);
-		Assertions.assertTrue(isSortedByDateCreatedDesc, "Models are not sorted by date created in descending order");
+    private void testNameSort(Page page) {
+		CatalogPageUtils.clickSortOrder(page, "Ascending");
+		Assertions.assertTrue(isSortedByName(CatalogPageUtils.getCatalogItemNames(page), true),
+				"Models are not sorted in ascending order");
+
+		CatalogPageUtils.clickSortOrder(page, "Descending");
+		Assertions.assertTrue(isSortedByName(CatalogPageUtils.getCatalogItemNames(page), false),
+				"Models are not sorted in descending order");
+    }
+
+    private void testDateCreatedSort(Page page) {
+		// cards only show a relative date, so check the order of the two models created in setup
+		// (the "Ascending" one first); search narrows the list to them
+		EditModelPageUtils.searchModelCatalog(page, timestamp);
+		CatalogPageUtils.selectSortBy(page, "Date Created");
+		CatalogPageUtils.clickSortOrder(page, "Ascending");
+		Assertions.assertEquals(List.of(modelCatalogNameAsc, modelCatalogNameDesc), CatalogPageUtils.getCatalogItemNames(page),
+				"Models are not sorted by date created in ascending order");
+
+		CatalogPageUtils.clickSortOrder(page, "Descending");
+		Assertions.assertEquals(List.of(modelCatalogNameDesc, modelCatalogNameAsc), CatalogPageUtils.getCatalogItemNames(page),
+				"Models are not sorted by date created in descending order");
+	}
+
+	private static boolean isSortedByName(List<String> names, boolean ascending) {
+		for (int i = 1; i < names.size(); i++) {
+			int compare = names.get(i - 1).compareToIgnoreCase(names.get(i));
+			if (ascending ? compare > 0 : compare < 0) {
+				return false;
+			}
+		}
+		return true;
 	}
 }

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
@@ -22,7 +23,7 @@ public class AskCSVTemplateTests extends AbstractPlaywrightTestBase {
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -30,6 +31,7 @@ public class AskCSVTemplateTests extends AbstractPlaywrightTestBase {
 	public void askCSVtemplate_test (@PWPage Page page) {
 	
 	
+		TestEnvironment.assumeTemplateAvailable(page, "Ask CSV");
 		appName = TemplateCreationUtils.createAppFromTemplate(page, "Ask CSV");
 		AppTemplatePageUtils.verifyPageWithTitle("CSV Query", page);
 		AppTemplatePageUtils.clickOnQuestionBlock(page, "title");

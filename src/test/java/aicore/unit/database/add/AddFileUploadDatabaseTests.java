@@ -16,7 +16,7 @@ import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddDatabaseFileUploadUtils;
 import aicore.utils.AddDatabasePageUtils;
 import aicore.utils.CatalogCreationFromZipUtil;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
@@ -37,8 +37,14 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.selectTab(page, tabName);
 	}	
 	
+	/** Databases this test created; deleted by name in teardown in case the test stopped before deleting them */
+	private final java.util.List<String> createdDbNames = new java.util.ArrayList<>();
+
 	@AfterEach
 	void tearDown(@PWPage Page page) {
+		for (String name : createdDbNames) {
+			CommonUtils.deleteCatalogForCleanup(page, name); // logs when there is nothing to delete
+		}
 		logout(page);
 	}
 	////////////////// UPLOAD as flat table
@@ -48,6 +54,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "Excel";
 		String dbName = "Excel db" + timestamp;
+		createdDbNames.add(dbName);
 		String dbType = "h2";
 		String metaModelType = "asFlatTable";
 		String fileName = "Database/Database.xlsx";
@@ -57,7 +64,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 		AddDatabaseFormUtils.clickOnConnectButton(page);
 
 		// validate the db created
@@ -65,7 +72,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AICorePageUtils.clickOnButton(page, "Import");
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -75,6 +82,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 	public void testAddCSVFlatTable(@PWPage Page page) throws IOException {
 		String timestamp = CommonUtils.getTimeStampName();
 		String dbName = "CSV db" + timestamp;
+		createdDbNames.add(dbName);
 		String fileName = TestResources.DIABETES_CSV;
 		String dbType = "h2";
 		String metaModelType = "asFlatTable";
@@ -89,7 +97,8 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "TSV";
 		String dbName = "TSV db" + timestamp;
-		String dbType = "rdf";
+		createdDbNames.add(dbName);
+		String dbType = "h2"; // RDF databases no longer offer the flat table metamodel
 		String metaModelType = "asFlatTable";
 		String fileName = "Database/Employee.tsv";
 
@@ -98,7 +107,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 		AddDatabaseFormUtils.clickOnConnectButton(page);
 
 		// validate the db created
@@ -106,105 +115,23 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AICorePageUtils.clickOnButton(page, "Import");
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
 	}
 
-	//////////////// METAMODEL FROM SCRATCH
-// TODO verify this metamodel option is still valid
-//	@Test
-//	public void testAddCSVFromScratch(@PWPage Page page) throws IOException {
-//		String timestamp = CommonUtils.getTimeStampName();
-//		String fileType = "CSV";
-//		String dbName = "CSV db" + timestamp;
-//		String dbType = "rdf";
-//		String metaModelType = "fromScratch";
-//		String fileName = "Database/diabetes.csv";
-//
-//		// db options
-//		AddDatabaseFileUploadUtils.selectFileType(page, fileType);
-//		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
-//		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
-//		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName);
-//		AddDatabaseFormUtils.clickOnConnectButton(page);
-//
-//		// validate the db created
-//		AddDatabaseFileUploadUtils.checkColumnsAreEditable(page);
-//		AICorePageUtils.clickOnButton(page, "Import");
-//		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
-//		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-//		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
-//
-//		// delete db
-//		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
-//	}
-//
-//	@Test
-//	public void testAddTSVFromScratch(@PWPage Page page) throws IOException {
-//		String timestamp = CommonUtils.getTimeStampName();
-//		String fileType = "TSV";
-//		String dbName = "TSV db" + timestamp;
-//		String dbType = "rdf";
-//		String metaModelType = "fromScratch";
-//		String fileName = "Database/Employee.tsv";
-//
-//		// db options
-//		AddDatabaseFileUploadUtils.selectFileType(page, fileType);
-//		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
-//		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
-//		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName);
-//		AddDatabaseFormUtils.clickOnConnectButton(page);
-//
-//		// validate the db created
-//		AddDatabaseFileUploadUtils.checkColumnsAreEditable(page);
-//		AICorePageUtils.clickOnButton(page, "Import");
-//		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
-//		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-//		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
-//
-//		// delete db
-//		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
-//	}
+	// Not covered: the "from scratch" metamodel (CSV/TSV); the old tests were removed because that option may no longer
+	// exist (see git history for them)
+
 
 	//////////////// SUGGESTED METAMODEL
-	@Test
-	public void testAddTSVSuggestedMetamodel(@PWPage Page page) throws IOException {
-		String timestamp = CommonUtils.getTimeStampName();
-		String fileType = "TSV";
-		String dbName = "TSV db" + timestamp;
-		String dbType = "rdf";//"h2";
-		String metaModelType = "asSuggestedMetaModel";
-		String fileName = "Database/Employee.tsv";
-
-		// db options
-		AddDatabaseFileUploadUtils.selectFileType(page, fileType);
-		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
-		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
-		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
-		AddDatabaseFormUtils.clickOnConnectButton(page);
-		// additional suggested metamodel steps
-		AddDatabaseFileUploadUtils.checkColumnsAreEditable(page);
-		AddDatabasePageUtils.clickOnSaveButton(page);
-
-		// validate the db created
-		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
-		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
-
-		// delete db
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
-	}
-
 	@Test
 	public void testAddCSVSuggestedMetamodel(@PWPage Page page) throws IOException {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "CSV";
 		String dbName = "CSV db" + timestamp;
+		createdDbNames.add(dbName);
 		String dbType = "rdf";//"h2";
 		String metaModelType = "asSuggestedMetaModel";
 		String fileName = "Database/diabetes.csv";
@@ -214,7 +141,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 		AddDatabaseFormUtils.clickOnConnectButton(page);
 		// additional suggested metamodel steps
 		// TODO need to have better validation on the column types and names in this
@@ -225,7 +152,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		// validate the db created
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
@@ -236,6 +163,7 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		String timestamp = CommonUtils.getTimeStampName();
 		String fileType = "TSV";
 		String dbName = "TSV db" + timestamp;
+		createdDbNames.add(dbName);
 		String dbType = "rdf";
 		String metaModelType = "asSuggestedMetaModel";
 		String fileName = "Database/Employee.tsv";
@@ -245,12 +173,14 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
 		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
 		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-		CatalogCreationFromZipUtil.uploadFile(page, fileName);
+		AddDatabaseFileUploadUtils.uploadFile(page, fileName);
 		AddDatabaseFormUtils.clickOnConnectButton(page);
 
 		String tableName = "Employee";
 		// additional suggested metamodel steps
 		AddDatabaseFileUploadUtils.verifyTableName(page, tableName);
+		// also covers the removed testAddTSVSuggestedMetamodel (same upload, without the relationship checks)
+		AddDatabaseFileUploadUtils.checkColumnsAreEditable(page);
 		AddDatabaseFileUploadUtils.verifyFullScreenBtn(page);
 		AddDatabaseFileUploadUtils.verifySelectTableBtn(page);
 		AddDatabaseFileUploadUtils.verifyResetBtn(page);
@@ -266,85 +196,13 @@ public class AddFileUploadDatabaseTests extends AbstractPlaywrightTestBase {
 		// validate the db created
 		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
 		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		String dbID = CatalogAccessPageUtility.getCatalogAndCopyId(page);
 
 		// delete db
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
 	}
 
-	/////////////////// Upload multiple files
-	/// TODO verify this metamodel type is still valid
-//	@Test
-//	public void testAddMultiCSVFromScratch(@PWPage Page page) throws IOException {
-//		String timestamp = CommonUtils.getTimeStampName();
-//		String fileType = "CSV";
-//		String dbName = "CSV db" + timestamp;
-//		String dbType = "rdf";
-//		String metaModelType = "fromScratch";
-//		String fileName = "Database/diabetes.csv";
-//		String fileName2 = "Database/diabetes2.csv";
-//
-//		// db options
-//		AddDatabaseFileUploadUtils.selectFileType(page, fileType);
-//		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
-//		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
-//		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName2);
-//		AddDatabaseFormUtils.clickOnConnectButton(page);
-//
-//		// metamodel steps
-//		// TODO need to have better validation on the column types and names in this
-//		// step
-//		AddDatabaseFileUploadUtils.checkColumnsAreEditable(page);
-//		Assertions.assertTrue(AddDatabaseFileUploadUtils.verifyTableName(page, "diabetes"),
-//				"diabates table was not added");
-//		Assertions.assertTrue(AddDatabaseFileUploadUtils.verifyTableName(page, "diabetes2"),
-//				"diabates2 table was not added");
-//
-//		AICorePageUtils.clickOnButton(page, "Import");
-//
-//		// validate the db created
-//		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
-//		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-//		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
-//
-//		// delete db
-//		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
-//	}
-//
-//	@Test
-//	public void testAddMultiTSVFromScratch(@PWPage Page page) throws IOException {
-//		String timestamp = CommonUtils.getTimeStampName();
-//		String fileType = "TSV";
-//		String dbName = "TSV db" + timestamp;
-//		String dbType = "rdf";
-//		String metaModelType = "fromScratch";
-//		String fileName = "Database/Employee.tsv";
-//		String fileName2 = "Database/Employee2.tsv";
-//
-//		// db options
-//		AddDatabaseFileUploadUtils.selectFileType(page, fileType);
-//		AddDatabaseFileUploadUtils.enterDatabaseName(page, dbName);
-//		AddDatabaseFileUploadUtils.selectDatabaseType(page, dbType);
-//		AddDatabaseFileUploadUtils.selectMetamodelType(page, metaModelType);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName);
-//		CatalogCreationFromZipUtil.uploadFile(page, fileName2);
-//		AddDatabaseFormUtils.clickOnConnectButton(page);
-//
-//		// metamodel steps
-//		// TODO need to have better validation on the column types and names in this
-//		// step
-//		AddDatabaseFileUploadUtils.checkColumnsAreEditable(page);
-//		AICorePageUtils.clickOnButton(page, "Import");
-//
-//		// validate the db created
-//		boolean isTitleVisible = AddDatabasePageUtils.verifyDatabaseTitle(page, dbName);
-//		Assertions.assertTrue(isTitleVisible, "Database title is not visible");
-//		String dbID = CatlogAccessPageUtility.getCatalogAndCopyId(page);
-//
-//		// delete db
-//		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_DATABASE, dbID);
-//	}
+	// Not covered: uploading several files at once with the "from scratch" metamodel (see git history for the old,
+	// commented-out tests)
 
 }

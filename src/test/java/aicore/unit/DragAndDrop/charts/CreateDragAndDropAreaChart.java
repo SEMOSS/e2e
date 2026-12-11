@@ -1,4 +1,5 @@
 package aicore.unit.DragAndDrop.charts;
+import aicore.utils.page.app.ChartBlockPageUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +27,7 @@ public class CreateDragAndDropAreaChart extends AbstractPlaywrightTestBase{
 	}
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -51,7 +52,7 @@ public class CreateDragAndDropAreaChart extends AbstractPlaywrightTestBase{
 	}
 	
 	private void verifyDeleteIconVisible(Page page, boolean shouldBeVisible) {
-	    boolean canSeeDelete = DragAndDropBlocksPageUtils.canSeeDeleteIcon(page);
+	    boolean canSeeDelete = ChartBlockPageUtils.canSeeDeleteIcon(page);
 
 	    if (shouldBeVisible) {
 	        Assertions.assertTrue(canSeeDelete, "User cannot view the Delete icon");
@@ -61,18 +62,18 @@ public class CreateDragAndDropAreaChart extends AbstractPlaywrightTestBase{
 	}
 	
 	private void deleteChart(Page page, String chartName) {
-	    initialChartCount = DragAndDropBlocksPageUtils.getInitialcount(page, chartName);
+	    initialChartCount = ChartBlockPageUtils.getInitialcount(page, chartName);
 
 	    Assertions.assertTrue(
-	            DragAndDropBlocksPageUtils.canSeeDeleteIcon(page),
+	            ChartBlockPageUtils.canSeeDeleteIcon(page),
 	            "Delete icon is not visible before attempting deletion");
 
-	    DragAndDropBlocksPageUtils.clickOnDeleteIcon(page);
+	    ChartBlockPageUtils.clickOnDeleteIcon(page);
 	}
 	
 	private void verifyChartRemoved(Page page, String chartName) {
 	    Assertions.assertTrue(
-	            DragAndDropBlocksPageUtils.chartIsRemoved(page, initialChartCount, chartName),
+	            ChartBlockPageUtils.chartIsRemoved(page, initialChartCount, chartName),
 	            "Expected chart was not removed after deletion");
 	}
 	

@@ -9,20 +9,22 @@ import com.microsoft.playwright.options.AriaRole;
 
 import aicore.framework.ConfigUtils;
 import aicore.pages.base.AbstractBasePage;
+import aicore.pages.base.CommonSelectors;
+import aicore.pages.model.SettingsModelPageUtils;
 import aicore.utils.AICorePageUtils;
+import aicore.utils.TestResourceTrackerHelper;
 
 public class FunctionAccessSettingsUtils extends AbstractBasePage{
-	private static final String DELETE_BUTTON_XPATH = "//button[contains(@data-testid,'-delete-btn')]";
-	private static final String CONFIRMATION_POPUP_XPATH = "//div[@data-slot='dialog-content']";
-	private static final String CONFIRMATION_POPUP_DELETE_BUTTON_XPATH = "//button[contains(@data-testid,'confirmDelete-btn')]";
-	private static final String DELETE_TOAST_MESSAGE = "//div[text()='{toastMessage}']";
+	private static final String DELETE_BUTTON_XPATH = CommonSelectors.DELETE_BUTTON_XPATH;
+	private static final String CONFIRMATION_POPUP_XPATH = CommonSelectors.DIALOG_CONTENT_XPATH;
+	private static final String CONFIRMATION_POPUP_DELETE_BUTTON_XPATH = CommonSelectors.CONFIRM_DELETE_BUTTON_XPATH;
+	private static final String DELETE_TOAST_MESSAGE = CommonSelectors.TOAST_MESSAGE_XPATH;
 	// locate add members button by label until a test-id is added
 	private static final String ADD_MEMBERS_BUTTON_LABEL = "Add Members";
 	private static final String ADD_MEMBERS_MODAL_SEARCH_BAR_PLACEHOLDER = "Search by name or email...";
 	private static final String ADD_MEMBERS_MODAL_ADD_BUTTON_TEXT = "Add";
 	private static final String CHANGE_ACCESS_XPATH = "//button[text()='Change Access']";
 	
-	private static final String PUBLIC_PRIVATE_SWITCH_TEST_ID = "settingsTiles-make-Function-public-private-switch";
 
 	
 	private static final String MAKE_DISCOVERABLE_BUTTON_DATATESTID = "settingsTiles-{catalogName}-makeDiscoverable-switch";
@@ -40,8 +42,6 @@ public class FunctionAccessSettingsUtils extends AbstractBasePage{
 	}
 
 	public static String verifyDeleteToastMessage(Page page, String toastMessage) {
-//		Locator locator = page.locator(DELETE_TOAST_MESSAGE.replace("{toastMessage}", toastMessage)).first();
-//		return locator.textContent();
 		return page.locator(DELETE_TOAST_MESSAGE.replace("{toastMessage}", toastMessage)).first().textContent();
 	}
 	
@@ -74,18 +74,7 @@ public class FunctionAccessSettingsUtils extends AbstractBasePage{
 	}
 	
 	public static void clickOnMakeFunctionPublicButton(Page page) {
-		Locator publicPrivateSwitch = page.getByTestId(PUBLIC_PRIVATE_SWITCH_TEST_ID);
-		AICorePageUtils.waitFor(publicPrivateSwitch);
-		if (publicPrivateSwitch.isChecked()) {
-			publicPrivateSwitch.click();
-		}
+		SettingsModelPageUtils.clickOnMakeCatalogPublicButton(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION);
 	}
 	
-	public static void clickOnMakeFunctionPrivateButton(Page page) {
-		Locator publicPrivateSwitch = page.getByTestId(PUBLIC_PRIVATE_SWITCH_TEST_ID);
-		AICorePageUtils.waitFor(publicPrivateSwitch);
-		if (!publicPrivateSwitch.isChecked()) {
-			publicPrivateSwitch.click();
-		}
-	}
 }

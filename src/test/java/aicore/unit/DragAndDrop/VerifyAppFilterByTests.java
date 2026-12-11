@@ -1,5 +1,6 @@
 package aicore.unit.DragAndDrop;
 
+import aicore.utils.page.app.AppLibrarySectionsPageUtils;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -18,7 +19,7 @@ import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -45,7 +46,7 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 
 		
 		logger.info("BEFORE ALL: setting ");
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AppPageUtils.clickOnEditButtoninSettings(page);
 		EditMetadataPageUtils.enterDetails(page, APP_NAME);
 		EditMetadataPageUtils.enterDescription(page, APP_NAME);
@@ -69,7 +70,7 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("After ALL: delete App");
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 		logout(page);
 	}
 
@@ -77,8 +78,9 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 		Map<String, String> filters = new LinkedHashMap<>();
 		filters.put("Tag", "embeddings, Test1");
 		filters.put("Domain", "SAP, AI");
-		filters.put("Data Classification", "IP, PHI, PII, PUBLIC");
-		filters.put("Data Restrictions", "IP ALLOWED, PHI ALLOWED, FOUO ALLOWED");
+		// the filter box lists classification / restriction values as entered (no longer upper-cased)
+		filters.put("Data Classification", "IP, PHI, PII, Public");
+		filters.put("Data Restrictions", "IP Allowed, PHI Allowed, FOUO Allowed");
 
 		for (Map.Entry<String, String> row : filters.entrySet()) {
 			String filterCategory = row.getKey();
@@ -95,21 +97,34 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 		}
 	}
 
+	/**
+	 * One app with tags, domains, classifications and restrictions, filtered in each library view; the editor's view
+	 * last as it switches users. Replaces three tests that each created and described their own app: TC0_1 (all
+	 * apps), TC02 (discoverable apps as another user) and TC03 (bookmarked apps).
+	 */
 	@Test
-	@DisplayName("TC0_1 :Verify the app is visible while applying filters in the app library")
+	@DisplayName("TC01-TC03_Verify the app is visible while applying filters in the app library: all apps, "
+			+ "bookmarked apps, and as another user discoverable apps")
 	void testAppVisibleWhileApplyingFiltersInAppLibrary(@PWPage Page page) {
+		// TC02 setup: make the app discoverable while its settings are still open
+		AddFunctionPageUtils.clickOnAccessControl(page);
+		AppAccessControlPageUtils.clickOnMakeDiscoverableButtoninSettings(page, appName);
+
+		// TC0_1: all apps
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		applyEachFilterAndValidateAppIsVisible(page, appName);
-	}
 
-	@Test
-	@DisplayName("TC02_Verify the discoverable app is visible while applying filters in the app library")
-	void testDiscoverableAppVisibleWhileApplyingFiltersInAppLibrary(@PWPage Page page) {
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		AppAccessControlPageUtils.clickOnMakeDiscoverableButtoninSettings(page, appName);
+		// TC03: bookmarked apps
+		MainMenuUtils.openMainMenu(page);
+		MainMenuUtils.clickOnOpenAppLibrary(page);
+		AppPageUtils.searchApp(page, appName, "");
+		AppLibrarySectionsPageUtils.clickBookmarkIcon(page, appName);
+		AppLibrarySectionsPageUtils.clickOnBookmarkedAppTab(page);
+		applyEachFilterAndValidateAppIsVisible(page, appName);
+
+		// TC02: discoverable apps, as the editor
 		logout(page);
-
 		try {
 			loginEditor(page);
 			MainMenuUtils.openMainMenu(page);
@@ -121,16 +136,5 @@ public class VerifyAppFilterByTests extends AbstractPlaywrightTestBase {
 			logout(page);
 			loginAdmin(page);
 		}
-	}
-
-	@Test
-	@DisplayName("TC03_Verify the Bookmarked app is visible while applying filters in the app library")
-	void testBookmarkedAppVisibleWhileApplyingFiltersInAppLibrary(@PWPage Page page) {
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenAppLibrary(page);
-		AppPageUtils.searchApp(page, appName, "");
-		DragAndDropBlocksPageUtils.clickBookmarkIcon(page, appName);
-		DragAndDropBlocksPageUtils.clickOnBookmarkedAppTab(page);
-		applyEachFilterAndValidateAppIsVisible(page, appName);
 	}
 }

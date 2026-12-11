@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
+import aicore.utils.TestEnvironment;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
@@ -28,7 +29,7 @@ public class VisualizeCSVTemplate extends AbstractPlaywrightTestBase {
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -40,6 +41,7 @@ public class VisualizeCSVTemplate extends AbstractPlaywrightTestBase {
 	@Test
     public void VisualizeCSVTemplate_test(@PWPage Page page){
 		
+		TestEnvironment.assumeTemplateAvailable(page, "Visualize CSV");
 		appName = TemplateCreationUtils.createAppFromTemplate(page, "Visualize CSV");
 		AppTemplatePageUtils.verifyAppPageTitle(TITLE, page);
 		AppTemplatePageUtils.verifyAppPageSubTitle(SUBTITLE, page);

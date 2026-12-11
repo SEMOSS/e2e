@@ -5,7 +5,12 @@ import java.util.function.Predicate;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import aicore.framework.AICoreTestConstants;
+import aicore.framework.ConfigUtils;
+
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.LoadState;
@@ -16,10 +21,16 @@ public class Waits {
     private static final Logger logger = LogManager.getLogger(Waits.class);
     
     // Default timeout values
-    public static final int DEFAULT_TIMEOUT = 30000; // 30 seconds
+    /** The configured page timeout ("timeout", 10 s by default), so these waits match the page's own */
+    public static final int DEFAULT_TIMEOUT = configuredTimeout();
     public static final int SHORT_TIMEOUT = 10000;   // 10 seconds
     public static final int LONG_TIMEOUT = 60000;    // 60 seconds
     
+
+    private static int configuredTimeout() {
+        String value = ConfigUtils.getValue(AICoreTestConstants.TIMEOUT);
+        return value == null || value.isBlank() ? 10000 : (int) Double.parseDouble(value);
+    }
 
     public static void waitForElementVisible(Locator locator) {
         waitForElementVisible(locator, DEFAULT_TIMEOUT);
@@ -67,11 +78,13 @@ public class Waits {
             locator.waitFor(new Locator.WaitForOptions()
                 .setState(WaitForSelectorState.VISIBLE)
                 .setTimeout(timeout));
-            
-            boolean isDisabled = locator.isDisabled();
-            if (isDisabled) {
+            // retries until enabled (e.g. a dropdown that is disabled while its options load)
+            try {
+                PlaywrightAssertions.assertThat(locator)
+                        .isEnabled(new LocatorAssertions.IsEnabledOptions().setTimeout(timeout));
+            } catch (AssertionError e) {
                 logger.warn("Element is disabled: {}", locator);
-                throw new PlaywrightException("Element is disabled");
+                throw new PlaywrightException("Element is disabled: " + e.getMessage());
             }
             logger.debug("Element is enabled: {}", locator);
         } catch (PlaywrightException e) {
@@ -127,6 +140,7 @@ public class Waits {
                     textFound = true;
                     break;
                 }
+                // poll interval of this retry loop
                 Thread.sleep(500);
             } catch (Exception e) {
                 logger.warn("Error while checking element text: {}", e.getMessage());
@@ -173,6 +187,7 @@ public class Waits {
                     logger.debug("Condition met");
                     return;
                 }
+                // poll interval of this retry loop
                 Thread.sleep(500);
             } catch (Exception e) {
                 logger.warn("Error while waiting for condition: {}", e.getMessage());
@@ -230,6 +245,7 @@ public class Waits {
                     attributeFound = true;
                     break;
                 }
+                // poll interval of this retry loop
                 Thread.sleep(500);
             } catch (Exception e) {
                 logger.warn("Error while checking element attribute: {}", e.getMessage());

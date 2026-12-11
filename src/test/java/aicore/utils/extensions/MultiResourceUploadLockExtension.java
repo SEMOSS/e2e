@@ -52,27 +52,6 @@ public class MultiResourceUploadLockExtension implements BeforeEachCallback, Inv
     getStore(context).put(LOCKS_STORE_KEY, tokens);
   }
 
-  /// implementation for single resource lock
-//  @Override
-//  public void beforeEach(ExtensionContext context) throws Exception {
-//	  ResourceUploadLock ann = findLockAnnotation(context);
-//    if (ann == null) return;
-//
-//    String resource = ann.value();
-//    long timeout = ann.timeoutMillis();
-//    // get-or-create lock
-//    ReentrantLock lock = LOCKS.computeIfAbsent(resource, r -> new ReentrantLock());
-//    boolean acquired = lock.tryLock(timeout, TimeUnit.MILLISECONDS);
-//    if (!acquired) {
-//      throw new IllegalStateException(
-//        "Timeout acquiring lock for resource '" + resource
-//        + "' in " + context.getDisplayName());
-//    }
-//    logger.info("Resource locked for {}. Context: {}",resource, context.getDisplayName());
-//    // store which resource we locked
-//    getStore(context).put("LOCK_TOKEN", new LockToken(resource, true));
-//  }
-
   @Override
   public void interceptTestMethod(Invocation<Void> invocation,
                                   ReflectiveInvocationContext<Method> invocationContext,
@@ -97,18 +76,6 @@ public class MultiResourceUploadLockExtension implements BeforeEachCallback, Inv
       }
     }
   }
-
-//  @Override
-//  public void afterEach(ExtensionContext context) {
-//    LockToken token = getStore(context).remove("LOCK_TOKEN", LockToken.class);
-//    if (token != null && token.acquired) {
-//      ReentrantLock lock = LOCKS.get(token.resource);
-//      if (lock != null && lock.isHeldByCurrentThread()) {
-//        lock.unlock();
-//        logger.info("Resource unlocked locked for {}. Context: {}",token.resource, context.getDisplayName());
-//      }
-//    }
-//  }
 
   private ExtensionContext.Store getStore(ExtensionContext ctx) {
     // namespace per test run

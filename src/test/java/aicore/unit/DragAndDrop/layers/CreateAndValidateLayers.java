@@ -2,6 +2,7 @@ package aicore.unit.DragAndDrop.layers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 import aicore.utils.AbstractPlaywrightTestBase;
@@ -15,6 +16,7 @@ import aicore.utils.page.app.TemplateCreationUtils;
 public class CreateAndValidateLayers extends AbstractPlaywrightTestBase {
 		
 	private String appName;
+	private String secondAppName;
 
 	
 	@BeforeEach
@@ -26,13 +28,14 @@ public class CreateAndValidateLayers extends AbstractPlaywrightTestBase {
 	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
+		CommonUtils.deleteAppForCleanup(page, secondAppName);
 	    logout(page);
 	}
 	
 	private void verifyAppCreated(Page page) {
-	    appName = CreateAppPopupUtils.userFetchAppName(page);
-	    Assertions.assertFalse(appName.isEmpty(), "Fetched App Name is Empty");
+	    String fetchedName = CreateAppPopupUtils.userFetchAppName(page);
+	    Assertions.assertFalse(fetchedName.isEmpty(), "Fetched App Name is Empty");
 	}
 	
 	private void verifyPagePresent(Page page, String pageName) {
@@ -75,8 +78,39 @@ public class CreateAndValidateLayers extends AbstractPlaywrightTestBase {
 	                    + position + " '" + baseLayer + "'.");
 	}
 	
+	/**
+	 * Replaces three tests that each logged in and created an app: ReordeLayers_test and
+	 * CreateAndValidateMultiplePages_test now share the first app (pages are added after the layers are reordered),
+	 * DeleteDuplicateLayers_test gets a second app of its own (its layer locators expect a page with only its own
+	 * blocks). The two parts run in order; the first failure ends the test.
+	 */
 	@Test
-    public void CreateAndValidateMultiplePages_test(@PWPage Page page) {
+	@DisplayName("Layers: reorder layers (above / inside / outside), create and switch between pages, then duplicate "
+			+ "and delete layers in a second app")
+	public void Layers_test(@PWPage Page page) {
+		reorderLayersThenCreateAndValidateMultiplePages(page);
+		deleteDuplicateLayersInNewApp(page);
+	}
+
+	private void reorderLayersThenCreateAndValidateMultiplePages(Page page) {
+		// reorder layers
+		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
+		DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Scatter Plot");
+		DragAndDropBlocksPageUtils.blockDropPosition(page, "Scatter Plot");
+		DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Logs");
+		DragAndDropBlocksPageUtils.blockDropPosition(page, "Logs");
+		DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Link");
+		DragAndDropBlocksPageUtils.blockDropPosition(page, "Link");
+		LayersPageUtils.clickOnTabInLeftPanel(page, "Layers");
+		LayersPageUtils.reorderLayerPosition(page, "E-chart", "above", "Link");
+		verifyLayerPosition(page, "E-chart", "above", "Link");
+		LayersPageUtils.reorderLayerPosition(page, "Link", "inside", "Container");
+		verifyLayerPosition(page, "Link", "inside", "Container");
+		LayersPageUtils.reorderLayerPosition(page, "Text", "outside", "Container");
+		verifyLayerPosition(page, "Text", "outside", "Container");
+		DragAndDropBlocksPageUtils.clickOnSaveAppButton(page);
+
+		// create and validate multiple pages
 		LayersPageUtils.clickOnTabInLeftPanel(page, "Layers");
 		verifyPagePresent(page, "/page-1");
 		LayersPageUtils.clickOnAddNewPageIcon(page);
@@ -90,49 +124,19 @@ public class CreateAndValidateLayers extends AbstractPlaywrightTestBase {
 		DragAndDropBlocksPageUtils.selectPage(page, "page-3");
 		verifyUserOnPage(page, "page-3");
 	}
-	
-	@Test
-    public void ReordeLayers_test(@PWPage Page page) {
-		
+
+	private void deleteDuplicateLayersInNewApp(Page page) {
+		secondAppName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
+		verifyAppCreated(page);
+
 		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
-	    DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Scatter Plot");
-	    DragAndDropBlocksPageUtils.blockDropPosition(page, "Scatter Plot");
-	    DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Logs");
-	    DragAndDropBlocksPageUtils.blockDropPosition(page, "Logs");
-	    DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Link");
-	    DragAndDropBlocksPageUtils.blockDropPosition(page, "Link");
-		LayersPageUtils.clickOnTabInLeftPanel(page, "Layers");
-		LayersPageUtils.reorderLayerPosition(page, "E-chart", "above", "Link");
-		verifyLayerPosition(page, "E-chart", "above", "Link");
-		LayersPageUtils.reorderLayerPosition(page, "Link", "inside", "Container");
-		verifyLayerPosition(page, "Link", "inside", "Container");	
-		LayersPageUtils.reorderLayerPosition(page, "Text", "outside", "Container");
-		verifyLayerPosition(page, "Text", "outside", "Container");
-		DragAndDropBlocksPageUtils.clickOnSaveAppButton(page);
-	}
-	
-	@Test
-    public void DeleteDuplicateLayers_test(@PWPage Page page) {
-		
-		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
-	    DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Scatter Plot");
-	    DragAndDropBlocksPageUtils.blockDropPosition(page, "Scatter Plot");
+		DragAndDropBlocksPageUtils.mouseHoverOnBlock(page, "Scatter Plot");
+		DragAndDropBlocksPageUtils.blockDropPosition(page, "Scatter Plot");
 		LayersPageUtils.clickOnTabInLeftPanel(page, "Layers");
 		LayersPageUtils.duplicateLayer(page, "E-chart");
 		verifyLayerDuplicated(page, "E-chart");
 		LayersPageUtils.deleteLayer(page, "Container");
 		verifyLayerDeleted(page, "Container");
 		DragAndDropBlocksPageUtils.clickOnSaveAppButton(page);
-
-		
-		
-
-
-		
-		
-		
-		
 	}
-		
-
 }

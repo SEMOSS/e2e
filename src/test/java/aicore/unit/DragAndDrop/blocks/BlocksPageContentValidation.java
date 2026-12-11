@@ -3,6 +3,7 @@ package aicore.unit.DragAndDrop.blocks;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 import aicore.utils.AbstractPlaywrightTestBase;
@@ -21,7 +22,7 @@ public class BlocksPageContentValidation extends AbstractPlaywrightTestBase{
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -46,7 +47,7 @@ public class BlocksPageContentValidation extends AbstractPlaywrightTestBase{
 	}
 	
 	private void verifyBlockSettingsPanelTitle(Page page) {
-	    String expectedTitle = "Add Blocks";
+	    String expectedTitle = "Blocks";
 	    String option = "Blocks";
 
 	    String actualTitle = DragAndDropBlocksPageUtils.getBlockSettingsPanelTitle(page, expectedTitle, option);
@@ -74,32 +75,50 @@ public class BlocksPageContentValidation extends AbstractPlaywrightTestBase{
 	private String appName =
 	        "Test app " + CommonUtils.getTimeStampName();
 	
+	/**
+	 * One app's Blocks panel: its content, then its filter. Replaces two tests that each created their own app:
+	 * BlocksPageContentValidation_test and testBlockFilterFunctionality (moved here from DragAndDropExportTests).
+	 */
 	@Test
-    public void BlocksPageContentValidation_test(@PWPage Page page) {
-		
+	@DisplayName("Blocks panel: title, search bar, sections and Layout blocks, then the block filter for each section")
+	public void BlocksPageContentValidation_test(@PWPage Page page) {
 		appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
-		verifyAppCreated(page);	
-	    verifyWelcomePage(page);
-	    
+		verifyAppCreated(page);
+		verifyWelcomePage(page);
+
 		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
 		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
 		verifyBlockSettingsPanelTitle(page);
-	    VectorSettingPageUtils.isSearchBarPresent(page);
-	    verifySectionVisible(page, "System Blocks");
-	    verifySectionVisible(page, "Community Blocks");
-	    verifyOptionsUnderSection(
-	            page,
-	            "Layout",
-	            "Accordion",
-	            "Container",
-	            "Flip Card",
-	            "Form",
-	            "Iterator",
-	            "Modal",
-	            "Popover",
-	            "Sidebar-Menu",
-	            "Tab");
+		VectorSettingPageUtils.isSearchBarPresent(page);
+		verifySectionVisible(page, "System Blocks");
+		verifySectionVisible(page, "Community Blocks");
+		verifyOptionsUnderSection(
+		        page,
+		        "Layout",
+		        "Accordion",
+		        "Container",
+		        "Flip Card",
+		        "Form",
+		        "Iterator",
+		        "Modal",
+		        "Popover",
+		        "Sidebar-Menu",
+		        "Tab");
 
+		// block filter: block sections; "Most Used Components" only narrows the blocks shown and has no heading
+		String[] blockFilters = { "Data Charts", "Element", "Input", "Layout", "Text", "Miscellaneous" };
+		DragAndDropBlocksPageUtils.clickOnBlocksOption(page);
+		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
+		for (String filter : blockFilters) {
+			DragAndDropBlocksPageUtils.clickOnBlocksFilterOption(page);
+			DragAndDropBlocksPageUtils.clickBlockFilterMenuOption(page, filter);
+			DragAndDropBlocksPageUtils.clickApplyBtn(page);
+			boolean isAppliedBlockVisible = DragAndDropBlocksPageUtils.isBlockVisibleForSelectedFilter(page, filter);
+			Assertions.assertTrue(isAppliedBlockVisible,
+					"Blocks are not visible for the selected filter option: " + filter);
+			DragAndDropBlocksPageUtils.clickOnBlocksFilterOption(page);
+			DragAndDropBlocksPageUtils.clickClearAllBtn(page);
+		}
 	}
 
 }

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
+import aicore.utils.TestEnvironment;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
@@ -28,7 +29,7 @@ public class AskLLMTemplateTests extends AbstractPlaywrightTestBase {
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -40,6 +41,7 @@ public class AskLLMTemplateTests extends AbstractPlaywrightTestBase {
 	@Test
 	public void askLLMtemplate_test (@PWPage Page page) {
 		
+		TestEnvironment.assumeTemplateAvailable(page, "Ask LLM");
 		appName = TemplateCreationUtils.createAppFromTemplate(page, "Ask LLM");
 		verifyAppCreated(page);		
 		AppTemplatePageUtils.verifyPageWithTitle("Ask LLM", page);

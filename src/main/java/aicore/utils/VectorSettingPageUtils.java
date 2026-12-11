@@ -4,10 +4,12 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
+import aicore.pages.base.CommonSelectors;
+
 public class VectorSettingPageUtils {
 
 	private static final String CATALOG_SEARCHBOX_PLACEHOLDER = "Search";
-	private static final String VECTOR_CARDS_XPATH = "//div[@data-slot='card']";
+	private static final String VECTOR_CARDS_XPATH = CommonSelectors.CARD_XPATH;
 	private static final String VECTOR_NAME_XPATH = "//p[contains(text(),'{vectorName}')]";
 
 	public static void verifyVectorSettingTitle(Page page, String title) {

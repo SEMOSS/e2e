@@ -1,20 +1,13 @@
 package aicore.utils;
 
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.awt.image.BufferedImageOp;
-import java.awt.image.ConvolveOp;
-import java.awt.image.Kernel;
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.text.SimpleDateFormat;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -30,41 +23,53 @@ import javax.imageio.ImageIO;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import com.github.romankh3.image.comparison.ImageComparison;
-import com.github.romankh3.image.comparison.model.ImageComparisonResult;
 import com.microsoft.playwright.JSHandle;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.BoundingBox;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.framework.AICoreTestConstants;
 import aicore.framework.ConfigUtils;
+import aicore.framework.SemossApi;
 import aicore.framework.UrlUtils;
+import aicore.pages.base.CommonSelectors;
+import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.page.app.AppPageUtils;
-import aicore.utils.page.model.ModelPageUtils;
+import aicore.utils.settings.SettingsPageUtils;
+import aicore.utils.settings.TeamPermissionsSettingsUtils;
 
 public class CommonUtils {
 	private static final Logger logger = LogManager.getLogger(CommonUtils.class);
 	private static final String NAME_TIMESTAMP_FORMAT = "ddHHmmss";
-	private static final String CLICK_ON_CATALOG_XPATH = "//div[@data-slot='card']";
-	private static final String APP_DELETE_BUTTON_XPATH = "//div[text()='Delete App']";
-	private static final String DELETE_CONFIRMATION_POPUP_BUTTON_XPATH = "//button[normalize-space()='Delete']";
-	private static final String THREE_DOT_ICON_XPATH = "//button[@aria-label='More options']";
-	private static final String DELETE_BUTTON_XPATH = "//button[contains(@data-testid,'-delete-btn')]";
-	private static final String CONFIRMATION_POPUP_DELETE_BUTTON_XPATH = "//button[contains(@data-testid,'confirmDelete-btn')]";
+	private static final String CLICK_ON_CATALOG_XPATH = CommonSelectors.CARD_XPATH;
+	private static final String DELETE_BUTTON_XPATH = CommonSelectors.DELETE_BUTTON_XPATH;
+	private static final String CONFIRMATION_POPUP_DELETE_BUTTON_XPATH = CommonSelectors.CONFIRM_DELETE_BUTTON_XPATH;
 	private static final String DELETE_TOAST_MESSAGE_XPATH = "//div[contains(text(),'Successfully deleted')]";
 
-	private static final String TEAM_PERMISSION_DATATESTID = "settingsIndexPage-Team-Permissions-card";
-	private static final String SEARCH_TEAM_PLACEHOLDER_TEXT = "Search teams by name";
-	private static final String CLICK_THREE_DOT_ICON_FOR_TEAM_DATATESTID = "MoreVertIcon";
-	private static final String TEAM_DELETE_BUTTON_XPATH = "//p[text()='Delete team']";
 
-	public static String getTimeStampName() {
-		return new SimpleDateFormat(NAME_TIMESTAMP_FORMAT).format(new Date());
+	private static String lastTimeStampName = "";
+
+	/**
+	 * A timestamp for unique test names (same format as always). Distinct on every call in this JVM: test classes run
+	 * in parallel, and two names made in the same second (e.g. "Model19173512" / "GPT Model19173512") can match each
+	 * other's searches, so a repeat waits for the next second.
+	 */
+	public static synchronized String getTimeStampName() {
+		String name = new SimpleDateFormat(NAME_TIMESTAMP_FORMAT).format(new Date());
+		while (name.equals(lastTimeStampName)) {
+			try {
+				Thread.sleep(50); // until the next second
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				break;
+			}
+			name = new SimpleDateFormat(NAME_TIMESTAMP_FORMAT).format(new Date());
+		}
+		lastTimeStampName = name;
+		return name;
 	}
 
 	public static void removeTargetAttribute(Locator anchor) {
@@ -87,16 +92,6 @@ public class CommonUtils {
 		return actualName;
 	}
 
-	public static String getTodayDateFormatted() {
-		// Get today's date
-		LocalDate today = LocalDate.now();
-
-		// Define the formatter
-		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-
-		// Return formatted date
-		return today.format(formatter);
-	}
 
 	public static void extractOverviewSectionValues(List<String> keys, List<String> keyText) {
 		for (String text : keyText) {
@@ -108,6 +103,14 @@ public class CommonUtils {
 			}
 		}
 
+	}
+
+	/**
+	 * Escapes text for a Pattern given to Playwright (assertThat(...).hasText(pattern) etc.), which runs it as a
+	 * JavaScript regex: JavaScript has no \Q...\E, so Pattern.quote can't be used there
+	 */
+	public static String escapeForJsRegex(String literal) {
+		return literal.replaceAll("[\\\\^$.|?*+()\\[\\]{}/-]", "\\\\$0");
 	}
 
 	public static int countIdOccurances(String section, String id) {
@@ -185,10 +188,21 @@ public class CommonUtils {
 				return false;
 			}
 			if (iconUrl.startsWith("data:image")) {
-				String base64Data = iconUrl.substring(iconUrl.indexOf(",") + 1);
+				int comma = iconUrl.indexOf(",");
+				if (comma < 0) {
+					return false;
+				}
+				String header = iconUrl.substring(0, comma);
+				String data = iconUrl.substring(comma + 1);
+				if (!header.endsWith(";base64")) {
+					// URL-encoded data (how inline SVG icons are embedded): an SVG must contain an <svg> element
+					String decoded = java.net.URLDecoder.decode(data.replace("+", "%2B"),
+							java.nio.charset.StandardCharsets.UTF_8);
+					return header.startsWith("data:image/svg+xml") && decoded.contains("<svg");
+				}
 				byte[] imageBytes = null;
 				try {
-					imageBytes = Base64.getDecoder().decode(base64Data);
+					imageBytes = Base64.getDecoder().decode(data);
 				} catch (IllegalArgumentException e) {
 					return false; // invalid base64
 				}
@@ -214,57 +228,6 @@ public class CommonUtils {
 			logger.error("icon validation failed", e);
 			return false;
 		}
-	}
-
-	public static boolean compareImages(String actualImagePath, String expectedImagePath, String diffImagePath)
-			throws Exception {
-		File actualFile = new File(actualImagePath);
-		File expectedFile = new File(expectedImagePath);
-		File diffFile = new File(diffImagePath);
-		diffFile.getParentFile().mkdirs();
-		if (!expectedFile.exists()) {
-			throw new IllegalStateException("Expected image not found at: " + expectedImagePath);
-		}
-		BufferedImage expected = ImageIO.read(expectedFile);
-		BufferedImage actual = ImageIO.read(actualFile);
-		if (expected.getWidth() != actual.getWidth() || expected.getHeight() != actual.getHeight()) {
-			logger.info("Resizing actual image to match expected dimensions...");
-			actual = resizeImage(actual, expected.getWidth(), expected.getHeight());
-		}
-		expected = applyBlur(expected);
-		actual = applyBlur(actual);
-		ImageComparison imageComparison = new ImageComparison(expected, actual);
-		ImageComparisonResult result = imageComparison.compareImages();
-		double diffPercent = result.getDifferencePercent();
-		logger.info(String.format("Image comparison completed. Difference: %.3f%%", diffPercent));
-		double threshold = 1.5;
-		boolean areSimilar = diffPercent <= threshold;
-		if (!areSimilar) {
-			logger.warn("Images differ beyond acceptable threshold. Creating diff image...");
-			imageComparison.setDestination(diffFile);
-			imageComparison.compareImages();
-		}
-		return areSimilar;
-	}
-
-	private static BufferedImage resizeImage(BufferedImage originalImage, int targetWidth, int targetHeight) {
-		int imageType = originalImage.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB
-				: BufferedImage.TYPE_INT_RGB;
-		BufferedImage resized = new BufferedImage(targetWidth, targetHeight, imageType);
-		Graphics2D g2d = resized.createGraphics();
-		// Consistent cross-platform rendering settings
-		g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-		g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-		g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		g2d.drawImage(originalImage, 0, 0, targetWidth, targetHeight, null);
-		g2d.dispose();
-		return resized;
-	}
-
-	private static BufferedImage applyBlur(BufferedImage image) {
-		float[] kernel = { 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f, 1f / 9f };
-		BufferedImageOp op = new ConvolveOp(new Kernel(3, 3, kernel));
-		return op.filter(image, null);
 	}
 
 	public static void moveMouseToCenter(Page page, Locator locator, int steps) {
@@ -318,40 +281,52 @@ public class CommonUtils {
 			}
 			page.getByTestId(AddDatabasePageUtils.DATABASE_CATALOG_SEARCH_TEXTBOX_DATATESTID).click();
 			page.getByTestId(AddDatabasePageUtils.DATABASE_CATALOG_SEARCH_TEXTBOX_DATATESTID).fill(catalogId);
-			page.waitForTimeout(1000);
-			page.locator(CLICK_ON_CATALOG_XPATH).click();
-			page.locator(AddFunctionPageUtils.ACCESS_CONTROL_XPATH).isVisible();
-			page.locator(AddFunctionPageUtils.ACCESS_CONTROL_XPATH).click();
+			// the click below waits for the filtered catalog card with this id
+			page.locator(CLICK_ON_CATALOG_XPATH).filter(new Locator.FilterOptions().setHasText(catalogId)).first().click();
+			EditMetadataPageUtils.openDangerousSection(page);
 			page.locator(DELETE_BUTTON_XPATH).click();
 			page.locator(CONFIRMATION_POPUP_DELETE_BUTTON_XPATH).click();
-			return page.locator(DELETE_TOAST_MESSAGE_XPATH).first().isVisible();
+			Locator deleteToast = page.locator(DELETE_TOAST_MESSAGE_XPATH).first();
+			AICorePageUtils.waitFor(deleteToast);
+			return deleteToast.isVisible();
 		} catch (Exception e) {
-			logger.warn("Catalog deletion failed due to an exception", e);
-			return false;
+			logger.warn("Catalog deletion through the UI failed, deleting it through the API", e);
+			return SemossApi.deleteEngine(page, catalogId);
 		}
 	}
 
+	/**
+	 * Test cleanup: deletes the engine (by id, or by exact name) through the API with the logged-in user's session.
+	 * Teardown should use this
+	 * rather than {@link #navigateAndDeleteCatalog}: it works whatever page a failed test left open, and leftover
+	 * engines with the fixed ids of the test zips would otherwise block the next upload.
+	 */
+	public static boolean deleteCatalogForCleanup(Page page, String catalogId) {
+		return SemossApi.deleteEngine(page, catalogId);
+	}
+
 	
+	/**
+	 * Teardown: deletes an app (by id, or every app of the logged-in user with this exact name) through the API, so
+	 * cleanup doesn't depend on the UI the test may have left in any state. Tests of deleting an app use
+	 * {@link #navigateAndDeleteApp}.
+	 */
+	public static boolean deleteAppForCleanup(Page page, String appIdOrName) {
+		return SemossApi.deleteApp(page, appIdOrName);
+	}
+
 	public static boolean navigateAndDeleteApp(Page page, String appName) {
 		try {
 			page.navigate(UrlUtils.getUrl("#/"));
+			// close any dialog/sheet a failed test left open (navigating the hash keeps it)
+			page.keyboard().press("Escape");
 			MainMenuUtils.openMainMenu(page);
 			MainMenuUtils.clickOnOpenAppLibrary(page);
-			page.waitForTimeout(200);
-			page.getByLabel(AppPageUtils.APP_SEARCH_BY_LABEL).fill(appName);  
-			page.waitForTimeout(500);
-			page.locator(AppPageUtils.MORE_VERTICAL_OPTIONS_ICON_XPATH).first().click();  
-			page.locator(APP_DELETE_BUTTON_XPATH).click();
-			page.locator(DELETE_CONFIRMATION_POPUP_BUTTON_XPATH).click();
-			Locator toasterMessage = page.getByTestId(UserManagementPageUtils.TOASTER_ALERT_MESSAGE_TEXT);
-			if (toasterMessage.isVisible()) {
-				page.locator(AICorePageUtils.TOAST_CLOSE_XPATH).click();
-				toasterMessage.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
-				return true;
-			}
-			return false;
+			return AppPageUtils.deleteAppFromCatalog(page, appName);
 		} catch (Exception e) {
 			logger.warn("App deletion failed due to an exception", e);
+			// close a menu or dialog the failed deletion left open
+			page.keyboard().press("Escape");
 			return false;
 		}
 	}
@@ -362,25 +337,23 @@ public class CommonUtils {
 		return LocalDateTime.now(ZoneOffset.UTC).withNano(0).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
 	}
 
+	/**
+	 * Teardown: deletes a team through the admin API (the logged-in user must be an admin). A team left behind keeps
+	 * its access grants, and the server then refuses to upload an engine with an id the team was given access to.
+	 */
+	public static boolean deleteTeamForCleanup(Page page, String teamName) {
+		return SemossApi.deleteTeam(page, teamName);
+	}
+
 	public static boolean navigateAndDeleteTeam(Page page, String teamName) {
 		try {
 			page.navigate(UrlUtils.getUrl("#/"));
 			MainMenuUtils.openMainMenu(page);
 			MainMenuUtils.clickOnOpenSettings(page);
-			page.getByTestId(TEAM_PERMISSION_DATATESTID).click();
-			page.getByPlaceholder(SEARCH_TEAM_PLACEHOLDER_TEXT).fill(teamName);
-			page.waitForTimeout(500);
-			page.getByTestId(CLICK_THREE_DOT_ICON_FOR_TEAM_DATATESTID).click();
-			page.locator(TEAM_DELETE_BUTTON_XPATH).click();
-			page.locator(DELETE_CONFIRMATION_POPUP_BUTTON_XPATH).click();
-			Locator toasterMessage = page.getByTestId("notification-success-alert");
-			if (toasterMessage.isVisible()) {
-				page.locator(AICorePageUtils.TOAST_CLOSE_XPATH).click();
-				toasterMessage.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
-				return true;
-			}
-			return false;
-		} catch (Exception e) {
+			SettingsPageUtils.clickOnCard(page, "Team Permissions");
+			TeamPermissionsSettingsUtils.deleteTeam(page, teamName);
+			return true;
+		} catch (Exception | Error e) {
 			logger.warn("Team deletion failed due to an exception", e);
 			return false;
 		}

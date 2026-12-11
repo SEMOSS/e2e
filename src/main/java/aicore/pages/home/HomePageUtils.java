@@ -5,6 +5,7 @@ import org.apache.logging.log4j.Logger;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.LoadState;
 
@@ -12,7 +13,6 @@ import aicore.framework.AICoreTestConstants;
 import aicore.framework.ConfigUtils;
 import aicore.framework.UrlUtils;
 import aicore.utils.AICorePageUtils;
-import aicore.utils.CommonUtils;
 
 public class HomePageUtils {
 
@@ -21,22 +21,26 @@ public class HomePageUtils {
 			+ "']";
 	public static final String APP_SEARCH_TEXTBOX_XPATH = "//button[@aria-label='Search']";
 	public static final String SEARCH_TEXTBOX_ON_POPUP_XPATH = "//input[@Placeholder='Search apps, engines, and tools']";
-	public static final String SEARCH_RESULT_XPATH = "//span[text()='{catalogName}']";
+	/** Result item of the search popup (it shows the name, id and description) */
+	private static final String SEARCH_RESULT_ITEM_CSS = "div[data-slot='command-item']";
 
 	// build page options
 	private static final String BUILD_PAGE_TITLE_XPATH = "//*[text()='{title}']";
+	private static final String BUILD_PAGE_SECTION_TITLE = "Get started with our tool";
 	private static final String BUILD_PAGE_BUTTON = "//div[text()='{cardName}']/parent::div/following-sibling::div//button//span[text()='{buttonName}']";
 	private static final String BUILD_PAGE_BROWSER_TEMPLATE_BUTTON_XPATH = "//a[text()='Browse Templates']";
 
 	// system apps
 	private static final String SYSTEM_APP_BUTTON_XPATH = "//button[text()='System Apps']";
+	/** System app card in the "Try these fan favorites" section; replace {appName} */
+	private static final String SYSTEM_APP_CARD_XPATH = "//a[.//h3[normalize-space(text())='{appName}']]";
 	private static final String APP_TAB_XPATH = "//button[text()='{tab}']";
 
 	// Create app
 	public static final String NAME_TEXTBOX_DATATESTID = "newAppModal-textField-name";
 	private static final String CATALOG_NAME_TEXTBOX_DATA_TESTID = "importForm-NAME-textField";
-	private static final String CATALOG_NAME_TEXTBOX_NEW_UI_DATA_TESTID = "model-import-form-input-NAME";
-	private static final String STORAGE_CATALOG_NAME_TEXTBOX_DATA_TESTID = "storage-form-input-NAME";
+	private static final String CATALOG_NAME_TEXTBOX_NEW_UI_DATA_TESTID = "model-import-form-input-CATALOG_NAME";
+	private static final String STORAGE_CATALOG_NAME_TEXTBOX_DATA_TESTID = "storage-form-input-CATALOG_NAME";
 	private static final String VECTOR_CATALOG_NAME_TEXTBOX_DATA_TESTID = "vector-form-input-NAME";
 	// pop ups
 	private static final String ACCEPT_BUTTON_XPATH = "//span[text()='Accept']";
@@ -72,6 +76,13 @@ public class HomePageUtils {
 		button.click();
 	}
 
+	/** True when the system app (e.g. "BI", "Terminal") is shown in the "Try these fan favorites" section */
+	public static boolean isSystemAppDisplayed(Page page, String appName) {
+		Locator card = page.locator(SYSTEM_APP_CARD_XPATH.replace("{appName}", appName));
+		AICorePageUtils.waitFor(card);
+		return card.isVisible();
+	}
+
 	public static void clickOnTab(Page page, String tabName) {
 		page.click(APP_TAB_XPATH.replace("{tab}", tabName));
 	}
@@ -89,28 +100,11 @@ public class HomePageUtils {
 	 * @param page
 	 */
 	public static void clickOnBuildButton(Page page) {
-		Locator btn = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Build"));
-		AICorePageUtils.waitFor(btn);
-		
-		String classValue = btn.getAttribute("class");
-		if (classValue == null || !classValue.contains("bg-primary")) {
-			btn.click();
-		} 
+		// the home page no longer has a Build/Discover toggle: it always shows the build options
+		Locator buildSection = page.locator(BUILD_PAGE_TITLE_XPATH.replace("{title}", BUILD_PAGE_SECTION_TITLE));
+		AICorePageUtils.waitFor(buildSection);
 	}
 	
-	/**
-	 * Click on build search page
-	 * 
-	 * @param page
-	 */
-	public static void clickOnBuildSearchButton(Page page) {
-		Locator btn = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Build"));
-		AICorePageUtils.waitFor(btn);
-		String classValue = btn.getAttribute("class");
-		if (classValue == null || classValue.contains("bg-primary")) {
-			btn.click();
-		}
-	}
 
 	public static boolean verifyBuildPageButtons(Page page, String sectionName, String buttonName) {
 		String BUILD_PAGE_BUTTON_XPATH = BUILD_PAGE_BUTTON.replace("{cardName}", sectionName).replace("{buttonName}",
@@ -123,24 +117,30 @@ public class HomePageUtils {
 
 	public static void verifyBuildPageButton(Page page, String buttonName) {
 		Locator button = page.locator(BUILD_PAGE_BROWSER_TEMPLATE_BUTTON_XPATH);
+		waitUntilVisible(button);
 		if (!button.isVisible()) {
 			throw new RuntimeException("Browser Template Button is not visible");
 		} else {
 			button.click();
-//			String currentUrl = page.url();
 			page.waitForLoadState(LoadState.LOAD);
-//			if (!currentUrl.contains("template")) {
-//				throw new RuntimeException("Browser Template page is not opened");
-//			} else {
 			page.goBack();
-//			}
 		}
 	}
 
 	public static void verifyTitleIsVisible(Page page, String titleName) {
 		Locator title = page.locator(BUILD_PAGE_TITLE_XPATH.replace("{title}", titleName));
+		waitUntilVisible(title);
 		if (!title.isVisible()) {
 			throw new RuntimeException(" the title with name " + titleName + " is not visible");
+		}
+	}
+
+	/** Waits (bounded) for the element to render; the caller reports it when it does not */
+	private static void waitUntilVisible(Locator locator) {
+		try {
+			AICorePageUtils.waitFor(locator);
+		} catch (TimeoutError e) {
+			// reported by the caller
 		}
 	}
 
@@ -154,9 +154,7 @@ public class HomePageUtils {
 	}
 
 	public static void selectSearchResultFilterOption(Page page, String optionName) {
-//		Locator option = page.getByRole(AriaRole.BUTTON,
-//				new Page.GetByRoleOptions().setName(optionName).setExact(true));
-		Locator option = page.locator("div[data-slot='command-item']").filter(new Locator.FilterOptions().setHasText(optionName));
+		Locator option = getSearchResult(page, optionName);
 		AICorePageUtils.waitFor(option);
 		option.click();
 	}
@@ -165,23 +163,16 @@ public class HomePageUtils {
 		page.locator("//span[text()='Close']").click();
 	}
 
+	private static Locator getSearchResult(Page page, String catalogName) {
+		return page.locator(SEARCH_RESULT_ITEM_CSS).filter(new Locator.FilterOptions().setHasText(catalogName));
+	}
+
 	public static boolean verifySearchResultIsVisible(Page page, String catalogName) {
-		Locator searchCard = page.locator(SEARCH_RESULT_XPATH.replace("{catalogName}", catalogName));
+		Locator searchCard = getSearchResult(page, catalogName);
 		AICorePageUtils.waitFor(searchCard);
 		return searchCard.isVisible();
 	}
 
-	public static void clickOnSearchedApp(Page page, String appName, String timestamp) {
-		// new search box
-		Locator listbox = page.locator("ul.MuiAutocomplete-listbox");
-		AICorePageUtils.waitFor(listbox);
-		String expectedText = appName + " " + timestamp;
-		Locator button = listbox.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(expectedText));
-		AICorePageUtils.waitFor(button);
-		Locator anchor = page.locator("//span[text()='" + expectedText + "']/ancestor::a");
-		CommonUtils.removeTargetAttribute(anchor);
-		button.click();
-	}
 
 	// Created below 2 method to provide name without timestamp to verify home
 	// search functionality

@@ -4,7 +4,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-//TODO Do we need this class?
+/**
+ * What the running test created (catalog ids by type, app name, team name), for its teardown to delete. Kept per
+ * test thread: a test class runs on one thread while classes run in parallel. {@link #reset()} clears it, which the
+ * Playwright extension does at the start of every test class so one class never sees another's resources.
+ */
 public final class TestResourceTrackerHelper {
 
 	private static final ThreadLocal<TestResourceTrackerHelper> instance = ThreadLocal
@@ -40,6 +44,11 @@ public final class TestResourceTrackerHelper {
 
 	public void clearCatalogResources() {
 		testCatalogResources.clear();
+	}
+
+	/** Forgets everything tracked on this thread */
+	public static void reset() {
+		instance.remove();
 	}
 
 	public Map<String, String> getCatalogType() {

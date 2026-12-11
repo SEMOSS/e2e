@@ -3,27 +3,22 @@ package aicore.unit.DragAndDrop.permissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import com.microsoft.playwright.Page;
-import aicore.pages.app.settings.AppAccessControlPageUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
-import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
 import aicore.utils.page.app.CreateAppPopupUtils;
-import aicore.utils.page.app.DragAndDropBlocksPageUtils;
 import aicore.utils.page.app.TemplateCreationUtils;
 
 public class Appfilter extends AbstractPlaywrightTestBase{
 	
-	private String appName;
 	private List<String> multiApps = new ArrayList<>();
 	
 	@BeforeEach
@@ -36,31 +31,9 @@ public class Appfilter extends AbstractPlaywrightTestBase{
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		for (String createdAppName : multiApps) {
-			CommonUtils.navigateAndDeleteApp(page, createdAppName);
+			CommonUtils.deleteAppForCleanup(page, createdAppName);
 		}
 	    logout(page);
-	}
-	
-	private void verifyAppDisplayed(Page page, String appName) {
-	    Assertions.assertTrue(
-	            AppPageUtils.isAppDisplayedOnPage(page, appName, ""),
-	            "Application '" + appName + "' is not displayed on the page."
-	    );
-	}
-	
-	private void verifyWelcomePage(Page page) {
-	    Assertions.assertTrue(
-	            DragAndDropBlocksPageUtils.verifyPage1IsVisible(page),
-	            "Page is not visible");
-
-	    Assertions.assertTrue(
-	            DragAndDropBlocksPageUtils.verifyWelcomeTextboxIsVisible(page),
-	            "Welcome text box is not visible");
-
-	    Assertions.assertEquals(
-	            "Welcome to the UI Builder! Drag and drop blocks to use in your app.",
-	            DragAndDropBlocksPageUtils.verifyWelcomeText(page),
-	            "Mismatch between the expected and actual welcome message");
 	}
 	
 	private void verifyAppCreated(Page page) {
@@ -110,88 +83,55 @@ public class Appfilter extends AbstractPlaywrightTestBase{
 	}
 	
 
+	// making the app discoverable and finding it as another user: VerifyAppFilterByTests#testAppVisibleWhileApplyingFiltersInAppLibrary
+	/**
+	 * Sorting and view options of the App Library on a shared set of new apps. Replaces three tests that each logged
+	 * in and created apps: validateAscendingAndDescendingFilter_test, validateDateModifiedFilter_test (whose own extra
+	 * app is now one of these) and validateViewFilter_test.
+	 */
 	@Test
-    public void ValidateDiscoverableOption_test(@PWPage Page page) {
-		
-		appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
+	@DisplayName("App Library sorting and views: ascending / descending, date last edited, list / grid view")
+	public void validateSortAndViewFilters_test(@PWPage Page page) {
+		multiApps.addAll(TemplateCreationUtils.createMultipleDragAndDropApps(
+		        page,
+		        1,
+		        "Drag and Drop",
+		        "Descending filter test App",
+		        "Pagination Test Description",
+		        "Pagination, Test"
+		));
+		openAppLibrary(page);
+		multiApps.addAll(TemplateCreationUtils.createMultipleDragAndDropApps(
+		        page,
+		        1,
+		        "Drag and Drop",
+		        "Descending filter test App",
+		        "Pagination Test Description",
+		        "Pagination, Test"
+		));
+		openAppLibrary(page);
+		String viewAppName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
+		multiApps.add(viewAppName);
 		verifyAppCreated(page);
-		verifyWelcomePage(page);		
-		CatlogAccessPageUtility.clickOnSettings(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
-		AppAccessControlPageUtils.clickOnMakeDiscoverableButtoninSettings(page, appName);
-	    logout(page);
-		loginEditor(page);
-		openAppLibrary(page);
-		AppPageUtils.clickOnDiscoverableAppsButton(page);
-		AppPageUtils.searchApp(page, appName, "");
-		verifyAppDisplayed(page, appName);
-	    logout(page);
-		loginNativeAdmin(page);
-		CommonUtils.navigateAndDeleteApp(page, appName);
 
-	}
-	
-	@Test
-    public void validateAscendingAndDescendingFilter_test(@PWPage Page page) {
-		
-		multiApps.addAll(TemplateCreationUtils.createMultipleDragAndDropApps(
-		        page,
-		        1,
-		        "Drag and Drop",
-		        "Descending filter test App",
-		        "Pagination Test Description",
-		        "Pagination, Test"
-		));
-		
-		openAppLibrary(page);
-		multiApps.addAll(TemplateCreationUtils.createMultipleDragAndDropApps(
-		        page,
-		        1,
-		        "Drag and Drop",
-		        "Descending filter test App",
-		        "Pagination Test Description",
-		        "Pagination, Test"
-		));
-        
+		// ascending / descending
 		openAppLibrary(page);
 		AppPageUtils.clickOnFilterButton(page, "Ascending");
 		verifySortedInAscendingOrder(page, "Ascending");
 		AppPageUtils.clickOnFilterButton(page, "Descending");
 		verifySortedInDescendingOrder(page, "Descending");
 
-	}
-	
-	@Test
-    public void validateDateModifiedFilter_test(@PWPage Page page) {
-		
-		multiApps.addAll(TemplateCreationUtils.createMultipleDragAndDropApps(
-		        page,
-		        1,
-		        "Drag and Drop",
-		        "Descending filter test App",
-		        "Pagination Test Description",
-		        "Pagination, Test"
-		));
-		
+		// date last edited
 		openAppLibrary(page);
 		AppPageUtils.selectSortByOption(page, "Date Last Edited");
 		verifyAppsSortedByDateLastEdited(page);
-	}
 
-	@Test
-    public void validateViewFilter_test(@PWPage Page page) {
-		  
-		openAppLibrary(page);
-		String appName = TemplateCreationUtils.createDragAndDropApp(page, "Drag and Drop");
-		verifyAppCreated(page);
+		// list / grid view
 		openAppLibrary(page);
 		AppPageUtils.clickOnViewFilterButton(page, "List view");
 		verifyAppsInListView(page);
 		AppPageUtils.clickOnViewFilterButton(page, "Grid View");
 		verifyAppsInGridView(page);
-		CommonUtils.navigateAndDeleteApp(page, appName);
-
+		CommonUtils.navigateAndDeleteApp(page, viewAppName);
 	}
-
-
 }
