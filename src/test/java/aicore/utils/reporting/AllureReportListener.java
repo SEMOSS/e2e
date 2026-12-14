@@ -20,7 +20,8 @@ public class AllureReportListener implements TestExecutionListener {
 	public void testPlanExecutionStarted(TestPlan testPlan) {
 		// keep local disk usage bounded before each run
 		ArtifactCleanup.cleanOlderThan(Paths.get("target", "test-artifacts"), 1);
-		ArtifactCleanup.cleanOlderThan(RESULTS_DIR, 1);
+		// the report must only contain the current run
+		ArtifactCleanup.cleanOlderThan(RESULTS_DIR, 0);
 		ArtifactCleanup.cleanOlderThan(REPORT_DIR, 1);
 	}
 
@@ -104,7 +105,9 @@ public class AllureReportListener implements TestExecutionListener {
 	 */
 	private static void openReport() {
 		try {
-			ProcessBuilder pb = new ProcessBuilder(allureCommand(), "open", REPORT_DIR.toString());
+			String reportDir = REPORT_DIR.toAbsolutePath().toString();
+			stopPreviousReportServers(reportDir);
+			ProcessBuilder pb = new ProcessBuilder(allureCommand(), "open", reportDir);
 			pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
 			pb.redirectError(ProcessBuilder.Redirect.DISCARD);
 			fixJavaHome(pb);
@@ -113,6 +116,15 @@ public class AllureReportListener implements TestExecutionListener {
 		} catch (IOException e) {
 			logger.warn("Could not auto-open Allure report: {}", e.getMessage());
 		}
+	}
+
+	/** Each "allure open" keeps running, so stop the ones left by earlier runs of this project. */
+	private static void stopPreviousReportServers(String reportDir) {
+		ProcessHandle.allProcesses()
+				.filter(p -> p.info().commandLine()
+						.map(c -> c.contains("io.qameta.allure.CommandLine open") && c.contains(reportDir))
+						.orElse(false))
+				.forEach(ProcessHandle::destroy);
 	}
 
 	private static boolean isRunningInCi() {

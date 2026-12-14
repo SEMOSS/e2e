@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 
@@ -27,6 +28,7 @@ import com.microsoft.playwright.Tracing;
 import aicore.base.GenericSetupUtils;
 import aicore.framework.AICoreTestConstants;
 import aicore.framework.ConfigUtils;
+import aicore.utils.extensions.FailureScreenshotExtension;
 
 /**
  * Superclass to initialize and shutdown e2e env for JUnit tests.
@@ -36,6 +38,7 @@ import aicore.framework.ConfigUtils;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Execution(ExecutionMode.CONCURRENT)
+@ExtendWith(FailureScreenshotExtension.class)
 public class AbstractE2ETest {
 	
 	private static final Logger logger = LogManager.getLogger(AbstractE2ETest.class);
@@ -45,6 +48,10 @@ public class AbstractE2ETest {
 	private static Browser browser;
 	private BrowserContext context;
 	protected Page page;
+
+	public Page getPage() {
+		return page;
+	}
 
 	String adminUser;
 	String adminPassword;

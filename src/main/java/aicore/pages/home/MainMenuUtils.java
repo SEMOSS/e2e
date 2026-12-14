@@ -5,9 +5,11 @@ import org.apache.logging.log4j.Logger;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.AriaRole;
 
 import aicore.pages.base.AbstractBasePage;
+import aicore.utils.AICorePageUtils;
 import io.qameta.allure.Step;
 
 public class MainMenuUtils extends AbstractBasePage {
@@ -37,7 +39,6 @@ public class MainMenuUtils extends AbstractBasePage {
 	@Step("Open Main Menu")
 	public static void openMainMenu(Page page) {
 		logger.info(Thread.currentThread().getName() + " Open Main Menu");
-		// If sidebar is already open, skip clicking
 		Locator sidebarOpen = page.locator("[data-slot='sheet-content'][data-state='open']");
 		if (sidebarOpen.isVisible()) {
 			logger.info("Sidebar already open, skipping click");
@@ -127,8 +128,19 @@ public class MainMenuUtils extends AbstractBasePage {
 	}
 
 	public static void clickOnLocatorAndCLoseMainMenu(Page page, Locator locator) {
-		waitAndClick(locator);
-		clickAnywhereOnPage(page); // closes side-menu on main page
+		for (int attempt = 1;; attempt++) {
+			try {
+				AICorePageUtils.waitFor(locator);
+				locator.click(new Locator.ClickOptions().setTimeout(10000));
+				break;
+			} catch (PlaywrightException e) {
+				if (attempt == 3) {
+					throw e;
+				}
+				logger.warn("Sidebar click failed, retrying (attempt {})", attempt);
+			}
+		}
+		clickAnywhereOnPage(page); 
 	}
 
 	@Step("Logging out")

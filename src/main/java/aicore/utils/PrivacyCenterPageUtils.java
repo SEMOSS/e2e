@@ -11,8 +11,6 @@ public class PrivacyCenterPageUtils {
 	private static final String PRIVACY_POPUP_XPATH = "//div[@role='dialog']";
 	private static final String COOKIE_POLICY_LINK_XPATH = "//a[text()='Cookie policy']";
 	private static final String CLOSE_BUTTON_XPATH = "//span[text()='Close']";
-//	private static final String COOKIES_FIELD_XPATH = "//div[@class='cookie-details'][.//p[strong[text()='Name:'] and contains(.,'{cookieName}')]]//p[strong[text()='{fieldName}:']]";
-//	private static final String COOKIES_FIELD_XPATH = "//div[@class='cookie-details'][.//p[strong[text()='Name:'] and text()='Name: {cookieName}']]//p[strong[text()='{fieldName}:']]";
 	private static final String COOKIES_FIELD_XPATH = "//div[@class='cookie-details'][.//p[strong[text()='Name:'] and text()=' {cookieName}']]//p[strong[text()='{fieldName}:']]";
 
 	public static void clickOnPrivacyCenterButton(Page page) {
@@ -24,7 +22,7 @@ public class PrivacyCenterPageUtils {
 	}
 
 	public static void waitForPopupClose(Page page) {
-		page.locator(PRIVACY_POPUP_XPATH).waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
+		AICorePageUtils.waitFor(page.locator(PRIVACY_POPUP_XPATH), WaitForSelectorState.HIDDEN);
 	}
 
 	public static void clickOnCloseIcon(Page page) {

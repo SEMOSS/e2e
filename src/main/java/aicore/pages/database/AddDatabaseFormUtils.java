@@ -8,7 +8,6 @@ import org.apache.logging.log4j.Logger;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.utils.AICorePageUtils;
 import io.qameta.allure.Step;
@@ -61,7 +60,7 @@ public class AddDatabaseFormUtils {
 		logger.info("ENTER HOSTNAME: " + hostName);
 		Locator hostNameInput = page.locator(HOST_NAME_XPATH);
 		hostNameInput.scrollIntoViewIfNeeded();
-		hostNameInput.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(hostNameInput);
 		if (!hostNameInput.isVisible() || !hostNameInput.isEnabled()) {
 			throw new AssertionError("Host name input field is not visible or enabled.");
 		}
@@ -72,7 +71,7 @@ public class AddDatabaseFormUtils {
 		logger.info("CLEAR PORT NUMBER");
 		Locator portNumberInput = page.locator(PORT_NUMBER_XPATH);
 		portNumberInput.scrollIntoViewIfNeeded();
-		portNumberInput.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(portNumberInput);
 		if (!portNumberInput.isVisible() || !portNumberInput.isEnabled()) {
 			throw new AssertionError("Port number input field is not visible or enabled.");
 		}
@@ -84,7 +83,7 @@ public class AddDatabaseFormUtils {
 		logger.info("ENTER SCHEMA NAME: " + schemaName);
 		Locator schemaNameInput = page.locator(SCHEMA_NAME_XPATH);
 		schemaNameInput.scrollIntoViewIfNeeded();
-		schemaNameInput.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(schemaNameInput);
 		if (!schemaNameInput.isVisible() || !schemaNameInput.isEnabled()) {
 			throw new AssertionError("Schema name input field is not visible or enabled.");
 		}

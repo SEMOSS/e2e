@@ -12,7 +12,6 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 import aicore.pages.base.AbstractBasePage;
 import aicore.pages.function.AddFunctionFormUtils;
 import aicore.pages.function.FunctionAccessSettingsUtils;
-import aicore.utils.waitLayer.Waits;
 import io.qameta.allure.Step;
 
 
@@ -96,8 +95,7 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 		logger.info("Starting: clickOnAccessControl ");
 		Locator btn = page.locator(ACCESS_CONTROL_XPATH);
 		if (!btn.isVisible()) {
-			//AICorePageUtils.waitFor(btn);
-			Waits.waitForElementVisible(btn);
+			AICorePageUtils.waitFor(btn);
 		}
 		page.locator(ACCESS_CONTROL_XPATH).click();
 		logger.info("Completed: clickOnAccessControl ");
@@ -129,7 +127,7 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 	public static void selectFilterValue(Page page, String filterCategory, String filterValue) {
 		Locator filterValueLocator = page.locator(SELECT_FILTER_VALUE_XPATH.replace("{filterCategory}", filterCategory)
 				.replace("{filterValue}", filterValue));
-		filterValueLocator.waitFor();
+		AICorePageUtils.waitFor(filterValueLocator);
 		filterValueLocator.click();
 	}
 
@@ -159,11 +157,7 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 	        FunctionAccessSettingsUtils.clickOnDeleteConfirmationButton(page);
 
 	        // Wait until the catalog disappears
-	        catalogLocator.waitFor(
-	            new Locator.WaitForOptions()
-	                .setState(WaitForSelectorState.HIDDEN)
-	                .setTimeout(60000)
-	        );
+	        AICorePageUtils.waitFor(catalogLocator, WaitForSelectorState.HIDDEN, 60000);
 	    }
 	}
 
@@ -182,7 +176,7 @@ public class AddFunctionPageUtils extends AbstractBasePage {
 	public static void closeToastMessage(Page page) {
 		// AICorePageUtils.closeToastMessage(page);
 		Locator toast = page.locator("//li[@data-sonner-toast]").first();
-		toast.waitFor();
+		AICorePageUtils.waitFor(toast);
 		BoundingBox box = toast.boundingBox();
 		double startX = box.x + 2;
 		double startY = box.y + box.height / 2;

@@ -26,6 +26,7 @@ import aicore.utils.page.app.CreateAppPopupUtils;
 import aicore.utils.page.app.DragAndDropBlocksPageUtils;
 import aicore.utils.page.app.NotebookPageUtils;
 
+// TODO (Sarah Omara): Move it to AbstractPlaywrightTestBase (@PWPage) and rerun.
 public class DragAndDropExportTests extends AbstractE2ETest {
 
 	private String appType = "Drag and Drop";
@@ -44,7 +45,6 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 	void setupForCreateDatabaseAndAPP() throws Exception {
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenDatabase(page);
-		// Check database is present if not create new one
 		AddFunctionPageUtils.deleteCatalog(page, catalog, catalogName);
 		AddDatabaseFormUtils.clickAddDatabaseButton(page);
 		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
@@ -58,7 +58,6 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 		AddDatabasePageUtils.verifyMetaData(page);
 		AddDatabasePageUtils.clickOnSaveButton(page);
 
-		// Click on Create New App button - using appPage
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenAppLibrary(page);
 		AppPageUtils.clickOnCreateNewAppButton(page);
@@ -66,7 +65,6 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 		CreateAppPopupUtils.enterAppName(page, appName + timestamp);
 		CreateAppPopupUtils.clickOnCreateButton(page);
 		CreateAppPopupUtils.userFetchAppName(page);
-		// Verify page is loaded
 		DragAndDropBlocksPageUtils.verifyPage1IsVisible(page);
 	}
 
@@ -164,14 +162,11 @@ public class DragAndDropExportTests extends AbstractE2ETest {
 		DragAndDropBlocksPageUtils.selectFileTypeAs(page, "tsv");
 		DragAndDropBlocksPageUtils.setDirectExportToggle(page, "Turn ON");
 		DragAndDropBlocksPageUtils.clickOnExportOption(page, "Export Data");
-		// verify toaster message
 		String actualToastMessage = DragAndDropBlocksPageUtils.getExportDataSuccessToastMessage(page);
 		assertEquals(expectedToastMessage + frameID + "...", actualToastMessage,
 				"Export data success toast message is incorrect");
-		// Verify file is download in download folder
 		boolean isValid = DragAndDropBlocksPageUtils.isDownloadedFileVisible(page, "tsv");
 		Assertions.assertTrue(isValid, "Expected file format: " + "tsv" + " but got different file");
-		// verify file display in notebook section
 		boolean isExportedFileVisible = DragAndDropBlocksPageUtils.isExportedFileVisibleInNotebookSection(page, frameID,
 				"tsv");
 		Assertions.assertTrue(isExportedFileVisible, "Exported file is not visible in Notebook section");

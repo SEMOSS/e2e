@@ -206,8 +206,9 @@ public class UserManagementPageUtils {
 	}
 
 	public static void waitForToastMessageToDisappear(Page page, String expectedMessage) {
-		page.getByRole(AriaRole.ALERT).filter(new Locator.FilterOptions().setHasText(expectedMessage))
-				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
+		AICorePageUtils.waitFor(
+				page.getByRole(AriaRole.ALERT).filter(new Locator.FilterOptions().setHasText(expectedMessage)),
+				WaitForSelectorState.HIDDEN);
 	}
 
 	public static void clickOnAuthenticationDropdown(Page page) {

@@ -11,11 +11,9 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.LoadState;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.utils.AICorePageUtils;
 import aicore.utils.CommonUtils;
-import aicore.utils.waitLayer.Waits;
 import io.qameta.allure.Step;
 
 public class AppPageUtils {
@@ -55,7 +53,7 @@ public class AppPageUtils {
 	public static void clickOnCreateNewAppButton(Page page) {
 	    logger.info("Attempting to click on 'Create New App' button with testId: {}");
 	        Locator locator = page.getByTestId(CREATE_NEW_APP_DATA_TEST_ID);
-	        Waits.waitForElementClickable(locator);
+	        AICorePageUtils.waitFor(locator);
 	        locator.click();
 	        logger.info("Successfully clicked on 'Create New App' button");
 	}
@@ -67,7 +65,7 @@ public class AppPageUtils {
     public static void searchApp(Page page, String appName, String timestamp) {
         logger.info("Starting: Searching for app: {} with timestamp: {}", appName, timestamp);
         Locator searchBox = page.getByLabel(APP_SEARCH_BY_LABEL);
-        Waits.waitForElementVisible(searchBox);
+        AICorePageUtils.waitFor(searchBox);
         searchBox.click();
         searchBox.clear();
         String searchTerm = (timestamp != null && !timestamp.isEmpty()) 
@@ -172,7 +170,7 @@ public class AppPageUtils {
         logger.info("Starting:Clicking on app card: {}", appName);
         String expectedAppName = appName + "" + timestamp;
         Locator appCard = page.locator(APP_CARD_XPATH.replace("{appName}", expectedAppName));
-        Waits.waitForElementVisible(appCard);
+        AICorePageUtils.waitFor(appCard);
         appCard.click();
         logger.info("Completed :App card clicked: {}", expectedAppName);
     }
@@ -184,7 +182,7 @@ public class AppPageUtils {
 		AICorePageUtils.waitFor(appCard);
 		appCard.scrollIntoViewIfNeeded();
 		Locator iconLocator = page.locator(MORE_VERTICAL_OPTIONS_ICON_XPATH);
-		iconLocator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(iconLocator);
 		iconLocator.click();
 	}
 
@@ -291,7 +289,7 @@ public class AppPageUtils {
         logger.info("Starting: searchFilterValueOnAppPage ");
 		Locator filterValueLocator = page.locator(SELECT_FILTER_VALUE_XPATH.replace("{filterCategory}", filterCategory)
 				.replace("{filterValue}", filterValue));
-		filterValueLocator.waitFor();
+		AICorePageUtils.waitFor(filterValueLocator);
 		filterValueLocator.click();
 		logger.info("Completed: searchFilterValueOnAppPage ");
 	}
@@ -408,7 +406,7 @@ public class AppPageUtils {
 		Locator sortDropdown = page.locator(SORT_BY_DROPDOWN_XPATH);
 		sortDropdown.click();
 		Locator optionLocator = page.locator(SORT_BY_OPTION_XPATH.replace("{optionName}", optionName));
-		optionLocator.waitFor();
+		AICorePageUtils.waitFor(optionLocator);
 		optionLocator.click();
 	}
 

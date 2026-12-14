@@ -2,7 +2,6 @@ package aicore.pages;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.utils.AICorePageUtils;
 import aicore.utils.CommonUtils;
@@ -43,7 +42,7 @@ public class EmbedDocumentPage {
 	}
 
 	public String verifyToastMessage() {
-		page.locator(TOAST_MESSAGE_XPATH).waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(page.locator(TOAST_MESSAGE_XPATH));
 		String toastMessage = page.locator(TOAST_MESSAGE_XPATH).textContent();
 		return toastMessage;
 	}

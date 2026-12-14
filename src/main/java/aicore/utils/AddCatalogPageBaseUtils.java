@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 public class AddCatalogPageBaseUtils {
 	private static final String SECTION_NAME_XPATH = "//button[text()='{sectionName}']";
@@ -179,8 +178,7 @@ public class AddCatalogPageBaseUtils {
 
 	// View Database Type on Connect To database page
 	public static void searchDatabaseType(Page page, String section, String databaseType) {
-		page.getByTestId(SEARCH_INPUT_DATATESTID)
-				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(page.getByTestId(SEARCH_INPUT_DATATESTID));
 		page.getByTestId(SEARCH_INPUT_DATATESTID).click();
 		page.getByTestId(SEARCH_INPUT_DATATESTID).fill(databaseType); // Enter search term
 	}

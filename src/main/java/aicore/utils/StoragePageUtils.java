@@ -6,7 +6,6 @@ import java.time.format.DateTimeFormatter;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 public class StoragePageUtils {
 
@@ -186,15 +185,13 @@ public class StoragePageUtils {
 	}
 
 	public static void clickOnDeleteConfirmationButton(Page page) {
-		page.locator(CONFIRMATION_POPUP_XPATH)
-				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(page.locator(CONFIRMATION_POPUP_XPATH));
 		page.locator(CONFIRMATION_POPUP_DELETE_BUTTON_XPATH).isVisible();
 		page.locator(CONFIRMATION_POPUP_DELETE_BUTTON_XPATH).click();
 	}
 
 	public static String verifyDeleteToastMessage(Page page) {
-		page.getByText(DELETE_TOAST_MESSAGE).first()
-				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(page.getByText(DELETE_TOAST_MESSAGE).first());
 		String toastMessage = page.getByText(DELETE_TOAST_MESSAGE).first().textContent();
 		return toastMessage;
 	}

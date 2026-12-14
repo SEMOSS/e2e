@@ -33,13 +33,11 @@ public class TerminalPageUtils {
 	public static String getActualPixelOutput(Page page, String language) {
 		String actualOutput = switch (language) {
 		case "Pixel" -> {
-			page.locator(OUTPUT_XPATH.replace("{type}", "ace_string"))
-					.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+			AICorePageUtils.waitFor(page.locator(OUTPUT_XPATH.replace("{type}", "ace_string")));
 			yield page.locator(OUTPUT_XPATH.replace("{type}", "ace_string")).textContent().trim().replace("\"", "");
 		}
 		case "Python" -> {
-			page.locator(OUTPUT_XPATH.replace("{type}", "ace_constant"))
-					.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+			AICorePageUtils.waitFor(page.locator(OUTPUT_XPATH.replace("{type}", "ace_constant")));
 			yield page.locator(OUTPUT_XPATH.replace("{type}", "ace_constant")).textContent().trim();
 		}
 		default -> throw new IllegalArgumentException("Unsupported language: " + language);
@@ -48,11 +46,11 @@ public class TerminalPageUtils {
 	}
 
 	public static void waitForLoadingScreennToDisappear(Page page) {
-		page.locator(LOADING_SCREEN_XPATH).waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
+		AICorePageUtils.waitFor(page.locator(LOADING_SCREEN_XPATH), WaitForSelectorState.HIDDEN);
 	}
 
 	public static double getActualFileSize(Page page) {
-		page.locator(FILESIZE_XPATH).waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(page.locator(FILESIZE_XPATH));
 		String fileSize = page.locator(FILESIZE_XPATH).textContent();
 		double sizeOfFile = Double.parseDouble(fileSize);
 		int actualFileSize = (int) Math.round(sizeOfFile);

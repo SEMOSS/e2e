@@ -6,7 +6,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
 import aicore.base.GenericSetupUtils;
 import aicore.hooks.SetupHooks;
 import aicore.pages.home.HomePageUtils;
@@ -15,6 +14,7 @@ import aicore.pages.model.AddModelFormUtils;
 import aicore.pages.model.EditModelPageUtils;
 import aicore.pages.model.SettingsModelPageUtils;
 import aicore.pages.model.settings.ModelAccessSettingsUtils;
+import aicore.utils.AICorePageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CatlogAccessPageUtility;
 import aicore.utils.CommonUtils;
@@ -63,17 +63,12 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
 	
     private void clickOnCopyCatalogId(Page page) {
         Locator copyCatalogIdButton = page.getByTestId("engineHeader-copy-Model-id-btn");
-        copyCatalogIdButton.waitFor(
-                new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+        AICorePageUtils.waitFor(copyCatalogIdButton);
         copyCatalogIdButton.click();
     }
 
     private void addMember(Page page, String role) {
-        try {
-            SettingsModelPageUtils.addMember(page, role, GenericSetupUtils.useDocker());
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
+        SettingsModelPageUtils.addMember(page, role, GenericSetupUtils.useDocker());
     }
 
 	
@@ -89,8 +84,7 @@ public class ModelCatalogEditorPermissions extends AbstractPlaywrightTestBase{
     
 	private void clickAddModelButton(Page page) {
 	    Locator addModelButton = page.getByTestId("engineIndex-add-Model-btn");
-	    addModelButton.waitFor(
-	            new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+	    AICorePageUtils.waitFor(addModelButton);
 	    addModelButton.click();
 	}
 

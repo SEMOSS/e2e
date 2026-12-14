@@ -13,7 +13,6 @@ import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
-import com.microsoft.playwright.options.WaitForSelectorState;
 
 public class AddDatabasePageUtils {
 	private static final Logger logger = LogManager.getLogger(AddDatabasePageUtils.class);
@@ -118,7 +117,7 @@ public class AddDatabasePageUtils {
 
 	public static void clickOnApplyButton(Page page) {
 		Locator applyButton = page.getByTestId(APPLY_BUTTON_XPATH);
-		applyButton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(applyButton);
 		if (!applyButton.isVisible() || !applyButton.isEnabled()) {
 			throw new AssertionError("Apply button is not visible or enabled.");
 		}
@@ -128,7 +127,7 @@ public class AddDatabasePageUtils {
 	public static void clickApplyDatabaseButton(Page page) {
 		Locator applyDatabaseButton = page.locator(APPLY_DATABASE_BUTTON_XPATH);
 		applyDatabaseButton.scrollIntoViewIfNeeded();
-		applyDatabaseButton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(applyDatabaseButton);
 		if (!applyDatabaseButton.isVisible() || !applyDatabaseButton.isEnabled()) {
 			throw new AssertionError("Apply button is not visible or enabled.");
 		}
@@ -138,7 +137,7 @@ public class AddDatabasePageUtils {
 	public static void clickOnImportDatabaseButton(Page page) {
 		Locator importDatabaseButton = page.locator(IMPORT_DATABASE_BUTTON_XPATH);
 		importDatabaseButton.scrollIntoViewIfNeeded();
-		importDatabaseButton.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(importDatabaseButton);
 		if (!importDatabaseButton.isVisible() || !importDatabaseButton.isEnabled()) {
 			throw new AssertionError("Import database button is not visible or enabled.");
 		}
@@ -147,7 +146,7 @@ public class AddDatabasePageUtils {
 
 	public static boolean verifyDatabaseTitle(Page page, String dbName) {
 		Locator actualDatabaseTitle = page.getByTestId("Title");
-		actualDatabaseTitle.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+		AICorePageUtils.waitFor(actualDatabaseTitle);
 		return actualDatabaseTitle.isVisible();
 	}
 
@@ -220,7 +219,7 @@ public class AddDatabasePageUtils {
 	public static void selectFilterValue(Page page, String filterCategory, String filterValue) {
 		Locator filterValueLocator = page.locator(SELECT_FILTER_VALUE_XPATH.replace("{filterCategory}", filterCategory)
 				.replace("{filterValue}", filterValue));
-		filterValueLocator.waitFor();
+		AICorePageUtils.waitFor(filterValueLocator);
 		filterValueLocator.click();
 	}
 
@@ -331,7 +330,7 @@ public class AddDatabasePageUtils {
 
 	public static List<String> getDataColumns(Page page) {
 		Locator columns = page.locator(DATA_COLUMNS_XPATH);
-		columns.first().waitFor();
+		AICorePageUtils.waitFor(columns.first());
 
 		return columns.allTextContents().stream().map(String::trim).filter(text -> !text.isEmpty()).toList();
 	}

@@ -109,8 +109,7 @@ public class EditModelPageUtils {
 	}
 
 	public static void waitForEditSuccessToastMessageToDisappear(Page page) {
-		page.locator(EDIT_SUCCESS_TOAST_MESSAGE)
-				.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
+		AICorePageUtils.waitFor(page.locator(EDIT_SUCCESS_TOAST_MESSAGE), WaitForSelectorState.HIDDEN);
 	}
 
 	public static String verifyDescriptionText(Page page) {
@@ -127,7 +126,7 @@ public class EditModelPageUtils {
 
 	public static String verifyDetailsTextUnderOverview(Page page) {
 		Locator shadowElement = page.getByTestId(DETAILS_UNDER_OVERVIEW_DATA_TESTID);
-		shadowElement.waitFor();
+		AICorePageUtils.waitFor(shadowElement);
 		String text = shadowElement.innerText().trim();
 		return text;
 	}
@@ -176,7 +175,7 @@ public class EditModelPageUtils {
 
 	public static String getCatalogID(Page page) {
 		Locator id = page.locator(CATALOG_ID_XPATH);
-		id.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(60000));
+		AICorePageUtils.waitFor(id, 60000);
 		catalogID = id.innerText();
 		return catalogID;
 	}
