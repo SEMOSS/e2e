@@ -14,6 +14,7 @@ import com.microsoft.playwright.Page;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogPageUtils;
 import aicore.utils.CatalogAccessPageUtility;
@@ -52,11 +53,16 @@ public class AskCSVTemplateTests extends AbstractPlaywrightTestBase {
 
 	private boolean appDeleted;
 	private String clonedAppName;
+	/** False when the server has no Ask CSV template: the test is skipped and there is nothing to clean up */
+	private boolean templateAvailable;
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
 		logger.info(" BEFORE EACH : creating App and ");
 		loginNativeAdmin(page);
+		templateAvailable = false;
+		TestEnvironment.assumeTemplateAvailable(page, "Ask CSV");
+		templateAvailable = true;
 		HomePageUtils.navigateToHomePage(page);
 		DatabaseTestUtils.uploadDatabaseZip(page, TestResources.TEST_DATABASE_NAME, TestResources.TEST_DATABASE_ZIP);
 		CatalogPageUtils.clickOnMetadataTab(page);
@@ -64,6 +70,10 @@ public class AskCSVTemplateTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("AFTER ALL: Deleting App and Catalog");
+		if (!templateAvailable) {
+			logout(page);
+			return;
+		}
 		if (!appDeleted) {
 			CommonUtils.navigateAndDeleteApp(page, appName);
 		}

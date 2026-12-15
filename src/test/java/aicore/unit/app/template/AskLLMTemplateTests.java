@@ -12,6 +12,7 @@ import com.microsoft.playwright.Page;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
@@ -42,14 +43,23 @@ public class AskLLMTemplateTests extends AbstractPlaywrightTestBase {
 
 	private boolean appDeleted;
 	private String clonedAppName;
+	/** False when the server has no Ask LLM template: the test is skipped and there is nothing to clean up */
+	private boolean templateAvailable;
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
 		loginNativeAdmin(page);
+		templateAvailable = false;
+		TestEnvironment.assumeTemplateAvailable(page, "Ask LLM");
+		templateAvailable = true;
 	}
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
+		if (!templateAvailable) {
+			logout(page);
+			return;
+		}
 		if (!appDeleted) {
 			CommonUtils.navigateAndDeleteApp(page, appName);
 		}
