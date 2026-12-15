@@ -108,4 +108,15 @@ public class TemplateCreationUtils {
         CreateAppPopupUtils.enterTags(page, "Test1, Test2");
         CreateAppPopupUtils.clickOnCreateButton(page);
     }
+
+	    public static void openCreateAppDialogFromTemplate(Page page, String templateName) {
+        HomePageUtils.navigateToHomePage(page);
+        MainMenuUtils.openMainMenu(page);
+        MainMenuUtils.clickOnOpenAppLibrary(page);
+        MainMenuUtils.openMainMenu(page);
+        MainMenuUtils.clickOnOpenAppLibrary(page);
+        AppPageUtils.clickOnCreateNewAppButton(page);
+
+        AppTemplatePageUtils.selectTemplateFromList(templateName, page);
+    }
 }

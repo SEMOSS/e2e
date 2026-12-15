@@ -32,6 +32,7 @@ public class LayersPageUtils {
 	private static final String DUPLICATE_LAYER_XPATH = "//*[@role='menuitem' and normalize-space()='Duplicate']";
 	private static final String DELETE_LAYER_MENU_ITEM_XPATH =
 	        "//*[@role='menuitem' and contains(.,'Delete')]";
+	private static final String COLLAPSED_LAYER_XPATH = "//button[@aria-label='Expand']";
 	
 	
 	
@@ -244,4 +245,15 @@ public class LayersPageUtils {
 		return true;
 	}
 
+	public static Locator layerItems(Page page) {
+		expandCollapsedLayers(page);
+		return page.locator("//div[@data-id]");
+	}
+
+	private static void expandCollapsedLayers(Page page) {
+		Locator collapsed = page.locator(COLLAPSED_LAYER_XPATH);
+		for (int i = 0; i < 5 && collapsed.count() > 0; i++) {
+			collapsed.first().click();
+		}
+	}
 }

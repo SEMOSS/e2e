@@ -18,6 +18,7 @@ import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.UploadCatalogUtils;
 import aicore.utils.waitLayer.Waits;
 import io.qameta.allure.Step;
+import aicore.utils.AICorePageUtils;
 
 public class CreateAppPopupUtils {
 	private static final Logger logger = LogManager.getLogger(CreateAppPopupUtils.class);
@@ -284,7 +285,10 @@ public class CreateAppPopupUtils {
         CREATED_APP_NAMES.get().clear();
         logger.info("All created apps deleted successfully");
     }
-    
-  
-   
+
+	    public static boolean isCreateButtonEnabled(Page page) {
+        Locator createButton = page.getByTestId(CREATE_BUTTON_DATATESTID);
+        AICorePageUtils.waitFor(createButton);
+        return createButton.isEnabled();
+    }
 }

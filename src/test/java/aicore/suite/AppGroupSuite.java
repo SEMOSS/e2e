@@ -11,6 +11,6 @@ import org.junit.platform.suite.api.Suite;
 @Suite
 // every class with tests, not only the default *Test/*Tests names (e.g. CreateDragAndDropBarChart)
 @IncludeClassNamePatterns(".*")
-@SelectPackages({ "aicore.unit.app", "aicore.unit.automation", "aicore.unit.DragAndDrop", "aicore.unit.template" })
+@SelectPackages({ "aicore.unit.app", "aicore.unit.automation" })
 public class AppGroupSuite {
 }

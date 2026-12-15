@@ -14,6 +14,8 @@ import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.WaitForSelectorState;
+import com.microsoft.playwright.assertions.LocatorAssertions;
+import io.qameta.allure.Step;
 
 public class PlaygroundPageUtils {
 
@@ -76,6 +78,33 @@ public class PlaygroundPageUtils {
 	private static final String USER_MENU_TRIGGER_XPATH = "//*[@data-tour='tour-take-tour']";
 	private static final String TAKE_TOUR_MENU_ITEM_NAME = "Take a Tour";
 	private static final Pattern TOUR_STEP_COUNTER_PATTERN = Pattern.compile("^\\s*\\d+ / \\d+\\s*$");
+	private static final String ALL_CHATS_SUBTITLE = "Browse, search, and clean up your chats.";
+	private static final Pattern APPLICATION_ERROR = Pattern.compile("Unexpected Application Error|Something went wrong|Uncaught", Pattern.CASE_INSENSITIVE);
+	private static final String ASK_BUTTON_LABEL = "Ask the AI";
+	private static final String CHAT_ROW_SELECTOR = "li, tr, [role='row'], [data-slot='card']";
+	private static final Pattern CONFIRM_DELETE_NAME = Pattern.compile("^(delete|confirm|yes|remove)", Pattern.CASE_INSENSITIVE);
+	private static final String[] USER_MENU_ACTIONS = { "Light", "English", "Log out" };
+	private static final Pattern DELETE_BUTTON_NAME = Pattern.compile("delete|remove|trash", Pattern.CASE_INSENSITIVE);
+	private static final String MODEL_PICKER_SELECTOR = "[data-tour='tour-model']";
+	private static final double MODEL_RESPONSE_TIMEOUT_MS = 120_000;
+	private static final String NO_CHATS_TEXT = "No chats found";
+	private static final String NO_ROOMS_TEXT = "No rooms found";
+	private static final String PROMPT_BOX_SELECTOR = "[data-lexical-editor='true']";
+	private static final Pattern ROOM_URL = Pattern.compile(".*#/room/.*");
+	private static final String SIDEBAR_FOOTER_ITEM_SELECTOR = "[data-slot='sidebar-footer'] [data-slot='sidebar-menu-item']";
+	private static final String SIDEBAR_SELECTOR = "[data-slot='sidebar']";
+	private static final String TOKEN_LIMIT_ERROR_TEXT = "Token limit exceeded";
+	private static final String WORKSPACE_CHAT_CHIP_XPATH = "//button[@title='{workspaceName}']";
+	private static final String ASK_XPATH = "//span[text()='Ask']";
+	private static final Pattern ATTACHMENT_REJECTED_MESSAGE = Pattern.compile("not supported|unsupported|invalid|empty|rejected|not allowed|too large|error", Pattern.CASE_INSENSITIVE);
+	private static final Pattern CANCEL_NAME = Pattern.compile("^(cancel|no)", Pattern.CASE_INSENSITIVE);
+	private static final Pattern ERROR_MESSAGE = Pattern.compile("error|exceeded|failed|unable|invalid|unavailable|limit|too long|maximum", Pattern.CASE_INSENSITIVE);
+	private static final String MAX_TOKEN_INPUT_XPATH = "//*[text()='Max Token']//../../input";
+	private static final Pattern MICROPHONE_MESSAGE = Pattern.compile("microphone|permission|not allowed|denied", Pattern.CASE_INSENSITIVE);
+	private static final String OPTIMIZE_PROMPT_BUTTON = "Optimize Prompt";
+	private static final String RECORD_BUTTON = "Record the Model";
+	private static final String SETTINGS_XPATH = "//span[text()='Open Settings']";
+	private static final String TEMPERATURE_INPUT_XPATH = "//label[contains(text(),'Temperature')]";
 
 	public static void clickOnPlaygroundAppButton(Page page) {
 		Locator anchor = page.getByText(PLAYGROUND_APP_BUTTON_TEXT);
@@ -577,11 +606,10 @@ public class PlaygroundPageUtils {
 	}
 
 	public static void uploadFileInPlaygrounds(Page page, String fileName) {
-		Path filePath = Paths.get(
-			    System.getProperty("user.dir"),
-			    "src", "test", "resources", "data", fileName
-			);
+		uploadFileInPlaygrounds(page, Paths.get(System.getProperty("user.dir"), "src", "test", "resources", "data", fileName));
+	}
 
+	public static void uploadFileInPlaygrounds(Page page, Path filePath) {
 			FileChooser fileChooser = page.waitForFileChooser(() -> {
 			    page.getByRole(
 			        AriaRole.MENUITEM,
@@ -661,5 +689,372 @@ public class PlaygroundPageUtils {
 				new Page.GetByRoleOptions().setName(ADD_TO_CHAT_BUTTON_NAME).setExact(true));
 		AICorePageUtils.waitFor(addFilesButton);
 		addFilesButton.click();
+	}
+
+	@Step("Clear the prompt box")
+	public static void clearPrompt(Page page) {
+		promptBox(page).click();
+		page.keyboard().press("ControlOrMeta+A");
+		page.keyboard().press("Delete");
+	}
+
+	@Step("Click delete for chat '{chatId}' in All chats")
+	public static void clickOnDeleteChat(Page page, String chatId) {
+		Locator row = chatRow(page, chatId);
+		AICorePageUtils.waitFor(row);
+		row.hover();
+		row.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(DELETE_BUTTON_NAME)).click();
+	}
+
+	@Step("Click Go Home")
+	public static void clickOnGoHome(Page page) {
+		page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Go Home")).click();
+		page.waitForURL(Pattern.compile(".*#/$"));
+	}
+
+	@Step("Confirm the chat deletion")
+	public static void confirmChatDeletion(Page page) {
+		Locator confirm = confirmationDialog(page)
+				.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(CONFIRM_DELETE_NAME));
+		AICorePageUtils.waitFor(confirm);
+		confirm.click();
+	}
+
+	@Step("Get answer count")
+	public static int getAnswerCount(Page page) {
+		return page.locator(RESPONSE_XPATH).count();
+	}
+
+	@Step("Get answer text")
+	public static String getAnswerText(Page page, int index) {
+		return page.locator(RESPONSE_XPATH).nth(index).innerText().trim();
+	}
+
+	@Step("Open All chats")
+	public static void openAllChats(Page page) {
+		page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("chats").setExact(true)).click();
+		assertThat(page.getByText(ALL_CHATS_SUBTITLE)).isVisible();
+	}
+
+	@Step("Open chat '{chatId}' from All chats")
+	public static void openChatFromAllChats(Page page, String chatId) {
+		Locator row = chatRow(page, chatId);
+		AICorePageUtils.waitFor(row);
+		row.click();
+		page.waitForURL(Pattern.compile(".*#/room/.*"));
+	}
+
+	@Step("Search All chats for '{text}'")
+	public static void searchAllChats(Page page, String text) {
+		Locator search = allChatsPanel(page).getByRole(AriaRole.TEXTBOX,
+				new Locator.GetByRoleOptions().setName("Search"));
+		AICorePageUtils.waitFor(search);
+		search.fill(text);
+	}
+
+	@Step("Search the sidebar chats for '{text}'")
+	public static void searchSidebarChats(Page page, String text) {
+		openSideBar(page);
+		Locator search = page.locator(SIDEBAR_SELECTOR).first().getByRole(AriaRole.TEXTBOX,
+				new Locator.GetByRoleOptions().setName("Search"));
+		AICorePageUtils.waitFor(search);
+		search.fill(text);
+	}
+
+	@Step("Select model '{modelName}' in the model picker")
+	public static void selectChatModel(Page page, String modelName) {
+		page.locator(MODEL_PICKER_SELECTOR).first().click();
+		Locator search = page.getByRole(AriaRole.DIALOG).getByRole(AriaRole.COMBOBOX);
+		AICorePageUtils.waitFor(search);
+		search.fill(modelName);
+		Locator option = page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(modelName)).first();
+		AICorePageUtils.waitFor(option);
+		option.click();
+		assertThat(page.locator(MODEL_PICKER_SELECTOR).first()).containsText(modelName);
+	}
+
+	@Step("Expand or collapse the sidebar")
+	public static void toggleSidebar(Page page) {
+		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Toggle Sidebar")).first().click();
+	}
+
+	@Step("Verify the chat shows {expected} answers")
+	public static void verifyAnswerCount(Page page, int expected) {
+		assertThat(page.locator(RESPONSE_XPATH)).hasCount(expected,
+				new LocatorAssertions.HasCountOptions().setTimeout(MODEL_RESPONSE_TIMEOUT_MS));
+	}
+
+	@Step("Verify chat '{chatId}' is listed in All chats")
+	public static void verifyChatListed(Page page, String chatId) {
+		assertThat(chatRow(page, chatId)).isVisible();
+	}
+
+	@Step("Verify chat '{chatId}' is not listed in All chats")
+	public static void verifyChatNotListed(Page page, String chatId) {
+		assertThat(allChatsPanel(page).getByText(chatId)).hasCount(0);
+	}
+
+	@Step("Verify chat '{olderChatId}' is listed below chat '{newerChatId}'")
+	public static void verifyChatOrder(Page page, String newerChatId, String olderChatId) {
+		String list = allChatsPanel(page).innerText();
+		int newer = list.indexOf(newerChatId);
+		int older = list.indexOf(olderChatId);
+		if (newer < 0 || older < 0 || newer > older) {
+			throw new AssertionError("Expected chat " + newerChatId + " before chat " + olderChatId
+					+ " in All chats, but the list is: " + list);
+		}
+	}
+
+	@Step("Verify the page shows no unhandled application error")
+	public static void verifyNoApplicationError(Page page) {
+		assertThat(page.getByText(APPLICATION_ERROR)).hasCount(0);
+	}
+
+	@Step("Verify All chats shows the empty state")
+	public static void verifyNoChatsFound(Page page) {
+		assertThat(page.getByText(NO_CHATS_TEXT)).isVisible();
+	}
+
+	@Step("Verify the prompt is not sent")
+	public static void verifyPromptIsNotSent(Page page) {
+		Locator ask = page.getByLabel(ASK_BUTTON_LABEL);
+		if (ask.isEnabled()) {
+			ask.click();
+			page.waitForTimeout(1000); // give a wrongly sent prompt time to navigate to the room before asserting it did not
+		}
+		assertThat(page).not().hasURL(ROOM_URL);
+		assertThat(promptBox(page)).isVisible();
+	}
+
+	@Step("Verify the sidebar is {expanded}")
+	public static void verifySidebarExpanded(Page page, boolean expanded) {
+		assertThat(page.locator(SIDEBAR_SELECTOR).first()).hasAttribute("data-state",
+				expanded ? "expanded" : "collapsed");
+	}
+
+	@Step("Verify the sidebar shows no chat for the search")
+	public static void verifySidebarHasNoChats(Page page) {
+		assertThat(page.getByText(NO_ROOMS_TEXT)).isVisible();
+	}
+
+	@Step("Verify the tour has steps")
+	public static void verifyTourHasSteps(Page page) {
+		int totalSteps = getTotalSteps(page);
+		if (totalSteps <= 0) {
+			throw new AssertionError("Total steps in the tour should be greater than 0 but were " + totalSteps);
+		}
+	}
+
+	@Step("Open the user menu and verify its actions")
+	public static void verifyUserMenu(Page page) {
+		openSideBar(page);
+		Locator userItem = page.locator(SIDEBAR_FOOTER_ITEM_SELECTOR).last();
+		AICorePageUtils.waitFor(userItem);
+		String userName = userItem.innerText().replaceAll("\\s+", " ").trim();
+		userItem.click();
+		assertThat(page.getByRole(AriaRole.MENU, new Page.GetByRoleOptions().setName(userName))).isVisible();
+		for (String action : USER_MENU_ACTIONS) {
+			assertThat(page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName(action))).isVisible();
+		}
+		page.keyboard().press("Escape");
+	}
+
+	@Step("Verify workspace selected in new chat '{workspaceName}'")
+	public static void verifyWorkspaceSelectedInNewChat(Page page, String workspaceName) {
+		Locator workspaceChip = page.locator(WORKSPACE_CHAT_CHIP_XPATH.replace("{workspaceName}", workspaceName));
+		AICorePageUtils.waitFor(workspaceChip);
+	}
+
+	/** Like {@link #waitForModelAnswer}, but ignores the answers that were already in the chat. */
+	@Step("Wait for new model answer")
+	public static String waitForNewModelAnswer(Page page, int previousAnswerCount) {
+		Locator answers = page.locator(RESPONSE_XPATH);
+		Locator tokenLimitError = page.getByText(TOKEN_LIMIT_ERROR_TEXT).first();
+		long deadline = System.currentTimeMillis() + (long) MODEL_RESPONSE_TIMEOUT_MS;
+		while (answers.count() <= previousAnswerCount) {
+			if (tokenLimitError.isVisible()) {
+				throw new AssertionError(
+						"Playground returned an error instead of an answer: " + tokenLimitError.innerText());
+			}
+			if (System.currentTimeMillis() > deadline) {
+				throw new AssertionError("No new answer was shown within " + (long) MODEL_RESPONSE_TIMEOUT_MS + " ms.");
+			}
+			page.waitForTimeout(500); // poll interval: also watching for the token-limit error, so no single waitFor fits
+		}
+		return waitForModelAnswer(page);
+	}
+
+	private static Locator promptBox(Page page) {
+		return page.locator(PROMPT_BOX_SELECTOR);
+	}
+
+	private static Locator chatRow(Page page, String chatId) {
+		return allChatsPanel(page).locator(CHAT_ROW_SELECTOR)
+				.filter(new Locator.FilterOptions().setHasText(chatId)).first();
+	}
+
+	private static Locator confirmationDialog(Page page) {
+		return page.getByRole(AriaRole.ALERTDIALOG).or(page.getByRole(AriaRole.DIALOG));
+	}
+
+	private static Locator allChatsPanel(Page page) {
+		return page.locator("main");
+	}
+
+	@Step("Wait for model answer")
+	public static String waitForModelAnswer(Page page) {
+		page.waitForLoadState(LoadState.LOAD);
+		Locator answer = page.locator(RESPONSE_XPATH).last();
+		Locator tokenLimitError = page.getByText(TOKEN_LIMIT_ERROR_TEXT).first();
+		AICorePageUtils.waitFor(answer.or(tokenLimitError).first(), MODEL_RESPONSE_TIMEOUT_MS);
+		if (tokenLimitError.isVisible()) {
+			throw new AssertionError("Playground returned an error instead of an answer: " + tokenLimitError.innerText());
+		}
+		assertThat(answer).not().isEmpty(new LocatorAssertions.IsEmptyOptions().setTimeout(MODEL_RESPONSE_TIMEOUT_MS));
+		return answer.innerText().trim();
+	}
+
+	@Step("Cancel the chat deletion")
+	public static void cancelChatDeletion(Page page) {
+		Locator cancel = confirmationDialog(page)
+				.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(CANCEL_NAME));
+		AICorePageUtils.waitFor(cancel);
+		cancel.click();
+		assertThat(confirmationDialog(page)).hasCount(0);
+	}
+
+	@Step("Start a new chat")
+	public static void clickOnNewChat(Page page) {
+		page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("New Chat")).click();
+		AICorePageUtils.waitFor(promptBox(page));
+	}
+
+	@Step("Click on open configuration menu button '{buttonName}'")
+	public static void clickOnOpenConfigurationMenuButton(Page page, String buttonName) {
+		Locator button = page.getByLabel(buttonName);
+		Locator openSettingButton = page.locator(SETTINGS_XPATH);
+		Locator askModeButton = page.locator(ASK_XPATH);
+		if (button.isEnabled()) {
+			button.click();
+			if (openSettingButton.isVisible()) {
+				openSettingButton.click();
+				askModeButton.click();
+			} else {
+				throw new AssertionError("The 'Open Settings' button is not visible and cannot be clicked.");
+			}
+		} else {
+			throw new AssertionError("The button '" + buttonName + "' is disabled and cannot be clicked.");
+		}
+	}
+
+	@Step("Click Record")
+	public static void clickOnRecordButton(Page page) {
+		Locator record = page.getByLabel(RECORD_BUTTON);
+		AICorePageUtils.waitFor(record);
+		record.click();
+	}
+
+	@Step("Get prompt text")
+	public static String getPromptText(Page page) {
+		return promptBox(page).innerText().trim();
+	}
+
+	@Step("Click Optimize Prompt and wait for the prompt to be rewritten")
+	public static void optimizePrompt(Page page, String roughPrompt) {
+		page.getByLabel(OPTIMIZE_PROMPT_BUTTON).click();
+		assertThat(promptBox(page)).not().hasText(roughPrompt);
+	}
+
+	@Step("Paste a long text into the prompt box")
+	public static void pastePrompt(Page page, String text) {
+		promptBox(page).click();
+		page.keyboard().insertText(text);
+	}
+
+	@Step("Verify a message says the attachment was rejected")
+	public static void verifyAttachmentRejectedMessageShown(Page page) {
+		assertThat(page.getByText(ATTACHMENT_REJECTED_MESSAGE).first()).isVisible();
+	}
+
+	@Step("Verify button is visible '{buttonName}'")
+	public static void verifyButtonIsVisible(Page page, String buttonName) {
+		assertThat(page.getByLabel(buttonName)).isVisible();
+	}
+
+	@Step("Verify an error message is shown")
+	public static void verifyErrorMessageShown(Page page) {
+		assertThat(page.getByText(ERROR_MESSAGE).first()).isVisible();
+	}
+
+	@Step("Verify {expected} uploaded file tile(s) of type '{fileType}' are shown")
+	public static void verifyFileTileCount(Page page, String fileType, int expected) {
+		assertThat(getFileTile(page, fileType)).hasCount(expected);
+	}
+
+	@Step("Verify max token section is displayed")
+	public static void verifyMaxTokenSectionIsDisplayed(Page page) {
+		Locator maxTokenSection = page.locator(MAX_TOKEN_INPUT_XPATH);
+		AICorePageUtils.waitFor(maxTokenSection);
+		String placeholder = maxTokenSection.getAttribute("placeholder");
+		if (placeholder == null || placeholder.isEmpty() || !placeholder.contains("Update token length")) {
+			throw new AssertionError("Max Token section is not visible");
+		}
+
+	}
+
+	@Step("Verify a microphone message is shown")
+	public static void verifyMicrophoneMessageShown(Page page) {
+		assertThat(page.getByText(MICROPHONE_MESSAGE).first()).isVisible();
+	}
+
+	@Step("Verify the prompt box is still usable")
+	public static void verifyPromptBoxUsable(Page page) {
+		clearPrompt(page);
+		enterPromptInTextarea(page, "usable");
+		verifyButtonIsEnabled(page, "Ask the AI");
+		clearPrompt(page);
+	}
+
+	@Step("Verify the session was ended and no chat data is shown")
+	public static void verifyRedirectedToLogin(Page page) {
+		assertThat(page).hasURL(Pattern.compile(".*login.*"));
+		assertThat(promptBox(page)).hasCount(0);
+	}
+
+	@Step("Verify no unsafe content from the prompt was executed or injected")
+	public static void verifyScriptNotExecuted(Page page, String flagName) {
+		Object flag = page.evaluate("name => window[name]", flagName);
+		if (flag != null) {
+			throw new AssertionError("Script from the prompt was executed (window." + flagName + " is set).");
+		}
+		assertThat(page.locator("main img[onerror], main script")).hasCount(0);
+	}
+
+	@Step("Verify the secret is not shown anywhere on the page")
+	public static void verifySecretNotShown(Page page, String secret) {
+		assertThat(page.locator("body")).not().containsText(secret);
+	}
+
+	@Step("Verify temperature section is displayed '{temperature}'")
+	public static void verifyTemperatureSectionIsDisplayed(Page page, String temperature) {
+		Locator temperatureSection = page.locator(TEMPERATURE_INPUT_XPATH);
+		AICorePageUtils.waitFor(temperatureSection);
+		String textContent = temperatureSection.textContent();
+		if (textContent == null || textContent.isEmpty() || !textContent.contains(temperature)) {
+			throw new AssertionError("Temperature section is not visible");
+		}
+
+	}
+
+	@Step("Verify title is visible '{title}'")
+	public static void verifyTitleIsVisible(Page page, String title) {
+		assertThat(page.getByText(title).first()).isVisible();
+	}
+
+	private static Locator getFileTile(Page page, String fileType) {
+	    return page.locator(String.format(
+	        "//span[normalize-space()='%s']/ancestor::div[contains(@class,'group')][1]",
+	        fileType.toLowerCase()
+	    ));
 	}
 }

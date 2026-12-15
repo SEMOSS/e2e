@@ -30,6 +30,7 @@ public class AddFunctionFormUtils extends AbstractBasePage{
 	public static final String CONNECT_BUTTON_DATA_TESTID = "function-form-submit";
 	private static final String SERVICE_ACCOUNT_FILE_LABEL = "Upload Service Account File";
 	private static final String TEST_DATA_DIR = "src/test/resources/data";
+	private static final String FILE_UPLOAD_DATA_TESTID = "function-form-input-FILE";
 
 	
 	public static void selectFunction(Page page, String functionType) {
@@ -178,5 +179,10 @@ public class AddFunctionFormUtils extends AbstractBasePage{
 		missingFieldParent.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
 		String missingFieldClass = missingFieldParent.getAttribute("class");
 		return missingFieldClass.contains("Mui-focused");
+	}
+
+	public static void uploadFile(Page page, String fileName) {
+		String fullPath = "src/test/resources/data/" + fileName;
+		page.getByTestId(FILE_UPLOAD_DATA_TESTID).setInputFiles(Paths.get(fullPath));
 	}
 }

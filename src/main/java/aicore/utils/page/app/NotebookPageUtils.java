@@ -19,6 +19,8 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 import aicore.pages.base.CommonSelectors;
 import aicore.utils.CommonUtils;
 import aicore.utils.waitLayer.Waits;
+import com.microsoft.playwright.TimeoutError;
+import aicore.utils.AICorePageUtils;
 
 public class NotebookPageUtils {
 
@@ -102,6 +104,8 @@ public class NotebookPageUtils {
 	
 	private static final String QUERY_SUBMIT_BUTTON_XPATH = CommonSelectors.DIALOG_CONTENT_XPATH + "//button[normalize-space()='Create']";
 	private static final String NOTEBOOK_NAME_LABEL = "Notebook Name";
+	private static final String NOTEBOOK_LIST_XPATH_MAIN = "//li//span[text()='{NotebookName}']";
+	private static final String QUERY_SUBMIT_BUTTON_XPATH_MAIN = "//button[text()='Submit']";
 
 	
 	public static void clickOnNotebooksOption(Page page) {
@@ -1207,4 +1211,35 @@ public class NotebookPageUtils {
 			selectDatabaseDropdown.click();
 			logger.info("Completed: clickOnImportDropdown");
 		}
+
+	        public static int countNotebooksContaining(Page page, String text) {
+                return page.locator("//li//span[contains(text(),'" + text + "')]").count();
+        }
+
+	        public static boolean isNotebookAbsentFromList(Page page, String notebookName) {
+                try {
+                        AICorePageUtils.waitFor(page.locator(NOTEBOOK_LIST_XPATH_MAIN.replace("{NotebookName}", notebookName)).first(),
+                                        WaitForSelectorState.HIDDEN, 10000);
+                        return true;
+                } catch (RuntimeException e) {
+                        return false;
+                }
+        }
+
+	        public static boolean isQuerySubmitButtonEnabled(Page page) {
+                Locator submitButton = page.locator(QUERY_SUBMIT_BUTTON_XPATH_MAIN).first();
+                AICorePageUtils.waitFor(submitButton);
+                return submitButton.isEnabled();
+        }
+
+	public static void openNotebooksPanelIfClosed(Page page) {
+		logger.info("Starting: openNotebooksPanelIfClosed");
+		Locator createButton = page.getByTitle(CREATE_NEW_NOTEBOOK_TEXT);
+		try {
+			AICorePageUtils.waitFor(createButton, 5000);
+		} catch (TimeoutError e) {
+			clickOnNotebooksOption(page);
+		}
+		logger.info("Completed: openNotebooksPanelIfClosed");
+	}
 }

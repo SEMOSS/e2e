@@ -8,6 +8,7 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.pages.base.CommonSelectors;
 import aicore.utils.waitLayer.Waits;
+import aicore.utils.AICorePageUtils;
 
 public class AppVariablePageUtils {
 	// Variables panel and its Add Variable dialog
@@ -33,6 +34,11 @@ public class AppVariablePageUtils {
 	private static final String OpenMenuOption = "//p[text()='{variableName}']/parent::div/following-sibling::div//*[@data-testid='ChevronRightIcon']";
 	private static final String EditVariableOption = "//li[@value='Edit']";
 	private static final String MORE_VERTICAL_ICON_XPATH = "//span[text()='{variableName}']/ancestor::div/following-sibling::div//button[@data-testid='notebook-variable-more-btn']";
+	private static final String COLLAPSED_VARIABLE_GROUP = "//button[@data-slot='accordion-trigger'][@aria-expanded='false']";
+	private static final String CreateVariableButton = "//div[@role='dialog']//button[normalize-space()='Add']";
+	private static final String DELETE_VARIABLE_OPTION = "//*[@role='menuitem' and normalize-space()='Delete']";
+	private static final String MORE_VERTICAL_ICON_XPATH_MAIN = "//li[.//span[text()='{variableName}']]//button[@data-testid='notebook-variable-more-btn']";
+	private static final String VariableListItem_MAIN = "//li[.//button[@data-testid='notebook-variable-rename-trigger']//span[text()='{variableName}']]";
 
 	public static void clickOnVariableOption(Page page) {
 		AppWorkbenchUtils.openPanel(page, AppWorkbenchUtils.VARIABLES_PANEL);
@@ -193,4 +199,53 @@ public class AppVariablePageUtils {
 		return variableType.substring(0, 1).toUpperCase() + variableType.substring(1);
 	}
 
+	public static void clickOnDeleteVariableOption(Page page, String variableName) {
+		openVariableMenu(page, variableName);
+		page.locator(DELETE_VARIABLE_OPTION).click();
+		Locator confirm = page.locator("//div[@role='dialog']//button[normalize-space()='Delete' or normalize-space()='Confirm' or normalize-space()='Yes']");
+		try {
+			confirm.first().click(new Locator.ClickOptions().setTimeout(2000));
+		} catch (RuntimeException e) {
+		}
+	}
+
+	public static int countVariablesInList(Page page, String variableName) {
+		expandVariableGroups(page);
+		return page.locator(VariableListItem_MAIN.replace("{variableName}", variableName)).count();
+	}
+
+	public static boolean isCreateVariableButtonEnabled(Page page) {
+		Locator button = page.locator(CreateVariableButton).first();
+		AICorePageUtils.waitFor(button, 10000);
+		return button.isEnabled();
+	}
+
+	        public static boolean isVariableAbsentFromList(Page page, String variableName) {
+                try {
+                        AICorePageUtils.waitFor(page.locator(VariableListItem_MAIN.replace("{variableName}", variableName)).first(),
+                                        WaitForSelectorState.HIDDEN, 10000);
+                        return true;
+                } catch (RuntimeException e) {
+                        return false;
+                }
+        }
+
+	public static boolean isVariablePresentInList(Page page, String variableName) {
+		expandVariableGroups(page);
+		Locator item = page.locator(VariableListItem_MAIN.replace("{variableName}", variableName)).first();
+		AICorePageUtils.waitFor(item, 10000);
+		return item.isVisible();
+	}
+
+	private static void openVariableMenu(Page page, String variableName) {
+		expandVariableGroups(page);
+		page.locator(MORE_VERTICAL_ICON_XPATH_MAIN.replace("{variableName}", variableName)).first().click();
+	}
+
+	private static void expandVariableGroups(Page page) {
+		Locator collapsed = page.locator(COLLAPSED_VARIABLE_GROUP + " >> visible=true");
+		for (int i = 0; i < 6 && collapsed.count() > 0; i++) {
+			collapsed.first().click();
+		}
+	}
 }

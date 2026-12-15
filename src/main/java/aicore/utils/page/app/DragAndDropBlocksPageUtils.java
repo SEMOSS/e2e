@@ -209,6 +209,7 @@ public class DragAndDropBlocksPageUtils {
 	static final String BASE_SETTING_SECTION_XPATH = "//div[contains(@class,'base-setting-section')][./div[1][normalize-space()='{optionName}']]";
 
 	private static final String ICON_OPTION_FROM_GENERAL_SETTING_XPATH = BASE_SETTING_SECTION_XPATH + "//button[@role='combobox']";
+	private static final String LEFT_PANEL_TAB_XPATH = "//div[contains(@class,'flexlayout__border_button')][@title='{tabName}']";
 
 	public static boolean verifyPage1IsVisible(Page page) {
 		Locator element = page.locator(PAGE_1_XPATH).first();
@@ -799,4 +800,18 @@ public class DragAndDropBlocksPageUtils {
 		Waits.waitForElementClickable(option);
 		option.click();
 	}
+
+	    @Step("Click on left panel tab: {tabName}")
+    public static void clickOnLeftPanelTab(Page page, String tabName) {
+        Locator tab = page.locator(LEFT_PANEL_TAB_XPATH.replace("{tabName}", tabName)).first();
+        AICorePageUtils.waitFor(tab);
+        tab.click();
+    }
+
+	    public static boolean isLeftPanelTabSelected(Page page, String tabName) {
+        Locator tab = page.locator(LEFT_PANEL_TAB_XPATH.replace("{tabName}", tabName)).first();
+        AICorePageUtils.waitFor(tab);
+        String classAttr = tab.getAttribute("class");
+        return classAttr != null && classAttr.contains("flexlayout__border_button--selected");
+    }
 }
