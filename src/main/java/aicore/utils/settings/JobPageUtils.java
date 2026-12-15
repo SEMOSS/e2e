@@ -1,188 +1,220 @@
 package aicore.utils.settings;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
-import com.microsoft.playwright.options.LoadState;
 
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AICorePageUtils;
 
+/**
+ * Settings > Jobs page (pages/jobs in the UI): KPI cards, a Jobs/History tab pair, a jobs table with
+ * per-row Run now/Edit/Delete buttons, and the Add/Edit job form (/settings/jobs/add-new-job).
+ */
 public class JobPageUtils {
 
-	private static final String JOBS_TILE_DATATESTID = "settingsIndexPage-Jobs-card";
-	private static final String PIXEL_XPATH = "//label[text()='Pixel']/parent::div/div/textarea[@aria-invalid=\"false\"]";
-	private static final String JOB_LIST_XPATH = "//button[text()='{sectionName}' and @aria-selected='true']/ancestor::div/following-sibling::div//tbody//td[text()='{jobName}']";
-	private static final String EDIT_ICON_XPATH = "//div[@role='row']//div[@title='{jobName}']/ancestor::div[@role='row']//button[@data-testid='jobsTable-edit-btn']";
-	private static final String EDIT_TAGS_XPATH = "//span[text()='Tags']/ancestor::fieldset/parent::div//input";
-	private static final String ADDED_TAG_XPATH = "//div[contains(text(),'{jobName}')]/following-sibling::div//div//span[text()='{textValue}']";
-	private static final String DELETE_ICON_XPATH = "//td[text()='{jobName}']//following-sibling::td//*[contains(@class,'trash')]";
-	private static final String DELETE_JOB_TOAST_MESSAGE_DATA_TESTID = "notification-success-message";
-	private static final String CHECKBOX_XPATH = "//div[@role='row'][.//div[@title='{jobName}']]//input[@type='checkbox']";
-	private static final String JOB_CHECKBOX_XPATH = "//td[text()='{jobName}']//..//td//input[@type='checkbox']";
-	private static final String JOB_STATUS_CHECK_XPATH = "//div[@role='row'][.//div[@title='{jobName}']]//div[@data-field='isActive']";
-	private static final String RESUME_BUTTON_XPATH = "//button[normalize-space(.) = 'Resume']";
-	private static final String PAUSE_BUTTON_XPATH = "//button[normalize-space(.) = 'Pause']";
-	private static final String JOB_PAGE_SUB_TITLE_XPATH = "//p[text()='{subTitle}']";
-	private static final String STATUS_TILES_XPATH = "//div[contains(@class,'MuiBox')]//p[text()='{tileName}']";
-	private static final String NO_JOBS_MESSAGE_XPATH = "//div[text()='{message}']";
-	private static final String JOBS_TABLE_COULMNS_XPATH = "//div[@role='columnheader']//div[text()='{columnName}']";
-	private static final String HISTORY_TABLE_XPATH = "//div[@aria-expanded='false']//div[text()='History']";
-	private static final String HISTORY_TABLE_COLUMNS_XPATH = "//table//thead//tr//th[text()='{columnName}']";
-	private static final String HISTORY_TABLE_SEARCHBOX_XPATH = "//div[text()='History']/ancestor::h3//following-sibling::div//input[@placeholder='Search']";
-	private static final String NO_JOB_HISTORY_MESSAGE_XPATH = "//table//tbody//tr//td[text()='{message}']";
-	private static final String ADD_BUTTON_XPATH = "//button[text()='Add Job']";
+	// jobs table
+	private static final String JOB_ROW_XPATH = "//tbody/tr[.//*[normalize-space(text())='{jobName}']]";
+	private static final String INACTIVE_STATUS_LABEL = "Inactive";
+	private static final String EDIT_BUTTON_LABEL = "Edit";
+	private static final String DELETE_BUTTON_LABEL = "Delete";
+	private static final String RUN_NOW_BUTTON_LABEL = "Run now";
 	private static final String DELETE_JOB_CONFIRMATION_BUTTON_DATATESTID = "deleteJobModal-delete-btn";
+	private static final String JOBS_TABLE_COLUMNS_XPATH = "//table//thead//th[normalize-space(.)='{columnName}']";
+	private static final String NO_JOBS_MESSAGE_XPATH = "//table//tbody//td[normalize-space(.)='{message}']";
+
+	// page header and toolbar
+	private static final String JOB_PAGE_SUB_TITLE_XPATH = "//p[normalize-space(.)='{subTitle}']";
+	private static final String PAUSE_BUTTON_NAME = "Pause";
+	private static final String RESUME_BUTTON_NAME = "Resume";
+	private static final String ADD_NEW_JOB_BUTTON_NAME = "Add New";
+	/** Notification shown at the top of the page (an Alert, not a toast) */
+	private static final String NOTIFICATION_MESSAGE_XPATH = "//div[@role='alert']//*[@data-slot='alert-description']";
 	private static final String TAB_XPATH = "//button[text()='{tabName}']";
-	private static final String STATUS_TITLE_COUNT_XPATH = "//*[text()='{statusTile}']/following-sibling::p";
-	private static final String RUN_JOB_ICON_XPATH = "//td[text()='{jobName}']//following-sibling::td//*[contains(@class,'play')]";
+	private static final String HISTORY_TAB_NAME = "History";
+	private static final String HISTORY_SEARCHBOX_PLACEHOLDER = "Search history...";
+
+	// add / edit job form
+	private static final String NAME_PLACEHOLDER = "Enter the Name";
+	private static final String PIXEL_PLACEHOLDER = "Enter Pixel";
+	private static final String TAGS_PLACEHOLDER = "Press \"Enter\" to add tag";
+	private static final String ADD_JOB_BUTTON_NAME = "Add Job";
+	private static final String UPDATE_JOB_BUTTON_NAME = "Update Job";
+	/** How long a job selection may take to clear after Pause/Resume */
+	private static final double SELECTION_CLEAR_TIMEOUT_MS = 10000;
 
 	public static void clickOnJobTile(Page page) {
-		page.getByTestId(JOBS_TILE_DATATESTID).isVisible();
-		page.getByTestId(JOBS_TILE_DATATESTID).click();
+		SettingsPageUtils.clickOnCard(page, "Jobs");
 	}
 
+	private static Locator getJobRow(Page page, String jobName) {
+		return page.locator(JOB_ROW_XPATH.replace("{jobName}", jobName));
+	}
+
+	private static Locator getJobCheckbox(Page page, String jobName) {
+		return getJobRow(page, jobName).locator("input[type='checkbox']");
+	}
+
+	private static Locator getJobRowButton(Page page, String jobName, String label) {
+		return getJobRow(page, jobName)
+				.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(label).setExact(true));
+	}
+
+	/** Toolbar / form button; the toolbar precedes the table, whose rows have their own "Delete" etc. */
+	private static Locator getButton(Page page, String name) {
+		return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(name).setExact(true)).first();
+	}
+
+	/** "Add New" button on the jobs page, opens the add job form */
 	public static void clickOnAddJobButton(Page page) {
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add")).isVisible();
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add")).click();
+		Locator addButton = getButton(page, ADD_NEW_JOB_BUTTON_NAME);
+		AICorePageUtils.waitFor(addButton);
+		addButton.click();
 	}
 
+	/** "Add Job" submit button of the add job form */
 	public static void clickAddButton(Page page) {
-		page.locator(ADD_BUTTON_XPATH).isVisible();
-		page.locator(ADD_BUTTON_XPATH).click();
+		Locator addButton = getButton(page, ADD_JOB_BUTTON_NAME);
+		AICorePageUtils.waitFor(addButton);
+		addButton.click();
 	}
 
 	public static void clickEditIcon(Page page, String jobTitle) {
-		page.locator(EDIT_ICON_XPATH.replace("{jobName}", jobTitle)).isVisible();
-		page.locator(EDIT_ICON_XPATH.replace("{jobName}", jobTitle)).click();
+		Locator editButton = getJobRowButton(page, jobTitle, EDIT_BUTTON_LABEL);
+		AICorePageUtils.waitFor(editButton);
+		editButton.click();
 	}
 
+	/** "Update Job" submit button of the edit job form */
 	public static void clickSaveButton(Page page) {
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).isVisible();
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click();
+		Locator saveButton = getButton(page, UPDATE_JOB_BUTTON_NAME);
+		AICorePageUtils.waitFor(saveButton);
+		saveButton.click();
 	}
 
 	public static void clickDeleteIcon(Page page, String jobTitle) {
-		page.locator(DELETE_ICON_XPATH.replace("{jobName}", jobTitle)).isVisible();
-		page.locator(DELETE_ICON_XPATH.replace("{jobName}", jobTitle)).click();
+		Locator deleteButton = getJobRowButton(page, jobTitle, DELETE_BUTTON_LABEL);
+		AICorePageUtils.waitFor(deleteButton);
+		deleteButton.click();
 		page.getByTestId(DELETE_JOB_CONFIRMATION_BUTTON_DATATESTID).click();
 	}
 
 	public static void clickJobCheckBox(Page page, String jobName) {
-		String checkboxXPath = JOB_CHECKBOX_XPATH.replace("{jobName}", jobName);
-		Locator checkbox = page.locator(checkboxXPath);
+		Locator checkbox = getJobCheckbox(page, jobName);
 		AICorePageUtils.waitFor(checkbox);
 		checkbox.scrollIntoViewIfNeeded();
-		checkbox.click(new Locator.ClickOptions().setForce(true));
+		checkbox.click();
 	}
 
 	public static void clickPauseButton(Page page) {
-		Locator pauseButton = page.locator(PAUSE_BUTTON_XPATH);
-		AICorePageUtils.waitFor(pauseButton);
-		pauseButton.isEnabled();
+		Locator pauseButton = getButton(page, PAUSE_BUTTON_NAME);
+		assertThat(pauseButton).isEnabled();
 		pauseButton.click();
 	}
 
 	public static void clickResumeButton(Page page) {
-		Locator resumeButton = page.locator(RESUME_BUTTON_XPATH);
-		AICorePageUtils.waitFor(resumeButton);
-		resumeButton.isEnabled();
+		Locator resumeButton = getButton(page, RESUME_BUTTON_NAME);
+		assertThat(resumeButton).isEnabled();
 		resumeButton.click();
 	}
 
 	public static void clickCheckBox(Page page, String jobTitle) {
-		page.locator(CHECKBOX_XPATH.replace("{jobName}", jobTitle)).isVisible();
-		page.locator(CHECKBOX_XPATH.replace("{jobName}", jobTitle)).click();
+		clickJobCheckBox(page, jobTitle);
 	}
 
 	public static void fillName(Page page, String name) {
-		Locator locator = page.locator("[placeholder='Enter the Name']");
-		locator.isVisible();
+		Locator locator = page.getByPlaceholder(NAME_PLACEHOLDER);
+		AICorePageUtils.waitFor(locator);
 		locator.fill(name);
 	}
 
 	public static void fillPixel(Page page, String value) {
-		Locator txtArea = page.locator("[placeholder='Enter Pixel']");
-		txtArea.isVisible();
+		Locator txtArea = page.getByPlaceholder(PIXEL_PLACEHOLDER);
+		AICorePageUtils.waitFor(txtArea);
 		txtArea.fill(value);
 	}
 
 	public static void editTags(Page page, int value) {
-		page.locator(EDIT_TAGS_XPATH).isVisible();
-		page.locator(EDIT_TAGS_XPATH).click();
-		page.locator(EDIT_TAGS_XPATH).fill(String.valueOf(value));
-		page.locator(EDIT_TAGS_XPATH).press("Enter");
+		Locator tags = page.getByPlaceholder(TAGS_PLACEHOLDER);
+		AICorePageUtils.waitFor(tags);
+		tags.fill(String.valueOf(value));
+		tags.press("Enter");
 	}
 
 	public static void editPixel(Page page, String value) {
-		page.locator(PIXEL_XPATH).isVisible();
-		page.locator(PIXEL_XPATH).fill(value);
+		fillPixel(page, value);
 	}
 
 	public static String jobDeletionToastMessage(Page page) {
-		return page.getByTestId(DELETE_JOB_TOAST_MESSAGE_DATA_TESTID).textContent().trim();
+		Locator message = page.locator(NOTIFICATION_MESSAGE_XPATH);
+		AICorePageUtils.waitFor(message);
+		return message.textContent().trim();
 	}
 
+	/** A paused job shows the "Inactive" status dot */
 	public static boolean isJobStopped(Page page, String jobName) {
-		final String PAUSED = "Paused";
-		String xpath = JOB_STATUS_CHECK_XPATH.replace("{jobName}", jobName);
-		page.waitForSelector(xpath);
-		String status = page.locator(xpath).textContent().trim();
-		return status.equals(PAUSED);
+		Locator status = getJobRow(page, jobName)
+				.getByRole(AriaRole.IMG, new Locator.GetByRoleOptions().setName(INACTIVE_STATUS_LABEL).setExact(true));
+		AICorePageUtils.waitFor(status);
+		return status.isVisible();
 	}
 
-	public static boolean isJobRunning(Page page, String jobName) {
-		final String ACTIVE = "Active";
-		String xpath = JOB_STATUS_CHECK_XPATH.replace("{JobName}", jobName);
-		page.waitForSelector(xpath);
-		String status = page.locator(xpath).textContent().trim();
-		return status.equals(ACTIVE);
-	}
 
+	/** Whether the job is still selected; Pause/Resume reload the jobs, which clears the selection */
 	public static boolean isCheckboxSelected(Page page, String jobName) {
-		String xpath = JOB_CHECKBOX_XPATH.replace("{jobName}", jobName);
-		page.waitForSelector(xpath);
-		return page.locator(xpath).isChecked();
+		Locator checkbox = getJobCheckbox(page, jobName);
+		AICorePageUtils.waitFor(checkbox);
+		try {
+			assertThat(checkbox).not().isChecked(new LocatorAssertions.IsCheckedOptions().setTimeout(SELECTION_CLEAR_TIMEOUT_MS));
+		} catch (AssertionError e) {
+			// still selected
+		}
+		return checkbox.isChecked();
 	}
 
+	/** The Pause button is disabled again once no job is selected */
 	public static boolean isPauseButtonReverted(Page page) {
-		String xpath = PAUSE_BUTTON_XPATH;
-		page.waitForSelector(xpath);
-		return (page.locator(xpath).isDisabled());
+		Locator pauseButton = getButton(page, PAUSE_BUTTON_NAME);
+		assertThat(pauseButton).isDisabled();
+		return pauseButton.isDisabled();
 	}
 
 	public static boolean isResumeButtonReverted(Page page) {
-		String xpath = RESUME_BUTTON_XPATH;
-		page.waitForSelector(xpath);
-		return (page.locator(xpath).isDisabled());
+		Locator resumeButton = getButton(page, RESUME_BUTTON_NAME);
+		assertThat(resumeButton).isDisabled();
+		return resumeButton.isDisabled();
 	}
 
 	public static void createJob(Page page, String name, String value) {
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenSettings(page);
-		if (page.locator("//*[local-name()='svg'][contains(@class,'MuiSvgIcon-colorDisabled')]").isVisible()) {
-			page.getByTestId("AdminPanelSettingsOutlinedIcon").click();
-		}
-		page.getByTestId(JOBS_TILE_DATATESTID).click();
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add")).click();
+		SettingsPageUtils.clickOnAdminButton(page);
+		clickOnJobTile(page);
+		clickOnAddJobButton(page);
 		fillName(page, name);
 		fillPixel(page, value);
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add")).click();
+		clickAddButton(page);
 	}
 
+	/** True when the job is listed while the given jobs sub tab (All, Active, Inactive) is selected */
 	public static boolean verifyJobTitle(Page page, String jobTitle, String sectionName) {
-		page.waitForTimeout(1000);
-		Locator actualJobTitle = page
-				.locator(JOB_LIST_XPATH.replace("{sectionName}", sectionName).replace("{jobName}", jobTitle));
-		return actualJobTitle.isVisible();
+		Locator tab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName(sectionName).setExact(true));
+		assertThat(tab).hasAttribute("aria-selected", "true");
+		Locator row = getJobRow(page, jobTitle);
+		AICorePageUtils.waitFor(row);
+		return row.isVisible();
 	}
 
 	public static void verifyAddedTag(Page page, String expectedText, String jobTitle) {
-		page.locator(ADDED_TAG_XPATH.replace("{jobName}", jobTitle).replace("{textValue}", expectedText)).isVisible();
+		Locator tag = getJobRow(page, jobTitle).getByText(expectedText, new Locator.GetByTextOptions().setExact(true));
+		AICorePageUtils.waitFor(tag);
 	}
 
 	public static void verifyPauseButtonEnabled(Page page, String jobTitle) {
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Pause")).isEnabled();
+		getButton(page, PAUSE_BUTTON_NAME).isEnabled();
 	}
 
 	public static String verifyTitleOfJobPage(Page page, String expectedTitle) {
@@ -194,79 +226,81 @@ public class JobPageUtils {
 		return page.locator(JOB_PAGE_SUB_TITLE_XPATH.replace("{subTitle}", expectedSubtitle)).textContent().trim();
 	}
 
+	/** KPI card label, e.g. "Active jobs" or "Failures (24h)" */
 	public static boolean verifyStatusTilesVisibleOnJobPage(Page page, String tileName) {
-		return page.locator(STATUS_TILES_XPATH.replace("{tileName}", tileName)).isVisible();
+		Locator tile = page.getByText(tileName, new Page.GetByTextOptions().setExact(true));
+		AICorePageUtils.waitFor(tile);
+		return tile.isVisible();
 	}
 
 	public static boolean verifyButtonsVisibleOnJobPage(Page page, String buttonName) {
-		return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(buttonName)).isVisible();
+		Locator button = getButton(page, buttonName);
+		AICorePageUtils.waitFor(button);
+		return button.isVisible();
 	}
 
 	public static boolean verifyButtonsDisabledOnJobPage(Page page, String buttonName) {
-		return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(buttonName)).isDisabled();
+		Locator button = getButton(page, buttonName);
+		AICorePageUtils.waitFor(button);
+		assertThat(button).isDisabled();
+		return true;
 	}
 
 	public static boolean verifyTabsVisibleOnJobPage(Page page, String tabName) {
-		return page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName(tabName)).first().isVisible();
-	}
-
-	public static boolean verifySearchBoxVisibleOnJobPage(Page page) {
-		return page.getByPlaceholder("Search").first().isVisible();
+		Locator tab = page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName(tabName).setExact(true)).first();
+		AICorePageUtils.waitFor(tab);
+		return tab.isVisible();
 	}
 
 	public static boolean verifyJobTableColumns(Page page, String columnName) {
-		return page.locator(JOBS_TABLE_COULMNS_XPATH.replace("{columnName}", columnName)).isVisible();
+		Locator column = page.locator(JOBS_TABLE_COLUMNS_XPATH.replace("{columnName}", columnName));
+		AICorePageUtils.waitFor(column);
+		return column.isVisible();
 	}
 
 	public static boolean verifyNoJobsMessageOnJobPage(Page page, String expectedMessage) {
-		return page.locator(NO_JOBS_MESSAGE_XPATH.replace("{message}", expectedMessage)).isVisible();
+		Locator message = page.locator(NO_JOBS_MESSAGE_XPATH.replace("{message}", expectedMessage));
+		AICorePageUtils.waitFor(message);
+		return message.isVisible();
 	}
 
-	public static boolean verifyHistoryTableCollapsed(Page page) {
-		Locator historyTableLocator = page.locator(HISTORY_TABLE_XPATH);
-		AICorePageUtils.waitFor(historyTableLocator);
-		historyTableLocator.scrollIntoViewIfNeeded();
-		return historyTableLocator.isVisible();
+	/** Opens the History tab of the jobs page (job history moved from a collapsible table to a tab) */
+	public static void openHistoryTab(Page page) {
+		Locator historyTab = page.getByRole(AriaRole.TAB,
+				new Page.GetByRoleOptions().setName(HISTORY_TAB_NAME).setExact(true));
+		AICorePageUtils.waitFor(historyTab);
+		if (!"true".equals(historyTab.getAttribute("aria-selected"))) {
+			historyTab.click();
+		}
 	}
 
 	public static boolean verifyHistoryTableColumns(Page page, String columnName) {
-		return page.locator(HISTORY_TABLE_COLUMNS_XPATH.replace("{columnName}", columnName)).isVisible();
+		openHistoryTab(page);
+		return verifyJobTableColumns(page, columnName);
 	}
 
 	public static boolean verifySearchBoxVisibleOnHistoryTable(Page page) {
-		return page.locator(HISTORY_TABLE_SEARCHBOX_XPATH).isVisible();
+		openHistoryTab(page);
+		Locator searchBox = page.getByPlaceholder(HISTORY_SEARCHBOX_PLACEHOLDER);
+		AICorePageUtils.waitFor(searchBox);
+		return searchBox.isVisible();
 	}
 
 	public static boolean verifyNoJobHistoryMessageOnJobPage(Page page, String expectedMessage) {
-		return page.locator(NO_JOB_HISTORY_MESSAGE_XPATH.replace("{message}", expectedMessage)).isVisible();
+		openHistoryTab(page);
+		return verifyNoJobsMessageOnJobPage(page, expectedMessage);
 	}
 
-	public static void expandHistoryTable(Page page) {
-		Locator historyTableLocator = page.locator(HISTORY_TABLE_XPATH);
-		AICorePageUtils.waitFor(historyTableLocator);
-		historyTableLocator.scrollIntoViewIfNeeded();
-		historyTableLocator.click();
-	}
 
 	public static void clickOnTab(Page page, String tabName) {
 		page.locator(TAB_XPATH.replace("{tabName}", tabName)).isVisible();
 		page.locator(TAB_XPATH.replace("{tabName}", tabName)).click();
 	}
 
-	public static String getStatusTileCount(Page page, String statusTile) {
-		// Added reload for Failed Jobs count bcz page needs to be refreshed to get
-		// updated count
-		if (statusTile.equalsIgnoreCase("Failed Jobs")) {
-			page.reload();
-			page.waitForLoadState(LoadState.NETWORKIDLE);
-		}
-		Locator tileCount = page.locator(STATUS_TITLE_COUNT_XPATH.replace("{statusTile}", statusTile));
-		AICorePageUtils.waitFor(tileCount);
-		return tileCount.textContent().trim();
-	}
 
 	public static void clickOnRunJobIcon(Page page, String jobName) {
-		page.locator(RUN_JOB_ICON_XPATH.replace("{jobName}", jobName)).isVisible();
-		page.locator(RUN_JOB_ICON_XPATH.replace("{jobName}", jobName)).click();
+		Locator runButton = getJobRowButton(page, jobName, RUN_NOW_BUTTON_LABEL);
+		AICorePageUtils.waitFor(runButton);
+		runButton.click();
 	}
 }

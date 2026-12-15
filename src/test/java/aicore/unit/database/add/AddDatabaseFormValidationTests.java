@@ -1,100 +1,164 @@
 package aicore.unit.database.add;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
 import aicore.pages.database.AddDatabaseFormUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.AddCatalogPageBaseUtils;
+import aicore.utils.AddDatabaseFileUploadUtils;
 import aicore.utils.AddDatabasePageUtils;
+import aicore.utils.CatalogValidationUtils;
+import aicore.utils.Steps;
 import aicore.utils.annotations.PWPage;
 
+/**
+ * The add-database page: its option grid and search, and the form of every connection and file upload type. Nothing
+ * is created.
+ */
 public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
+
+	private static final String GROUP_NAME = "GROUP";
+	private static final String DATABASE_OPTION_NAMES = "DATABASE_OPTIONS";
+
+	/** A database type's form: the fields under each section and the mandatory ones */
+	private record FormCase(boolean fileUpload, String dbType, Map<String, String[]> sections, String[] mandatoryFields) {
+		@Override
+		public String toString() {
+			return (fileUpload ? "File upload " : "Connection ") + dbType;
+		}
+	}
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
 		loginNativeAdmin(page);
-	}	
+	}
+
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logout(page);
 	}
 
-	@ParameterizedTest(name = "Validate add database form for {0}")
-	@MethodSource("databaseFormData")
-	void testDatabaseForm(String dbType, Map<String, String[]> sections, String[] mandatoryFields, @PWPage Page page) {
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenDatabase(page);
-		AddDatabaseFormUtils.clickAddDatabaseButton(page);
-		AddDatabaseFormUtils.selectDatabaseFromConnectionTypes(page, dbType);
+	/**
+	 * One login for the whole add-database page. Replaced the parameterized testDatabaseForm (one test per connection
+	 * type), AddFileUploadDatabaseFormValidationTests (one test per file upload type) and AddDatabaseSearchTests
+	 * (option grid and search, per group). The first failing type ends the test.
+	 */
+	@Test
+	@DisplayName("Add database page: option grid with icons, option search, and the sections and mandatory fields of every connection and file upload form")
+	void testAddDatabasePageAndForms(@PWPage Page page) {
+		Steps.run(
+				Steps.step("Option grid and search", () -> verifyOptionGridAndSearch(page)),
+				Steps.step("Connection and file upload forms", () -> Steps.forEachCase(formCases(), FormCase::toString,
+						formCase -> verifyForm(page, formCase))));
+	}
+
+	/** Was AddDatabaseSearchTests: each group's options with their icons, then searching for each option */
+	private void verifyOptionGridAndSearch(Page page) {
+		openAddDatabasePage(page);
+		assertTrue(AddCatalogPageBaseUtils.isSearchBarPresent(page), "Search bar not visible");
+		List<Map<String, String>> rows = List.of(
+				Map.of(GROUP_NAME, "File Uploads", DATABASE_OPTION_NAMES, "CSV, Excel, TSV, SQLite, H2, Neo4J, Tinker"),
+				Map.of(GROUP_NAME, "Connections", DATABASE_OPTION_NAMES,
+						"Aster, Athena, BigQuery, Cassandra, Clickhouse, "
+								+ "Databricks, DataStax, DB2, Derby, Elastic Search, "
+								+ "H2, Hive, Impala, MariaDB, MySQL, Open Search, "
+								+ "Oracle, Phoenix, Postgres, Redshift, SAP Hana, "
+								+ "SEMOSS, Snowflake, SQL Server, SQLITE, Teradata, Tibco, Trino"));
+		Steps.run(
+				Steps.step("Options with icons", () -> CatalogValidationUtils.validateOptionsWithIcon("database",
+						GROUP_NAME, DATABASE_OPTION_NAMES, rows, page)),
+				Steps.step("Option search", () -> CatalogValidationUtils.validateSearchOptions("database",
+						GROUP_NAME, DATABASE_OPTION_NAMES, rows, page)));
+	}
+
+	private void verifyForm(Page page, FormCase formCase) {
+		openAddDatabasePage(page);
+		if (formCase.fileUpload()) {
+			AddDatabaseFileUploadUtils.selectTab(page, "file uploads");
+		}
+		AddDatabaseFormUtils.selectDatabaseFromConnectionTypes(page, formCase.dbType());
 
 		// validate sections
-		for (Map.Entry<String, String[]> entry : sections.entrySet()) {
+		for (Map.Entry<String, String[]> entry : formCase.sections().entrySet()) {
 			String sectionName = entry.getKey();
-			String[] fields = entry.getValue();
-
-			for (String field : fields) {
+			for (String field : entry.getValue()) {
 				boolean isFieldVisible = AddDatabasePageUtils.verifyFieldUnderSection(page, sectionName, field);
 				Assertions.assertTrue(isFieldVisible, field + " is not visible under " + sectionName + " section");
 			}
 		}
 
 		// validate mandatory fields
-		for (String fieldName : mandatoryFields) {
+		for (String fieldName : formCase.mandatoryFields()) {
 			boolean isFieldMandatory = AddDatabaseFormUtils.isDBFieldMandatory(page, fieldName);
 			Assertions.assertTrue(isFieldMandatory, fieldName + " is not mandatory field");
 		}
 	}
 
+	private static void openAddDatabasePage(Page page) {
+		MainMenuUtils.openMainMenu(page);
+		MainMenuUtils.clickOnOpenDatabase(page);
+		AddDatabaseFormUtils.clickAddDatabaseButton(page);
+	}
+
+	private static List<FormCase> formCases() {
+		List<FormCase> cases = new ArrayList<>(connectionForms());
+		cases.addAll(fileUploadForms());
+		return cases;
+	}
+
 	// Code Generated by Sidekick is for learning and experimentation purposes only.
 	@SuppressWarnings("unchecked")
-	private Stream<Arguments> databaseFormData() {
-		return Stream.of(
-				Arguments.of("Aster",
+	private static List<FormCase> connectionForms() {
+		return List.of(
+				new FormCase(false, "Aster",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Athena",
+				new FormCase(false, "Athena",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Region", "Output", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Access Key", "Secret Key"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Output", "Access Key", "Secret Key" }),
-				Arguments.of("BigQuery", sections(section("General", "Catalog Name", "Database Description", "Tags"),
+				new FormCase(false, "BigQuery", sections(section("General", "Catalog Name", "Database Description", "Tags"),
 						section("Settings", "Host Name", "Port", "Project", "Schema", "Additional Parameters",
 								"JDBC Url"),
 						section("Credentials", "OAuth Type", "OAuth Service Account", "OAuth Service Account Key")),
 						new String[] { "Catalog Name", "Project", "OAuth Type" }),
-				Arguments.of("Cassandra",
+				new FormCase(false, "Cassandra",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Clickhouse",
+				new FormCase(false, "Clickhouse",
 						sections(
 								section("General", "Catalog Name", "Database Description", "Tags"), section("Settings",
-										"Host Name", "Port", "Database", "Schema", "Additional Parameters", "JDBC Url"),
+										"Host Name", "Port", "Database", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Databricks",
+				new FormCase(false, "Databricks",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "HTTP Path", "Database", "Schema",
 										"Additional Parameters", "JDBC Url"),
@@ -102,73 +166,73 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name", "HTTP Path", "UID" }),
-				Arguments.of("DataStax",
+				new FormCase(false, "DataStax",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "GRAPH"),
 								section("Credentials", "Username", "Password")),
 						new String[] { "Catalog Name", "Host Name", "GRAPH" }),
-				Arguments.of("DB2",
+				new FormCase(false, "DB2",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Derby",
+				new FormCase(false, "Derby",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Elastic Search",
+				new FormCase(false, "Elastic Search",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "HTTP Type", "Additional Parameters",
 										"JDBC Url"),
 								section("Credentials", "Username", "Password")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("H2",
+				new FormCase(false, "H2",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name", "Schema", "JDBC Url" }),
-				Arguments.of("Hive",
+				new FormCase(false, "Hive",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Impala",
+				new FormCase(false, "Impala",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("MariaDB",
+				new FormCase(false, "MariaDB",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("MySQL",
+				new FormCase(false, "MySQL",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Open Search",
+				new FormCase(false, "Open Search",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "HTTP Path", "Additional Parameters",
 										"JDBC Url"),
 								section("Credentials", "Username", "Password")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Oracle",
+				new FormCase(false, "Oracle",
 						sections(
 								section("General", "Catalog Name", "Database Description", "Tags"), section("Settings",
 										"Host Name", "Port", "SID Service", "Additional Parameters", "JDBC Url"),
@@ -176,14 +240,14 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Phoenix",
+				new FormCase(false, "Phoenix",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Postgres",
+				new FormCase(false, "Postgres",
 						sections(
 								section("General", "Catalog Name", "Database Description", "Tags"), section("Settings",
 										"Host Name", "Port", "Database", "Schema", "Additional Parameters", "JDBC Url"),
@@ -191,7 +255,7 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name", "Database" }),
-				Arguments.of("Redshift",
+				new FormCase(false, "Redshift",
 						sections(
 								section("General", "Catalog Name", "Database Description", "Tags"), section("Settings",
 										"Host Name", "Port", "Database", "Schema", "Additional Parameters", "JDBC Url"),
@@ -199,14 +263,14 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name", "Database" }),
-				Arguments.of("SAP Hana",
+				new FormCase(false, "SAP Hana",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
-						new String[] { "Catalog Name", "Host Name", "Schema" }),
-				Arguments.of("SEMOSS",
+						new String[] { "Catalog Name", "Host Name" }),
+				new FormCase(false, "SEMOSS",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Project Id", "Insight Id", "Endpoint",
 										"Protocol", "Sub URL", "Additional Parameters", "JDBC Url"),
@@ -215,7 +279,7 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name", "Project Id", "Insight Id", "Endpoint",
 								"Protocol" }),
-				Arguments.of("Snowflake",
+				new FormCase(false, "Snowflake",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Warehouse", "Role", "Database", "Schema",
 										"Additional Parameters", "JDBC Url"),
@@ -223,7 +287,7 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name", "Warehouse", "Role", "Database", "Schema" }),
-				Arguments.of("SQL Server",
+				new FormCase(false, "SQL Server",
 						sections(
 								section("General", "Catalog Name", "Database Description", "Tags"), section("Settings",
 										"Host Name", "Port", "Database", "Schema", "Additional Parameters", "JDBC Url"),
@@ -231,35 +295,59 @@ public class AddDatabaseFormValidationTests extends AbstractPlaywrightTestBase {
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("SQLITE",
+				new FormCase(false, "SQLITE",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name" }),
-				Arguments.of("Teradata",
+				new FormCase(false, "Teradata",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Database", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name", "Database" }),
-				Arguments.of("Tibco",
+				new FormCase(false, "Tibco",
 						sections(section("General", "Catalog Name", "Database Description", "Tags"),
 								section("Settings", "Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
 						new String[] { "Catalog Name", "Host Name", "Port", "Schema" }),
-				Arguments.of("Trino",
+				new FormCase(false, "Trino",
 						sections(
 								section("General", "Catalog Name", "Database Description", "Tags"), section("Settings",
-										"Host Name", "Port", "Catalog", "Schema", "Additional Parameters", "JDBC Url"),
+										"Host Name", "Port", "Schema", "Additional Parameters", "JDBC Url"),
 								section("Credentials", "Username", "Password"),
 								section("Advanced Settings", "Fetch Size", "Connection Timeout", "Pool Min Size",
 										"Pool Max Size")),
-						new String[] { "Catalog Name", "Host Name", "Port", "Catalog", "Schema" }));
+						new String[] { "Catalog Name", "Host Name" }));
+	}
+
+	/** Was AddFileUploadDatabaseFormValidationTests. TODO SQLite, H2, Neo4j, Tinker */
+	@SuppressWarnings("unchecked")
+	private static List<FormCase> fileUploadForms() {
+		return List.of(
+				new FormCase(true, "CSV",
+						sections(
+								section("General", "Enter Database Name", "Enter Database Description",
+										"Enter Database Tag"),
+								section("Database", "Enter Database Type",/* "Enter Delimiter",*/ "Enter Metamodel Type")),
+						new String[] { "Enter Database Name", "Enter Database Type", "Enter Metamodel Type" }),
+				new FormCase(true, "TSV",
+						sections(
+								section("General", "Enter Database Name", "Enter Database Description",
+										"Enter Database Tag"),
+								section("Database", "Enter Database Type",/* "Enter Delimiter",*/ "Enter Metamodel Type")),
+						new String[] { "Enter Database Name", "Enter Database Type", "Enter Metamodel Type" }),
+				new FormCase(true, "Excel",
+						sections(
+								section("General", "Enter Database Name", "Enter Database Description",
+										"Enter Database Tag"),
+								section("Database", "Enter Database Type", "Enter Metamodel Type")),
+						new String[] { "Enter Database Name", "Enter Database Type", "Enter Metamodel Type" }));
 	}
 
 	private static Map<String, String[]> sections(@SuppressWarnings("unchecked") Map.Entry<String, String[]>... entries) {

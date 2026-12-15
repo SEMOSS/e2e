@@ -3,12 +3,12 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
-import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
+import aicore.pages.base.CommonSelectors;
 import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
@@ -19,8 +19,8 @@ import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogFilterPageUtils;
 import aicore.utils.CommonUtils;
+import aicore.utils.Steps;
 import aicore.utils.StoragePageUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
 
@@ -31,30 +31,24 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 	void setup(@PWPage Page page) {
 		loginNativeAdmin(page);	
 		openModelPage(page);
-	    clickAddModelButton(page);
+	    ModelPageUtils.clickAddModelButton(page);
 	    AddModelFormUtils.selectModelType(page, "OpenAI");
 	    AddModelFormUtils.selectModel(page, "GPT-4.1");	
 		modelCatalogName = "GPT Model" + CommonUtils.getTimeStampName();
 		AddModelFormUtils.enterCatalogName(page, modelCatalogName);
 		AddModelFormUtils.enterOpenAIKey(page, "Test@1234");
 		AddModelFormUtils.clickOnCreateModelButton(page);
-		clickOnCopyCatalogId(page);
+		ModelPageUtils.clickCopyModelId(page);
 		verifyModelTitle(page, modelCatalogName);
 
 		
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-	    CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelCatalogName);
+	    CommonUtils.deleteCatalogForCleanup(page, modelCatalogName);
 	    logout(page);
 	}
 	
-	private void clickAddModelButton(Page page) {
-	    Locator addModelButton = page.getByTestId("engineIndex-add-Model-btn");
-	    addModelButton.waitFor(
-	            new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-	    addModelButton.click();
-	}
 	
 	private void openModelPage(Page page) {
 		
@@ -63,12 +57,6 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 	    MainMenuUtils.clickOnOpenModel(page);
 	}
 	
-    private void clickOnCopyCatalogId(Page page) {
-	        Locator copyCatalogIdButton = page.getByTestId("engineHeader-copy-Model-id-btn");
-	        copyCatalogIdButton.waitFor(
-	                new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-	        copyCatalogIdButton.click();
-	    }
 	
 	
 	private void verifyModelTitle(Page page, String modelTitle) {
@@ -107,7 +95,7 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 	            Map.of("FILTER_CATEGORY", "Domain", "FILTER_VALUE", "SAP, AI"),
 	            Map.of("FILTER_CATEGORY", "Tag", "FILTER_VALUE", "embeddings, Test1"),
 	            Map.of("FILTER_CATEGORY", "Data Classification", "FILTER_VALUE", "IP"),
-	            Map.of("FILTER_CATEGORY", "Data Restrictions", "FILTER_VALUE", "IP ALLOWED"));
+	            Map.of("FILTER_CATEGORY", "Data Restrictions", "FILTER_VALUE", "IP Allowed"));
 
 	    for (Map<String, String> filter : filters) {
 	        String[] filterValues = filter.get("FILTER_VALUE").split(",\\s*");
@@ -178,19 +166,36 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 	}
 	
 	private void verifyDeleteToastMessage(Page page, String expectedToastMessage) {
-	    String actualMessage = page.locator("//li[@data-type='success']").first().textContent().trim();
+	    String actualMessage = page.locator(CommonSelectors.SUCCESS_TOAST_XPATH).first().textContent().trim();
 	    Assertions.assertEquals(expectedToastMessage, actualMessage, "Delete message doesn't match");
 	}
 	
+	/**
+	 * One model for every check on the model catalog page (was 4 tests, each creating the same model). The metadata
+	 * is edited once with everything the card and filter checks need (the card test used to add the same two tags on
+	 * its own). Then the card content, the filters and bookmark, the access status, and the delete pop-up, which
+	 * deletes the model and so comes last. The first failing section ends the test.
+	 */
 	@Test
-    public void ViewAndValidateFilterFunctionality_test(@PWPage Page page){
-	
-		EditMetadataPageUtils.clickEditIcon(page);
-		addTags(page, "embeddings, Test1");
-		enterDomains(page, "SAP, AI");
-		selectDataClassifications(page, "IP, PHI");
-		selectDataRestrictions(page, "IP ALLOWED, PHI ALLOWED");
-		EditMetadataPageUtils.clickOnSubmit(page);
+	@DisplayName("Model catalog page: card content, filters and bookmark, private to global access status, and delete from the card")
+	public void viewExistingModelOnCatalogPage_test(@PWPage Page page) {
+		Steps.run(
+				Steps.step("Edit metadata", () -> {
+					EditModelPageUtils.getCatalogID(page);
+					EditMetadataPageUtils.clickEditIcon(page);
+					addTags(page, "embeddings, Test1");
+					enterDomains(page, "SAP, AI");
+					selectDataClassifications(page, "IP, PHI");
+					selectDataRestrictions(page, "IP Allowed, PHI Allowed");
+					EditMetadataPageUtils.clickOnSubmit(page);
+				}),
+				Steps.step("Content of catalog card", () -> validateContentOfCatalogCard(page)),
+				Steps.step("Filters and bookmark", () -> viewAndValidateFilterFunctionality(page)),
+				Steps.step("Access status", () -> validateAccessOfModelCatalog(page)),
+				Steps.step("Delete from the catalog card", () -> deleteAndValidateContentOfCatalogCard(page)));
+	}
+
+	private void viewAndValidateFilterFunctionality(Page page) {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
@@ -198,10 +203,9 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		CatalogFilterPageUtils.clickOnBookmark(page, modelCatalogName);
 		verifyCatalogInBookmarkedSection(page, modelCatalogName);
 		CatalogFilterPageUtils.clickOnUnbookmark(page, modelCatalogName);
-		}
+	}
 
-	@Test
-    public void ValidateaccessOfModelCatalog_test(@PWPage Page page){
+	private void validateAccessOfModelCatalog(Page page) {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
@@ -213,35 +217,27 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
-		verifyEngineAccessStatusOnTooltip(page, "Global");		
+		verifyEngineAccessStatusOnTooltip(page, "Global");
 	}
 
-	@Test
-    public void ValidateContentofCatalogCard_test(@PWPage Page page){
-		
-		EditModelPageUtils.getCatalogID(page);
-		EditMetadataPageUtils.clickEditIcon(page);
-		addTags(page, "embeddings, Test1");
-		EditMetadataPageUtils.clickOnSubmit(page);
+	private void validateContentOfCatalogCard(Page page) {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
 		EditModelPageUtils.validateIDisDisplayedOnCatalogCard(page);
 		verifyTagNamesDisplayedOnCard(page, "embeddings, Test1", "Model");
 		verifyTagNamesDisplayedOnCard(page, "embeddings, Test1", "Model");
-		verifyIconsVisibleOnCatalogCard(page, List.of("lock", "bookmark", "view logs dashboard", "delete"));	
+		// the "View Logs Dashboard" card icon was removed from the UI
+		verifyIconsVisibleOnCatalogCard(page, List.of("lock", "bookmark", "delete"));
 	}
-	
-	
-	@Test
-    public void DeletedAndValidateContentofCatalogCard_test(@PWPage Page page){
-		
-		EditModelPageUtils.getCatalogID(page);
+
+	private void deleteAndValidateContentOfCatalogCard(Page page) {
 		openModelPage(page);
 		EditModelPageUtils.searchModelCatalog(page, modelCatalogName);
 		verifyModelDisplayed(page, modelCatalogName);
-		EditModelPageUtils.clickOnCatalogCardOption(page, "Delete Engine");
-		EditModelPageUtils.getDeleteConfirmationMessage(page);
+		EditModelPageUtils.clickOnCatalogCardOption(page, "Delete");
+		Assertions.assertEquals("Are you sure you want to delete this model? This action cannot be undone.",
+				EditModelPageUtils.getDeleteConfirmationMessage(page), "Incorrect confirmation message");
 		verifyDeleteConfirmationEngineName(page, modelCatalogName);
 		EditModelPageUtils.isEngineIdVisibleOnDeleteConfirmation(page);
 		EditModelPageUtils.isButtonVisibleOnDeleteConfirmation(page, "Cancel");
@@ -249,7 +245,4 @@ public class ViewExistingModelOnCatalogPage extends AbstractPlaywrightTestBase {
 		StoragePageUtils.clickOnButton(page, "Delete");
 		verifyDeleteToastMessage(page, "Successfully deleted " + modelCatalogName);
 	}
-	
-	
 }
-	

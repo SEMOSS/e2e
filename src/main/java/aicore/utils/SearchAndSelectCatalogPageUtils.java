@@ -12,7 +12,7 @@ public class SearchAndSelectCatalogPageUtils {
 
 	public static void searchCatalog(Page page, String catalogName) {
 		page.getByTestId("search-bar").click();
-		page.getByTestId("search-bar").fill(catalogName);
-		page.waitForTimeout(300);
+		// waits for the list request with this search (the box is debounced)
+		CatalogPageUtils.fillCatalogSearch(page, page.getByTestId("search-bar"), catalogName);
 	}
 }

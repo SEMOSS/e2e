@@ -12,33 +12,34 @@ import org.apache.logging.log4j.Logger;
 import com.microsoft.playwright.Keyboard;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.TimeoutError;
+import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.AriaRole;
-import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
-import aicore.utils.AICorePageUtils;
+import aicore.pages.base.CommonSelectors;
 import aicore.utils.CommonUtils;
+import aicore.utils.waitLayer.Waits;
+import com.microsoft.playwright.TimeoutError;
+import aicore.utils.AICorePageUtils;
 
 public class NotebookPageUtils {
 
 	private static final Logger logger = LogManager.getLogger(NotebookPageUtils.class);
 
-	private static final String NOTEBOOK_OPTION_XPATH = "//div[contains(@class,'flexlayout__border_button')][@title='Notebooks']";
 	private static final String CODE_ENTER_TEXTAREA = "//div[@class='view-lines monaco-mouse-cursor-text']";
 	private static final String QUERY_CODE_RUN_OUTPUT_XPATH = "//pre[text()='{codeOutput}']";
-	private static final String IMPORT_DATA_OPTIONS_XPATH = "//div[text()='{optionName}']";
 
 	private static final String SELECT_DATABASE_DROPDOWN_XPATH = "//button[@role='combobox']";
-	private static final String SELECT_ALL_COLUMNS_XPATH = "//table[contains(@class,'caption-bottom')]//thead//button[@role='checkbox']";
+	private static final String SELECT_ALL_COLUMNS_XPATH = "//label[starts-with(normalize-space(),'Select all')]/preceding-sibling::button[@role='checkbox']";
 
 	private static final String EDIT_IMPORTED_DATA_CELL_BUTTON_XPATH = "//button[text()='Edit']";
 	private static final String UPDATE_CELL_BUTTON_XPATH = "//button[@type='submit']";
-	private static final String LIST_OF_COLUMN_NAMES_XPATH = "//table[contains(@class,'caption-bottom')]//tbody//tr//td[1]//span";
+	private static final String LIST_OF_COLUMN_NAMES_XPATH = "//section[contains(@aria-label,' columns')]//tbody//tr//td[1]//label";
 
 	private static final String IMPORT_BUTTON_XPATH = "//button[@type='submit' and normalize-space()='Import']";
-	private static final String FRAME_CSS = "input[value*='FRAME_']";
-	private static final String DELETE_CELL_DATA_XAPTH = "//button[@title='Delete cell']";
+	private static final String DELETE_CELL_DATA_XAPTH = "//button[@aria-label='Delete cell']";
+	private static final String CELL_ACTIONS_LABEL = "Cell actions";
+	private static final String DELETE_CELL_MENU_ITEM = "Delete Cell";
 	private static final String OUTPUT_TABLE = "//table";
 	private static final String JSON_BODY_FIELD_VALUE_XPATH = "//span[contains(@class,'text-destructive') and contains(., '{fieldValue}')]";
 	private static final String SELECT_TYPE_DROPDOWN_XPATH = "//button[span[text()='{type}']]";
@@ -46,24 +47,20 @@ public class NotebookPageUtils {
 	
 	private static final String TOTAL_COUNT_OF_ROWS_XPATH = "(//span[contains(text(),'This is a preview of ingested data')])[1]";
 	
-	private static final String DEFAULT_LANGUAGE_XPATH = "//button[@role='combobox' and .//title[text()='Python']]";
 	
-	private static final String OUTPUT_XPATH = "//pre[text()='{Output}']";
 	private static final String PYTHON_OUTPUT_XPATH = "//pre[text()='{codeOutput}']";
-	private static final String NOTEBOOK_NAME_XPATH = "//span[text()='Notebook']/following::li//span[text()='{notebookName}']";
+	private static final String NOTEBOOK_NAME_XPATH = "//li//span[normalize-space()='{notebookName}']";
 	private static final String QUERY_OUTPUT_COLUMN_XPATH = "//th[text()='{queryLocator}']";
 	private static final String QUERY_OUTPUT_FIELD_XPATH = "//td[text()='{valueLocator}']";
 	private static final String QUERY_CODE_RUN_NULL_OUTPUT_XPATH = "//tbody//td[contains(text(),'There was an issue generating a preview.')]";
 	private static final String CHECK_DEFAULT_OPERATOR_XPATH = "(//span[text()='{operator}'])";
 	private static final String CHANGE_DEFAULT_OPERATOR_XPATH = "//div[@role='option']//span[text()='{operator}']";
 	private static final String COLOUMN_SELECTOR_XPATH = "//button[@role='combobox']//span[text()='Select Header']";
-	private static final String COLOUMN_INPUT_SELECTOR_XPATH = "(//div[@title='Select Header']//input)";
 	private static final String COLOUMN_OPTION_SELECTOR_XPATH = "//div[@role='option']//span[text()='{operator}']";
 	private static final String OPERATOR_SELECTOR_XPATH = ".//button[@role='combobox' and @data-slot='select-trigger']";
 
 	private static final String DATA_SELECTOR_XPATH = "//span[text()='{selectValue}']/parent::label//button";
 	private static final String DATA_LIST_ITEM_SELECTOR_XPATH = "(//li[text()='{value}'])";
-	private static final String DATA_SPAN_SELECTOR_XPATH = "(//label[text()='Select Data']/..//div//div[@role='button']//span)";
 	private static final String RULE_BUTTON_XPATH = "//button[contains(normalize-space(),'{buttonName}')]";
 	private static final String FILTER_SELECT_FRAME_BLOCK_XPATH = "//input[@title='Set Frame Variable Name']";
 	private static final String FILTER_SELECT_DATABASE_BLOCK_XPATH = "//div[@title ='Select Database']";
@@ -73,83 +70,80 @@ public class NotebookPageUtils {
 	private static final String PROGRESS_BAR_READ_IN_FIELD_XPATH = "(//label[contains(text(),'Select Unique ID')]/../div//div//span)[1]";
 	private static final String READ_RECORD_XPATH = "//p[contains(text(),'[DIABETES_UNIQUE_ROW_ID] : {uniqueId}')]";
 	private static final String NOTEBOOK_SEARCH_TEXT = "Search";
-	private static final String DELETE_DIALOG_BOX_XPATH = "//p/ancestor::div[@role='dialog']";
-	private static final String DELETE_DIALOG_BOX_DELETE_BUTTON_XPATH = "//button[text()='Delete']";
-	private static final String NOTEBOOK_MENU_BUTTON_XPATH = "//p[text()='{NOTEBOOK_NAME}']/../div//div//button";
-	private static final String NOTEBOOK_MENU_DUPLICATE_BUTTON_XPATH = "//span[text()='{notebookName}']/following::div//button[@title='Duplicate']";
-	private static final String NOTEBOOK_MENU_DELETE_BUTTON_XPATH = "//span[normalize-space()='{notebookName}']/following::div//button[@title='Delete']";
-	private static final String NOTEBOOK_LIST_XPATH = "//li//span[text()='{NotebookName}']";
+	private static final String DELETE_DIALOG_BOX_XPATH = CommonSelectors.DIALOG_CONTENT_XPATH + "//p";
+	private static final String DELETE_DIALOG_BOX_DELETE_BUTTON_XPATH = CommonSelectors.DIALOG_CONTENT_XPATH + "//button[normalize-space()='Delete']";
+	private static final String NOTEBOOK_MENU_DUPLICATE_BUTTON_XPATH = "//li[.//span[normalize-space()='{notebookName}']]//button[@aria-label='Duplicate notebook']";
+	private static final String NOTEBOOK_MENU_DELETE_BUTTON_XPATH = "//li[.//span[normalize-space()='{notebookName}']]//button[@aria-label='Delete notebook']";
+	private static final String NOTEBOOK_LIST_XPATH = "//li//span[normalize-space()='{NotebookName}']";
 	private static final String UNIQUE_ROW_ID_FIELD_XPATH = "//div[@class='relative']//button//*[name()='svg'][contains(@class,'lucide-chevron-down')]";
-	private static final String TRANSFORMATION_OPTIONS_XPATH = "//li[@value='{optionName}']";
-	private static final String TRANSFORMATION_TIMESTAMP_INCLUDE_CHECKBOX_XPATH = "//p[text()='Include time']";
 	private static final String NOTEBOOK_MOUSE_HOVER_ABOVE_THE_CELL_XPATH = "//div[contains(@class,'MuiPaper-elevation MuiPaper-rounded')]//div[@title='Database Not Editable']";
-	private static final String DROPDOWN_BUTTON_XPATH = "//label[text()='{dropdownName}']/..//button";
-	private static final String RUN_CELL_OPTION_XPATH = "//button[@title='Run cell']";
-	private static final String RUN_CELL_LOADING_ICON_XPATH = "//button[@title='Run cell']//*[name()='svg'][@aria-label='Loading']";
+	private static final String RUN_CELL_OPTION_XPATH = "//button[@aria-label='Run cell']";
+	private static final String RUN_CELL_LOADING_ICON_XPATH = RUN_CELL_OPTION_XPATH + "//*[name()='svg'][@aria-label='Loading']";
+	private static final int RUN_CELL_LOADING_APPEAR_TIMEOUT = 5000;
+	/** the Spinner component's svg */
+	private static final String LOADING_ICON_CSS = "svg[aria-label='Loading']";
+	/** Content of each notebook cell (id notebook-cell-{queryId}-{cellId}-card-content) */
+	private static final String RUN_ALL_CELLS_LABEL = "Run all cells";
+	/** label of the multi-select column field in transformation cells such as Uppercase */
+	private static final String TRANSFORMATION_COLUMNS_FIELD_LABEL = "Columns";
 	private static final String CELL_XPATH = "//div[contains(@id,'notebook-cell')]";
 	private static final String NOTEBOOK_SELECT_HEADER_XPATH = "//div[@role='option']//span[text()='{selectHeader}']";
-	private static final String CONFIRM_DUPLICATE_NOTEBOOK_XPATH = "//button[text()='Duplicate']";
+	private static final String CONFIRM_DUPLICATE_NOTEBOOK_XPATH = CommonSelectors.DIALOG_CONTENT_XPATH + "//button[normalize-space()='Duplicate']";
 	private static final String RUN_CELL_LOADER_XPATH = "//button//*[name()='svg'][contains(@class,'lucide-loader-circle')]";
 	private static final String PREVIEW_APP_BUTTON_XPATH = "//span[text()='{buttonName}']/parent::button";
 	private static final String CREATE_NEW_NOTEBOOK_TEXT = "Create new notebook";
+	/** aria-labels of the add-cell toolbar buttons below each notebook cell */
+	private static final String ADD_CELL_DATA_FILTERS_LABEL = "Data Filters";
+	private static final String ADD_CELL_TRANSFORMATION_LABEL = "Transformation";
+	/** from the selected cell card up to the cell wrapper that also holds its add-cell toolbar */
+	private static final String CURRENT_CELL_WRAPPER_XPATH = "xpath=../..";
 
 	private static final String LANGUAGE_TRIGGER_XPATH = "//button[@role='combobox']";
 
-	private static final String NEW_QUERY_DIALOG_XPATH = 
-		    "//div[@role='dialog'][.//h2[text()='New Query']][not(@aria-hidden='true')]";
 
 	
-	private static final String QUERY_ID_INPUT_XPATH = "//label[text()='Id']/following-sibling::input";
-	private static final String QUERY_SUBMIT_BUTTON_XPATH = "//button[text()='Submit']";
+	private static final String QUERY_SUBMIT_BUTTON_XPATH = CommonSelectors.DIALOG_CONTENT_XPATH + "//button[normalize-space()='Create']";
+	private static final String NOTEBOOK_NAME_LABEL = "Notebook Name";
+	private static final String NOTEBOOK_LIST_XPATH_MAIN = "//li//span[text()='{NotebookName}']";
+	private static final String QUERY_SUBMIT_BUTTON_XPATH_MAIN = "//button[text()='Submit']";
 
 	
 	public static void clickOnNotebooksOption(Page page) {
 		logger.info("Starting: clickOnNotebooksOption");
-		Locator locator = page.locator(NOTEBOOK_OPTION_XPATH);
-		AICorePageUtils.waitFor(locator);
-		locator.click();
+		Waits.waitForPageLoad(page);
+		AppWorkbenchUtils.openPanel(page, AppWorkbenchUtils.NOTEBOOKS_PANEL);
 		logger.info("Completed: clickOnNotebooksOption");
-	}
-
-	public static void openNotebooksPanelIfClosed(Page page) {
-		logger.info("Starting: openNotebooksPanelIfClosed");
-		Locator createButton = page.getByTitle(CREATE_NEW_NOTEBOOK_TEXT);
-		try {
-			AICorePageUtils.waitFor(createButton, 5000);
-		} catch (TimeoutError e) {
-			clickOnNotebooksOption(page);
-		}
-		logger.info("Completed: openNotebooksPanelIfClosed");
 	}
 
 	public static void clickOnCreateNewNotebook(Page page) {
 		logger.info("Starting: clickOnCreateNewNotebook");
-		Locator locator = page.getByTitle(CREATE_NEW_NOTEBOOK_TEXT);
-		AICorePageUtils.waitFor(locator);
+		Waits.waitForPageLoad(page);
+		Locator locator = page.getByLabel(CREATE_NEW_NOTEBOOK_TEXT, new Page.GetByLabelOptions().setExact(true));
+		Waits.waitForElementClickable(locator);
 		locator.click();
 		logger.info("Completed: clickOnCreateNewNotebook");
 	}
 
 	public static void enterQueryName(Page page, String queryName) {
 	    logger.info("Starting: enterQueryName with value '{}'", queryName);
-	    Locator queryTextbox = newQueryDialog(page).locator("input").first();
-	    AICorePageUtils.waitFor(queryTextbox);
-	    queryTextbox.fill(queryName);
+	    Locator queryTextbox = page.locator(CommonSelectors.DIALOG_CONTENT_XPATH).getByLabel(NOTEBOOK_NAME_LABEL);
+	    Waits.waitForElementVisible(queryTextbox);
+	    queryTextbox.click(new Locator.ClickOptions().setForce(true));
+	    queryTextbox.focus();
+	    page.keyboard().type(queryName);
 	    logger.info("Entered value: {}", queryTextbox.inputValue());
 	    logger.info("Completed: enterQueryName");
-	}
-
-	private static Locator newQueryDialog(Page page) {
-	    return page.locator("[role='dialog']").filter(new Locator.FilterOptions().setHasText("New Query")).last();
 	}
 
 
 	
 	public static void clickOnQuerySubmitButton(Page page) {
 	    logger.info("Starting: clickOnQuerySubmitButton");
-	    Locator submitButton = newQueryDialog(page).locator("xpath=." + QUERY_SUBMIT_BUTTON_XPATH);
-	    AICorePageUtils.waitFor(submitButton);
-	    submitButton.click();
+	    Locator submitButton = page.locator(QUERY_SUBMIT_BUTTON_XPATH).first();
+	    Waits.waitForElementVisible(submitButton);
+	    submitButton.click(new Locator.ClickOptions().setForce(true));
+	    // wait for the dialog to close, so a following "Create new notebook" click opens a fresh one
+	    Waits.waitForElementHidden(page.locator(CommonSelectors.DIALOG_CONTENT_XPATH));
 	    logger.info("Completed: clickOnQuerySubmitButton");
 	}
 
@@ -158,7 +152,7 @@ public class NotebookPageUtils {
 	    logger.info("Starting: enterCodeInQuery");
 	    code = code.replace("\\n", "\n");
 	    Locator cell = page.locator(CODE_ENTER_TEXTAREA).first();
-	    AICorePageUtils.waitFor(cell);
+	    Waits.waitForElementVisible(cell);
 	    cell.scrollIntoViewIfNeeded();
 	    cell.click(new Locator.ClickOptions().setForce(true));
 	    page.keyboard().insertText(code);
@@ -170,13 +164,13 @@ public class NotebookPageUtils {
 		logger.info("Starting: mouseHoverOnNotebookHiddenOptions");
 		if (!page.getByTestId("data-key-pair").isVisible()) {
 			Locator cell = page.locator(CODE_ENTER_TEXTAREA).first();
-			AICorePageUtils.waitFor(cell);
+			Waits.waitForElementVisible(cell);
 			CommonUtils.moveMouseToCenterWithMargin(page, cell, 60, 20);
 		} else {
 			page.setViewportSize(1350, 650);
 			Locator dataKeyPair = page.getByTestId("data-key-pairtype").nth(0);
 			dataKeyPair.scrollIntoViewIfNeeded();
-			AICorePageUtils.waitFor(dataKeyPair);
+			Waits.waitForElementVisible(dataKeyPair);
 			dataKeyPair.hover();
 			CommonUtils.moveMouseToCenterWithMargin(page, dataKeyPair, 65, 30);
 		}
@@ -186,36 +180,30 @@ public class NotebookPageUtils {
 	public static void clickOnHiddenNotebookOption(Page page, String optionName) {
 		logger.info("Starting: clickOnHiddenNotebookOption with optionName '{}'", optionName);
 		Locator option = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(optionName));
-		AICorePageUtils.waitFor(option);
+		Waits.waitForElementClickable(option);
 		option.click();
 		logger.info("Completed: clickOnHiddenNotebookOption");
 	}
 	
-	public static void clickOnHiddenNotebookOptionForCurrentCell(Page page, String optionName) {
-		logger.info("Starting: clickOnHiddenNotebookOption with optionName '{}'", optionName);
-		Locator option = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(optionName));
-		AICorePageUtils.waitFor(option);
-		option.click();
-		logger.info("Completed: clickOnHiddenNotebookOption");
-	}
 
 
 
 	public static void selectHiddenOptionDropdown(Page page, String optionName) {
 	    logger.info("Starting: selectHiddenOptionDropdown with optionName '{}'", optionName);
 	    Locator option = page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName(optionName));
-	    AICorePageUtils.waitFor(option);
+	    Waits.waitForElementClickable(option);
 	    option.click();
 	    logger.info("Completed: selectHiddenOptionDropdown");
 	}
 
 	public static void selectDatabaseFromDropdown(Page page, String databaseName) {
 		logger.info("Starting: selectDatabaseFromDropdown with databaseName '{}'", databaseName);
+		Waits.waitForPageLoad(page);		
 		Locator selectDatabaseDropdown = page.locator(SELECT_DATABASE_DROPDOWN_XPATH).last();
-		AICorePageUtils.waitFor(selectDatabaseDropdown);
+		Waits.waitForElementClickable(selectDatabaseDropdown);
 		selectDatabaseDropdown.click();
 		Locator option = page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(databaseName));
-		AICorePageUtils.waitFor(option);
+		Waits.waitForElementClickable(option);
 		option.click();
 		logger.info("Completed: selectDatabaseFromDropdown");
 	}
@@ -223,8 +211,8 @@ public class NotebookPageUtils {
 
 	public static void selectAllColumns(Page page) {
 		logger.info("Starting: selectAllColumns");
-		Locator checkbox = page.locator("button[role='checkbox']").first();
-		AICorePageUtils.waitFor(checkbox);
+		Locator checkbox = page.locator(SELECT_ALL_COLUMNS_XPATH).first();
+		Waits.waitForElementClickable(checkbox);
 		checkbox.click();
 		logger.info("Completed: selectAllColumns");
 	}
@@ -235,7 +223,7 @@ public class NotebookPageUtils {
 		logger.info("Starting: clickOnImportButton");
 		Locator importButtonLocator = page.locator(IMPORT_BUTTON_XPATH);
 		importButtonLocator.scrollIntoViewIfNeeded();
-		AICorePageUtils.waitFor(importButtonLocator);
+		Waits.waitForElementClickable(importButtonLocator);
 		importButtonLocator.click();
 		logger.info("Completed: clickOnImportButton");
 	}
@@ -244,7 +232,7 @@ public class NotebookPageUtils {
 	public static void clickOnEditButtonForImportedDataCell(Page page) {
 		logger.info("Starting: clickOnEditButtonForImportedDataCell");
 		Locator editButton = page.locator(EDIT_IMPORTED_DATA_CELL_BUTTON_XPATH);
-		AICorePageUtils.waitFor(editButton);
+		Waits.waitForElementVisible(editButton);
 		if (!editButton.isVisible()) {
 			logger.error("Edit button for imported data cell is not visible");
 			throw new AssertionError("Edit button for imported data cell is not visible");
@@ -255,8 +243,10 @@ public class NotebookPageUtils {
 
 	public static void uncheckColumnFromSelectedColumns(Page page, String columnName) {
 		logger.info("Starting: uncheckColumnFromSelectedColumns with columnName '{}'", columnName);
-		Locator checkbox = page.locator("#checkbox-" + columnName + "-0");
-		AICorePageUtils.waitFor(checkbox);
+		// each query builder column checkbox is labelled by its column name
+		Locator checkbox = page.locator(CommonSelectors.DIALOG_CONTENT_XPATH).getByRole(AriaRole.CHECKBOX,
+				new Locator.GetByRoleOptions().setName(columnName).setExact(true));
+		Waits.waitForElementClickable(checkbox);
 		checkbox.click();
 		logger.info("Completed: uncheckColumnFromSelectedColumns");
 	}
@@ -264,7 +254,7 @@ public class NotebookPageUtils {
 	public static void clickOnUpdateCellButton(Page page) {
 		logger.info("Starting: clickOnUpdateCellButton");
 		Locator updateButton = page.locator(UPDATE_CELL_BUTTON_XPATH);
-		AICorePageUtils.waitFor(updateButton);
+		Waits.waitForElementVisible(updateButton);
 		if (!updateButton.isVisible()) {
 			logger.error("Update cell button is not visible");
 			throw new AssertionError("Update cell button is not visible");
@@ -277,20 +267,20 @@ public class NotebookPageUtils {
 	public static void deleteFirstCell(Page page) {
 	    logger.info("Starting: deleteFirstCell");
 	    Locator firstCell = page.locator(CELL_XPATH).first();
-	    AICorePageUtils.waitFor(firstCell);
+	    Waits.waitForElementVisible(firstCell);
 	    firstCell.hover();
 	    Locator deleteIcon = page.locator(DELETE_CELL_DATA_XAPTH).first();
 	    if (deleteIcon.isVisible()) {
-	        deleteIcon.click();
+	    	deleteIcon.click();
 	    } else {
-	        // A narrow notebook panel hides the inline delete button; it is then in the cell's "More actions" menu
-	        Locator moreActions = page.getByTitle("More actions").first();
-	        AICorePageUtils.waitFor(moreActions);
-	        moreActions.click();
-	        Locator deleteOption = page.getByRole(AriaRole.MENUITEM,
-	                new Page.GetByRoleOptions().setName("Delete cell"));
-	        AICorePageUtils.waitFor(deleteOption);
-	        deleteOption.click();
+	    	// a narrow notebook moves the cell's buttons into its "Cell actions" menu
+	    	Locator cellActions = page.getByLabel(CELL_ACTIONS_LABEL, new Page.GetByLabelOptions().setExact(true)).first();
+	    	Waits.waitForElementClickable(cellActions);
+	    	cellActions.click();
+	    	Locator deleteItem = page.getByRole(AriaRole.MENUITEM,
+	    			new Page.GetByRoleOptions().setName(DELETE_CELL_MENU_ITEM).setExact(true));
+	    	Waits.waitForElementClickable(deleteItem);
+	    	deleteItem.click();
 	    }
 	    logger.info("Completed: deleteFirstCell");
 	}
@@ -301,11 +291,11 @@ public class NotebookPageUtils {
 	    logger.info("Starting: selectDatabaseType with databaseName '{}'", databaseName);
 	    Locator combobox = page.locator("button[role='combobox']").filter(
 	        new Locator.FilterOptions().setHasText(databaseName));
-	    AICorePageUtils.waitFor(combobox);
+	    Waits.waitForElementVisible(combobox);
 	    combobox.click();
 	    Locator option = page.getByRole(AriaRole.OPTION,
 	            new Page.GetByRoleOptions().setName(databaseName)).first();
-	    AICorePageUtils.waitFor(option);
+	    Waits.waitForElementClickable(option);
 	    option.click();
 	    logger.info("Completed: selectDatabaseType");
 	}
@@ -317,12 +307,30 @@ public class NotebookPageUtils {
 			block.hover();
 		}
 		Locator runCellButton = page.locator(RUN_CELL_OPTION_XPATH).first();
-		AICorePageUtils.waitFor(runCellButton);
+		Waits.waitForElementClickable(runCellButton);
 		runCellButton.click();
-		Locator checkCircle = page.locator(RUN_CELL_LOADING_ICON_XPATH);
-		AICorePageUtils.waitFor(checkCircle, WaitForSelectorState.ATTACHED);
-		page.waitForTimeout(500);
+		// the cell's output is rendered with the same update that clears the loading icon
+		waitForCellRunToFinish(page);
 		logger.info("Completed: clickOnRunCellButton");
+	}
+
+	/**
+	 * Waits for the loading spinner on the run buttons to go away. A fast run (e.g. a frame filter) can finish
+	 * before its spinner is ever seen, so the spinner appearing is only waited for briefly.
+	 */
+	private static void waitForCellRunToFinish(Page page) {
+		waitForLoadingIconToGo(page.locator(RUN_CELL_LOADING_ICON_XPATH));
+	}
+
+	private static void waitForLoadingIconToGo(Locator loadingIcons) {
+		Locator loadingIcon = loadingIcons.first();
+		try {
+			Waits.waitForElementAttached(loadingIcon, RUN_CELL_LOADING_APPEAR_TIMEOUT);
+		} catch (PlaywrightException e) {
+			logger.info("Cell finished before its loading icon was seen");
+		}
+		loadingIcon.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED)
+				.setTimeout(Waits.LONG_TIMEOUT));
 	}
 
 
@@ -330,7 +338,7 @@ public class NotebookPageUtils {
 	    logger.info("Starting: getFrameID");
 	    Locator frameInput = page.locator(
 	        "div[class*='border-primary'] input[title='Set frame variable name']");
-	    AICorePageUtils.waitFor(frameInput);
+	    Waits.waitForElementVisible(frameInput);
 	    String frameId = frameInput.inputValue().trim();
 
 	    logger.info("Completed: getFrameID - Frame ID: {}", frameId);
@@ -341,7 +349,7 @@ public class NotebookPageUtils {
 	public static List<String> getNotebookOutputTableHeader(Page page) {
 		logger.info("Starting: getNotebookOutputTableHeader");
 		Locator table = page.locator(OUTPUT_TABLE).first();
-		AICorePageUtils.waitFor(table);
+		Waits.waitForElementVisible(table);
 		Locator tableHeader = page.locator(OUTPUT_TABLE).last().locator("th");
 		List<String> result = tableHeader.allTextContents();
 		logger.info("Completed: getNotebookOutputTableHeader");
@@ -353,7 +361,7 @@ public class NotebookPageUtils {
 		logger.info("Starting: getTotalRowsFromPreviewCaption");
 		final String compilePattern = "Showing \\d+ of (\\d+)";
 		Locator previewCaption = page.locator(TOTAL_COUNT_OF_ROWS_XPATH);
-		AICorePageUtils.waitFor(previewCaption);
+		Waits.waitForElementVisible(previewCaption);
 		previewCaption.scrollIntoViewIfNeeded();
 		String captionText = previewCaption.textContent();
 		Pattern pattern = Pattern.compile(compilePattern);
@@ -372,7 +380,7 @@ public class NotebookPageUtils {
 	public static boolean isColumnUniqueByHeader(Page page, String headerName) {
 		logger.info("Starting: isColumnUniqueByHeader with headerName '{}'", headerName);
 		Locator table = page.locator(OUTPUT_TABLE).last();
-		AICorePageUtils.waitFor(table);
+		Waits.waitForElementVisible(table);
 		Locator headers = table.locator("th");
 		int columnCount = headers.count();
 		int targetColumnIndex = -1;
@@ -404,10 +412,10 @@ public class NotebookPageUtils {
 		public static void selectTypeFromDropdown(Page page, String type) {
 		logger.info("Starting: selectTypeFromDropdown with type '{}'", type);
 		Locator dropdownArrow = page.locator(SELECT_TYPE_DROPDOWN_XPATH.replace("{type}", type)).first();
-		AICorePageUtils.waitFor(dropdownArrow);
+		Waits.waitForElementClickable(dropdownArrow);
 		dropdownArrow.click();
 		Locator listboxOption = page.locator(SELECT_TYPE_LISTBOX_XPATH.replace("{type}", type));
-		AICorePageUtils.waitFor(listboxOption);
+		Waits.waitForElementClickable(listboxOption);
 		listboxOption.click();
 		logger.info("Completed: selectTypeFromDropdown");
 	}
@@ -416,7 +424,7 @@ public class NotebookPageUtils {
 	    logger.info("Starting: validateJsonFieldValue with fieldValue '{}'", fieldValue);
 	    Locator jsonNameLocator = page.locator(
 	        JSON_BODY_FIELD_VALUE_XPATH.replace("{fieldValue}", fieldValue));
-	    AICorePageUtils.waitFor(jsonNameLocator);
+	    Waits.waitForElementVisible(jsonNameLocator);
 	    String result = jsonNameLocator.textContent();
 	    logger.info("Completed: validateJsonFieldValue. Found value: '{}'", result);
 	    return result;
@@ -426,10 +434,10 @@ public class NotebookPageUtils {
 
 	public static void hoverAndClickOnCell(Page page) {
 		logger.info("Starting: hoverAndClickOnCell");
-		Locator cellLocator = page.getByTitle("Cell", new Page.GetByTitleOptions().setExact(true));
-		AICorePageUtils.waitFor(cellLocator);
+		Locator cellLocator = page.getByLabel("Cell", new Page.GetByLabelOptions().setExact(true)).first();
+		Waits.waitForElementVisible(cellLocator);
 		cellLocator.hover();
-		AICorePageUtils.waitFor(cellLocator);
+		Waits.waitForElementClickable(cellLocator);
 		cellLocator.click();
 		logger.info("Completed: hoverAndClickOnCell");
 	}
@@ -439,7 +447,7 @@ public class NotebookPageUtils {
 	    Locator defaultLanguage = page.locator(
 	        "//button[@role='combobox' and .//*[local-name()='title' and text()='Python']]"
 	    );
-	    AICorePageUtils.waitFor(defaultLanguage);
+	    Waits.waitForElementVisible(defaultLanguage);
 	    if (!defaultLanguage.isVisible()) {
 	        logger.error("Python is not selected as the default language option");
 	        throw new AssertionError("Python is not selected as the default language option");
@@ -452,12 +460,12 @@ public class NotebookPageUtils {
 		public static void changeToLanguage(Page page, String language) {
 		    logger.info("Starting: changeToLanguage with language '{}'", language);
 		    Locator selectLanguage = page.locator(LANGUAGE_TRIGGER_XPATH);
-		    AICorePageUtils.waitFor(selectLanguage);
+		    Waits.waitForElementClickable(selectLanguage);
 		    selectLanguage.click();
-		    AICorePageUtils.waitFor(page.getByRole(AriaRole.LISTBOX));
+		    Waits.waitForElementVisible(page.getByRole(AriaRole.LISTBOX));
 		    Locator languageOption = page.getByRole(AriaRole.LISTBOX)
 		        .locator("//*[contains(text(),'" + language + "')]");
-		    AICorePageUtils.waitFor(languageOption);
+		    Waits.waitForElementClickable(languageOption);
 		    languageOption.click();
 		    logger.info("Completed: changeToLanguage");
 		}
@@ -470,7 +478,7 @@ public class NotebookPageUtils {
 		    	 Locator outputLocator = page.locator(".monaco-editor .view-line")
 		        .filter(new Locator.FilterOptions().setHasText(output))
 		        .first();
-		    AICorePageUtils.waitFor(outputLocator);
+		    Waits.waitForElementVisible(outputLocator);
 		    if (!outputLocator.isVisible()) {
 		        logger.error("Expected Pixel output: {}, but it was not visible", output);
 		        throw new AssertionError("Expected Pixel output: " + output + ", but it was not visible");
@@ -481,7 +489,7 @@ public class NotebookPageUtils {
 	public static void getPythonOutput(Page page, String output) {
 		logger.info("Starting: getPythonOutput with output '{}'", output);
 		Locator outputLocator = page.locator(PYTHON_OUTPUT_XPATH.replace("{codeOutput}", output));
-		AICorePageUtils.waitFor(outputLocator);
+		Waits.waitForElementVisible(outputLocator);
 		String pythonOutput = outputLocator.textContent();
 		if (pythonOutput == null || !pythonOutput.contains(output)) {
 			logger.error("Expected Python output: {}, but got: {}", output, pythonOutput);
@@ -493,7 +501,7 @@ public class NotebookPageUtils {
 	public static void clickOnNotebook(Page page, String notebookName) {
 		logger.info("Starting: clickOnNotebook with notebookName '{}'", notebookName);
 		Locator notebookLocator = page.locator(NOTEBOOK_NAME_XPATH.replace("{notebookName}", notebookName));
-		AICorePageUtils.waitFor(notebookLocator);
+		Waits.waitForElementClickable(notebookLocator);
 		notebookLocator.click();
 		logger.info("Completed: clickOnNotebook");
 	}
@@ -501,7 +509,7 @@ public class NotebookPageUtils {
 	public static void verifyNotebookIsPresentInList(Page page, String notebookName) {
 		logger.info("Starting: verifyNotebookIsPresentInList with notebookName '{}'", notebookName);
 		Locator notebookLocator = page.locator(NOTEBOOK_NAME_XPATH.replace("{notebookName}", notebookName));
-		AICorePageUtils.waitFor(notebookLocator);
+		Waits.waitForElementVisible(notebookLocator);
 		if (!notebookLocator.isVisible()) {
 			logger.error("Notebook '{}' is not present in the list", notebookName);
 			throw new AssertionError("Notebook '" + notebookName + "' is not present in the list");
@@ -511,10 +519,10 @@ public class NotebookPageUtils {
 	public static void writeQuery(Page page, String query) {
 		logger.info("Starting: writeQuery with query '{}'", query);
 		Locator editor = page.locator(".monaco-editor").first();
-		AICorePageUtils.waitFor(editor);
+		Waits.waitForElementVisible(editor);
 		editor.click();
 		Locator inputField = page.locator(CODE_ENTER_TEXTAREA).first();
-		AICorePageUtils.waitFor(inputField);
+		Waits.waitForElementVisible(inputField);
 		inputField.focus();
 		page.keyboard().press("Control+A");
 		page.keyboard().press("Backspace");
@@ -525,7 +533,7 @@ public class NotebookPageUtils {
 	public static boolean validateQuery(Page page, String queryLocator, String value) {
 		logger.info("Starting: validateQuery with queryLocator '{}' and value '{}'", queryLocator, value);
 		Locator columnName = page.locator(QUERY_OUTPUT_COLUMN_XPATH.replace("{queryLocator}", queryLocator));
-		AICorePageUtils.waitFor(columnName);
+		Waits.waitForElementVisible(columnName);
 		Locator fieldLocator = page.locator(QUERY_OUTPUT_FIELD_XPATH.replace("{queryLocator}", value));
 		boolean isFieldVisible = fieldLocator.isVisible();
 		if (!isFieldVisible && !columnName.isVisible()) {
@@ -541,7 +549,7 @@ public class NotebookPageUtils {
 		logger.info("Starting: isFilteredDataCorrect with columnName '{}' and expectedValue '{}'", columnName,
 				expectedValue);
 		Locator headerRow = page.locator("table tr").first();
-		AICorePageUtils.waitFor(headerRow);
+		Waits.waitForElementVisible(headerRow);
 		List<String> headers = headerRow.locator("th,td").allInnerTexts();
 		int colIndex = -1;
 		for (int i = 0; i < headers.size(); i++) {
@@ -573,7 +581,7 @@ public class NotebookPageUtils {
 	public static void enterValueInInput(Page page, String value) {
 		logger.info("Starting: enterValueInInput with value '{}'", value);
 		Locator dataValue = page.locator(DATA_SELECTOR_XPATH.replace("{selectValue}", value));
-		AICorePageUtils.waitFor(dataValue);
+		Waits.waitForElementClickable(dataValue);
 		dataValue.click();
 		logger.info("Completed: enterValueInInput");
 	}
@@ -584,14 +592,14 @@ public class NotebookPageUtils {
 	    Locator currentCell = getCurrentCell(page);
 	    Locator operators = currentCell.locator(OPERATOR_SELECTOR_XPATH);
 	    operators.scrollIntoViewIfNeeded();
-	    AICorePageUtils.waitFor(operators.first());
+	    Waits.waitForElementVisible(operators.first());
 	    Locator operatorLocator = operators.nth(1); 
 	    operatorLocator.scrollIntoViewIfNeeded();
-	    AICorePageUtils.waitFor(operatorLocator);
+	    Waits.waitForElementClickable(operatorLocator);
 	    operatorLocator.click();
 	    Locator option = page.locator(COLOUMN_OPTION_SELECTOR_XPATH.replace("{operator}", operator));
 	    option.first().scrollIntoViewIfNeeded();
-	    AICorePageUtils.waitFor(option);
+	    Waits.waitForElementClickable(option);
 	    option.click();
 	    logger.info("Completed: selectOperatorFromDropdown");
 	}
@@ -599,10 +607,10 @@ public class NotebookPageUtils {
 	public static void selectColumnFromDropdown(Page page, String columnName) {
 		logger.info("Starting: selectColumnFromDropdown with columnName '{}'", columnName);
 		Locator headers = page.locator(COLOUMN_SELECTOR_XPATH);
-		AICorePageUtils.waitFor(headers);
+		Waits.waitForElementClickable(headers);
 		headers.click();
 		Locator option = page.locator(NOTEBOOK_SELECT_HEADER_XPATH.replace("{selectHeader}", columnName));
-		AICorePageUtils.waitFor(option);
+		Waits.waitForElementClickable(option);
 		option.click();
 		logger.info("Completed: selectColumnFromDropdown");
 	}
@@ -611,7 +619,7 @@ public class NotebookPageUtils {
 	public static void clickOnRuleButton(Page page, String buttonName) {
 		logger.info("Starting: clickOnRuleButton with buttonName '{}'", buttonName);
 		Locator ruleButton = page.locator(RULE_BUTTON_XPATH.replace("{buttonName}", buttonName)).first();
-		AICorePageUtils.waitFor(ruleButton);
+		Waits.waitForElementClickable(ruleButton);
 		ruleButton.click();
 		logger.info("Completed: clickOnRuleButton");
 	}
@@ -619,17 +627,17 @@ public class NotebookPageUtils {
 	public static void changeOperatorTo(Page page, String operator) {
 		logger.info("Starting: changeOperatorTo with operator '{}'", operator);
 		Locator andLocator = page.locator("//span[text()='AND']");
-		AICorePageUtils.waitFor(andLocator);
+		Waits.waitForElementClickable(andLocator);
 		andLocator.click();
 		Locator newOperator = page.locator(CHANGE_DEFAULT_OPERATOR_XPATH.replace("{operator}", operator));
-		AICorePageUtils.waitFor(newOperator);
+		Waits.waitForElementClickable(newOperator);
 		newOperator.click();
 		logger.info("Completed: changeOperatorTo");
 	}
 	public static void getDefaultOperator(Page page, String operator) {
 		logger.info("Starting: getDefaultOperator with operator '{}'", operator);
 		Locator andDropdowns = page.locator(CHECK_DEFAULT_OPERATOR_XPATH.replace("{operator}", operator));
-		AICorePageUtils.waitFor(andDropdowns.first());
+		Waits.waitForElementVisible(andDropdowns.first());
 		int count = andDropdowns.count();
 		for (int i = 0; i < count; i++) {
 			Locator dropdown = page
@@ -647,7 +655,7 @@ public class NotebookPageUtils {
 		logger.info("Starting: isFilteredDataCorrectForColumns with columns '{}', values '{}', operator '{}'",
 				columns, values, operator);
 		Locator headerRow = page.locator("table tr").first();
-		AICorePageUtils.waitFor(headerRow);
+		Waits.waitForElementVisible(headerRow);
 		List<String> headers = headerRow.locator("th,td").allInnerTexts();
 		List<Integer> colIndices = new ArrayList<>();
 		for (String col : columns) {
@@ -712,67 +720,62 @@ public class NotebookPageUtils {
 	public static void enterDataLimit(Page page, String dataLimit) {
 	    logger.info("Starting: enterDataLimit with dataLimit '{}'", dataLimit);
 	    Locator dataLimitField = page.getByPlaceholder("No limit");
-	    AICorePageUtils.waitFor(dataLimitField);
+	    Waits.waitForElementEnabled(dataLimitField);
 	    dataLimitField.fill(dataLimit);
 	    logger.info("Completed: enterDataLimit with dataLimit " );
 	    }
 	
 	public static void clickOnRunAllCellButton(Page page) {
 		logger.info("Starting: clickOnRunAllCellButton");
-		Locator runAllCell = page.getByTitle("Run all cells");
-		AICorePageUtils.waitFor(runAllCell);
+		Locator runAllCell = page.getByLabel(RUN_ALL_CELLS_LABEL, new Page.GetByLabelOptions().setExact(true));
+		Waits.waitForElementClickable(runAllCell);
 		runAllCell.click();
-		page.waitForTimeout(1000);
+		waitForLoadingIconToGo(runAllCell.locator(LOADING_ICON_CSS));
 		logger.info("Completed: clickOnRunAllCellButton");
 	}
 
 	public static void selectTransformationOptionDropdown(Page page, String optionName) {
 	    logger.info("Starting: selectTransformationOptionDropdown with optionName '{}'", optionName);
 	    Locator option = page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName(optionName));
-	    AICorePageUtils.waitFor(option);
+	    Waits.waitForElementClickable(option);
 	    option.click();
 	    logger.info("Completed: selectTransformationOptionDropdown");
 	}
 	
 	
+	/** Picks a column in a transformation cell's multi-select "Columns" field, then closes its popover */
 	public static void selectColumnForTransformation(Page page, String columnName) {
-        logger.info("Starting: selectColumnForTransformation with columnName '{}'", columnName);
-        Locator columnsTrigger = page.locator("button[data-slot='popover-trigger']:has-text('Columns')").last();
-        AICorePageUtils.waitFor(columnsTrigger);
-        columnsTrigger.click();
-        Locator option = page.locator("[data-slot='popover-content']")
-                .getByText(columnName, new Locator.GetByTextOptions().setExact(true)).first();
-        AICorePageUtils.waitFor(option);
-        option.click();
-        page.keyboard().press("Escape");
-        logger.info("Completed: selectColumnForTransformation - selected '{}'", columnName);
-    }
+	    logger.info("Starting: selectColumnForTransformation with columnName '{}'", columnName);
+	    selectTransformationValueFromDropdown(page, columnName, TRANSFORMATION_COLUMNS_FIELD_LABEL);
+	    page.keyboard().press("Escape");
+	    logger.info("Completed: selectColumnForTransformation");
+	}
 
 	public static boolean isColumnDataInUppercase(Page page, String columnName) {
-            logger.info("Starting: isColumnDataInUppercase with columnName '{}'", columnName);
-            Locator table = page.locator(OUTPUT_TABLE).last();
-            AICorePageUtils.waitFor(table);
-            if (!table.locator("//th").textContent().trim().equals(columnName)) {
-                    return true;
-            }
-            // the table can still show the pre-transformation rows right after the run
-            for (int attempt = 0; attempt < 10; attempt++) {
-                    List<String> cells = table.locator("//tbody//tr/td").allTextContents();
-                    if (cells.stream().map(String::trim).allMatch(c -> c.equals(c.toUpperCase()))) {
-                            logger.info("Completed: isColumnDataInUppercase");
-                            return true;
-                    }
-                    logger.info("Not uppercase yet, sample: {}", cells.subList(0, Math.min(3, cells.size())));
-                    page.waitForTimeout(1500);
-            }
-            return false;
-    }
+		logger.info("Starting: isColumnDataInUppercase with columnName '{}'", columnName);
+		Locator table = page.locator(OUTPUT_TABLE).last();
+		Waits.waitForElementVisible(table);
+		String columnNameText = table.locator("//th").textContent().trim();
+		if (columnNameText.equals(columnName)) {
+			Locator value = table.locator("//tbody//tr/td");
+			int rowCount = value.count();
+			for (int i = 0; i < rowCount; i++) {
+				String cellText = value.nth(i).textContent().trim();
+				if (!cellText.equals(cellText.toUpperCase())) {
+					logger.info("Completed: isColumnDataInUppercase - mismatch found");
+					return false;
+				}
+			}
+		}
+		logger.info("Completed: isColumnDataInUppercase");
+		return true;
+	}
 
 
 	public static void enterColumnName(Page page, String columnName) {
 	    logger.info("Starting: enterColumnName with columnName '{}'", columnName);
 	    Locator columnTextbox = page.locator("label:text-is('Column Name') + input");
-	    AICorePageUtils.waitFor(columnTextbox);
+	    Waits.waitForElementVisible(columnTextbox);
 	    columnTextbox.fill(columnName);
 	    logger.info("Completed: enterColumnName");
 	}
@@ -785,12 +788,12 @@ public class NotebookPageUtils {
 	    Locator trigger = page.locator("button[role='combobox']")
 	            .filter(new Locator.FilterOptions().setHasText(dropdownName))
 	            .first();
-	    AICorePageUtils.waitFor(trigger);
+	    Waits.waitForElementClickable(trigger);
 	    trigger.click();
 	    Locator option = page.locator("[role='option'], [data-radix-collection-item]")
 	            .filter(new Locator.FilterOptions().setHasText(value))
 	            .first();
-	    AICorePageUtils.waitFor(option);
+	    Waits.waitForElementVisible(option);
 	    option.click();
 	    logger.info("Completed: selectTransformationValueFromDropdown");
 	}
@@ -799,7 +802,7 @@ public class NotebookPageUtils {
 	public static List<String> getColumnValues(Page page, String columnName) {
 		logger.info("Starting: getColumnValues with columnName '{}'", columnName);
 		Locator table = page.locator(OUTPUT_TABLE).last();
-		AICorePageUtils.waitFor(table);
+		Waits.waitForElementVisible(table);
 		List<String> headers = table.locator("//th").allInnerTexts();
 		int columnIndex = -1;
 		for (int i = 0; i < headers.size(); i++) {
@@ -821,7 +824,7 @@ public class NotebookPageUtils {
 	public static void clickOnIncludeTimeCheckbox(Page page) {
 	    logger.info("Starting: clickOnIncludeTimeCheckbox");
 	    Locator checkbox = page.getByText("Include time", new Page.GetByTextOptions().setExact(true));
-	    AICorePageUtils.waitFor(checkbox);
+	    Waits.waitForElementClickable(checkbox);
 	    checkbox.click();
 	    logger.info("Completed: clickOnIncludeTimeCheckbox");
 	}
@@ -829,9 +832,10 @@ public class NotebookPageUtils {
 	
 	public static void selectDataFiltersOptionDropdown(Page page, String optionName) {
 	    logger.info("Starting: selectDataFiltersOptionDropdown with optionName '{}'", optionName);
-	    AICorePageUtils.waitFor(page.locator("[role='menu']").first(), 10000);
+	    page.locator("[role='menu']").first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(10000));
 	    Locator option = page.getByRole(AriaRole.MENUITEM).filter(new Locator.FilterOptions().setHasText(optionName)).first();
-	    AICorePageUtils.waitFor(option);
+	    Waits.waitForElementVisible(option);
+	    option.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(10000));
 	    option.click();
 	    logger.info("Completed: selectDataFiltersOptionDropdown - Selected '{}'", optionName);
 	}
@@ -844,92 +848,76 @@ public class NotebookPageUtils {
 	                "div.border-primary.border-l-primary.ring-1"
 	        ).first();
 
-	        AICorePageUtils.waitFor(currentCell, 10000);
+	        currentCell.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(10000));
 	        logger.info("Current cell is visible");
 	        return currentCell;
 	    }
 
 	  
-	    public static void mouseHoverOnCurrentCell(Page page) {
-	        logger.info("Hovering on current cell");
-	        Locator currentCell = getCurrentCell(page);
-	        currentCell.hover();
-	        page.waitForTimeout(500); 
-	        logger.info("Hovered successfully on current cell");
-	    }
 	    
 	    public static void mouseHoverOnNotebookHiddenOptionsOnCurrentCell(Page page) {
 	        logger.info("Starting: mouseHoverOnNotebookHiddenOptionsOnCurrentCell");
 	        Locator currentCell = getCurrentCell(page);  
 	        if (!page.getByTestId("data-key-pair").isVisible()) {
 	            Locator cellEditor = currentCell.locator(CODE_ENTER_TEXTAREA).first();
-	            AICorePageUtils.waitFor(cellEditor);
+	            Waits.waitForElementVisible(cellEditor);
 	            CommonUtils.moveMouseToCenterWithMargin(page, cellEditor, 60, 20);
 	        } else {
 	            page.setViewportSize(1350, 650);
 	            Locator dataKeyPair = currentCell.getByTestId("data-key-pairtype").first();
 	            dataKeyPair.scrollIntoViewIfNeeded();
-	            AICorePageUtils.waitFor(dataKeyPair);
+	            Waits.waitForElementVisible(dataKeyPair);
 	            dataKeyPair.hover();
 	            CommonUtils.moveMouseToCenterWithMargin(page, dataKeyPair, 65, 30);
 	        }
-	        page.waitForTimeout(500);
+	        // no wait: the hover only fades in the add-cell toolbar (opacity), and the add-cell buttons are
+	        // hovered and waited for when clicked (clickAddCellButtonOnCurrentCell)
 	        logger.info("Completed: mouseHoverOnNotebookHiddenOptionsOnCurrentCell");
 	    }
 	    
 	    
+	    /**
+	     * The add-cell toolbar ("Cell", "Import Data", "Data Filters", "Transformation", "LLM") rendered below the
+	     * current cell. It lives in the cell's wrapper, two levels above the selected card.
+	     */
+	    private static Locator getCurrentCellAddCellButton(Page page, String buttonLabel) {
+	        Locator cellWrapper = getCurrentCell(page).locator(CURRENT_CELL_WRAPPER_XPATH);
+	        return cellWrapper.getByRole(AriaRole.BUTTON,
+	                new Locator.GetByRoleOptions().setName(buttonLabel).setExact(true)).last();
+	    }
+
+	    private static void clickAddCellButtonOnCurrentCell(Page page, String buttonLabel) {
+	        logger.info("Starting: clicking '{}' below the current cell", buttonLabel);
+	        Locator button = getCurrentCellAddCellButton(page, buttonLabel);
+	        button.scrollIntoViewIfNeeded();
+	        button.hover();
+	        Waits.waitForElementClickable(button);
+	        button.click();
+	        logger.info("Completed: '{}' clicked below the current cell", buttonLabel);
+	    }
+
 	    public static void mouseHoverOnNotebookHiddenOptionsOnCurrentQueryBuilderCell(Page page) {
 	        logger.info("Starting: mouseHoverOnNotebookHiddenOptionsOnCurrentQueryBuilderCell");
-	        Locator currentCell = page.locator(
-	            "div[class*='border-primary'][class*='border-l-primary'], " +
-	            "div.border-primary.border-l-primary"
-	        ).first();
-
-	        AICorePageUtils.waitFor(currentCell);
-	        currentCell.hover();
-	        Locator dataFiltersBtn = page.locator("button[title='Data Filters']").first();
-	        AICorePageUtils.waitFor(dataFiltersBtn);
-
+	        Locator dataFiltersBtn = getCurrentCellAddCellButton(page, ADD_CELL_DATA_FILTERS_LABEL);
+	        dataFiltersBtn.scrollIntoViewIfNeeded();
+	        dataFiltersBtn.hover();
+	        Waits.waitForElementClickable(dataFiltersBtn);
 	        logger.info("Completed: mouseHoverOnNotebookHiddenOptionsOnCurrentQueryBuilderCell");
 	    }
 
-
 	    public static void clickDataFiltersOnCurrentCell(Page page) {
-	        logger.info("Starting: Clicking Data Filters on current cell");
-	        getCurrentCell(page);
-	        Locator btn = page.locator(
-	                "button[title*='Data Filter' i], " +
-	                "button[title*='Filter' i], " +
-	                "button[aria-label*='Filter' i]"
-	        ).last();
-	        AICorePageUtils.waitFor(btn, 8000);
-	        btn.click();
-	        page.waitForTimeout(800);
-	        logger.info("Completed: Data Filters clicked successfully");
+	        clickAddCellButtonOnCurrentCell(page, ADD_CELL_DATA_FILTERS_LABEL);
 	    }
-
 
 	    public static void clickTransformationOnCurrentCell(Page page) {
-	        logger.info("Clicking Transformation on current cell");
-	        getCurrentCell(page);
-	        Locator transformationBtn = page.locator(
-	                "button[title*='Transformation' i], " +
-	                "button[aria-label*='Transformation' i], " +
-	                "[title='Transformation']"
-	        ).last();   
-	        AICorePageUtils.waitFor(transformationBtn, 8000);
-	        transformationBtn.click();
-	        page.waitForTimeout(800);
-	        logger.info("Transformation clicked successfully");
+	        clickAddCellButtonOnCurrentCell(page, ADD_CELL_TRANSFORMATION_LABEL);
 	    }
-
-	    
 
         ////******/////
 	    public static void clickOnQueryName(Page page, String queryName) {
 			logger.info("Starting: clickOnQueryName with value '{}'", queryName);
 			Locator queryTextbox = page.locator(NOTEBOOK_NAME_XPATH.replace("{notebookName}", queryName));
-			AICorePageUtils.waitFor(queryTextbox);
+			Waits.waitForElementClickable(queryTextbox);
 			queryTextbox.click();
 			logger.info("Completed: clickOnQueryName");
 		}
@@ -941,17 +929,16 @@ public class NotebookPageUtils {
 				block.hover();
 			}
 			Locator runCellButton = page.locator(RUN_CELL_OPTION_XPATH).first();
-			AICorePageUtils.waitFor(runCellButton);
+			Waits.waitForElementClickable(runCellButton);
 			runCellButton.click();
-			Locator checkCircle = page.locator(RUN_CELL_LOADING_ICON_XPATH);
-			AICorePageUtils.waitFor(checkCircle, WaitForSelectorState.ATTACHED);
+			waitForCellRunToFinish(page);
 			logger.info("Completed: clickOnRunCellButtonDatabase");
 		}
 
 		public static void checkDatabaseQueryOutput(Page page) {
 			logger.info("Starting: checkDatabaseQueryOutput");
 			Locator outputResult = page.locator(QUERY_CODE_RUN_NULL_OUTPUT_XPATH);
-			AICorePageUtils.waitFor(outputResult);
+			Waits.waitForElementVisible(outputResult);
 			if (!outputResult.isVisible()) {
 				logger.error("Database query output is not visible");
 				throw new AssertionError("There was an issue generating a preview, output is not visible");
@@ -962,7 +949,7 @@ public class NotebookPageUtils {
 		public static void checkDatabaseOutput(Page page) {
 			logger.info("Starting: checkDatabaseOutput");
 			Locator databaseblock = page.locator(RUN_CELL_LOADER_XPATH).last();
-			AICorePageUtils.waitFor(databaseblock, WaitForSelectorState.ATTACHED);
+			Waits.waitForElementAttached(databaseblock);
 			if (!databaseblock.isVisible()) {
 				logger.error("Database command not executed successfully");
 				throw new AssertionError("Database command not executed successfully");
@@ -973,7 +960,7 @@ public class NotebookPageUtils {
 		public static void addValueInField(Page page, String fieldName, String value) {
 			logger.info("Starting: addValueInField with fieldName '{}' and value '{}'", fieldName, value);
 			Locator appFieldLocator = page.locator(ADD_VALUE_IN_FIELD_XPATH.replace("{fieldName}", fieldName));
-			AICorePageUtils.waitFor(appFieldLocator);
+			Waits.waitForElementVisible(appFieldLocator);
 			appFieldLocator.scrollIntoViewIfNeeded();
 			if (!appFieldLocator.isVisible()) {
 				logger.error("{} field is not visible", fieldName);
@@ -987,11 +974,11 @@ public class NotebookPageUtils {
 		public static void selectValueFromDropdown(Page page, String value, String fieldName) {
 			logger.info("Starting: selectValueFromDropdown with value '{}' and fieldName '{}'", value, fieldName);
 			Locator appFieldLocator = page.locator(UNIQUE_ROW_ID_FIELD_XPATH).nth(2);
-			AICorePageUtils.waitFor(appFieldLocator);
+			Waits.waitForElementClickable(appFieldLocator);
 			appFieldLocator.click();
 			Locator selectValue = page.getByRole(AriaRole.OPTION,
 					new Page.GetByRoleOptions().setName(Pattern.compile("^" + value + "$")));
-			AICorePageUtils.waitFor(selectValue);
+			Waits.waitForElementClickable(selectValue);
 			selectValue.click();
 			logger.info("Completed: selectValueFromDropdown");
 		}
@@ -999,9 +986,9 @@ public class NotebookPageUtils {
 		public static void selectValueFromReadAppDropdown(Page page, String value, String fieldName) {
 			logger.info("Starting: selectValueFromReadAppDropdown with value '{}' and fieldName '{}'", value, fieldName);
 			Locator progressBar = page.locator(PROGRESS_BAR_READ_IN_FIELD_XPATH);
-			AICorePageUtils.waitFor(progressBar, WaitForSelectorState.HIDDEN, 15000);
+			Waits.waitForElementHidden(progressBar, 15000);
 			Locator appFieldLocator = page.locator(UNIQUE_ROW_ID_FIELD_XPATH).nth(1);
-			AICorePageUtils.waitFor(appFieldLocator);
+			Waits.waitForElementVisible(appFieldLocator);
 			appFieldLocator.scrollIntoViewIfNeeded();
 			if (!appFieldLocator.isVisible()) {
 				logger.error("{} field is not visible", fieldName);
@@ -1009,7 +996,7 @@ public class NotebookPageUtils {
 			} else {
 				appFieldLocator.click(new Locator.ClickOptions().setForce(true));
 				Locator listItem = page.locator(DATA_LIST_ITEM_SELECTOR_XPATH.replace("{value}", value));
-				AICorePageUtils.waitFor(listItem);
+				Waits.waitForElementVisible(listItem);
 				listItem.click(new Locator.ClickOptions().setForce(true));
 			}
 			logger.info("Completed: selectValueFromReadAppDropdown");
@@ -1018,9 +1005,9 @@ public class NotebookPageUtils {
 		public static void checkRecordWithUniqueId(Page page, String uniqueId) {
 			logger.info("Starting: checkRecordWithUniqueId with uniqueId '{}'", uniqueId);
 			Locator loadingIndicator = page.locator(LOADING_ICON_XPATH);
-			AICorePageUtils.waitFor(loadingIndicator, WaitForSelectorState.HIDDEN, 10000);
+			Waits.waitForElementHidden(loadingIndicator, 10000);
 			Locator recordLocator = page.locator(READ_RECORD_XPATH.replace("{uniqueId}", uniqueId));
-			AICorePageUtils.waitFor(recordLocator);
+			Waits.waitForElementVisible(recordLocator);
 			if (!recordLocator.isVisible()) {
 				logger.error("Record with Unique ID '{}' is not visible", uniqueId);
 				throw new AssertionError("Record with Unique ID '" + uniqueId + "' is not visible");
@@ -1031,7 +1018,7 @@ public class NotebookPageUtils {
 		public static void clickOnRecordButton(Page page, String buttonName) {
 			logger.info("Starting: clickOnRecordButton with buttonName '{}'", buttonName);
 			Locator addRecordButton = page.locator(PREVIEW_APP_BUTTON_XPATH.replace("{buttonName}", buttonName)).last();
-			AICorePageUtils.waitFor(addRecordButton);
+			Waits.waitForElementVisible(addRecordButton);
 			addRecordButton.scrollIntoViewIfNeeded();
 			if (!addRecordButton.isVisible()) {
 				logger.error("{} Record button is not visible/available", buttonName);
@@ -1045,13 +1032,15 @@ public class NotebookPageUtils {
 		public static void modifySqlQuery(Page page, String newQuery) {
 			logger.info("Starting: modifySqlQuery with newQuery '{}'", newQuery);
 			Locator queryTextArea = page.locator(QUERY_XPATH);
-			AICorePageUtils.waitFor(queryTextArea);
+			Waits.waitForElementVisible(queryTextArea);
 			if (queryTextArea.isVisible()) {
 				queryTextArea.click();
 				String textContent = queryTextArea.textContent();
 				queryTextArea.press("ArrowDown");
 				while (textContent != null && !textContent.isEmpty()) {
 					queryTextArea.press("Backspace");
+					// kept: short pause for Monaco to re-render the line before it is re-read; a Backspace
+					// does not always change this span, so there is no change to wait for
 					page.waitForTimeout(50);
 					textContent = queryTextArea.textContent();
 				}
@@ -1066,7 +1055,7 @@ public class NotebookPageUtils {
 		public static void checkSuccessMessage(Page page, String successMessage) {
 			logger.info("Starting: checkSuccessMessage with successMessage '{}'", successMessage);
 			Locator successMessageLocator = page.getByText("true");
-			AICorePageUtils.waitFor(successMessageLocator);
+			Waits.waitForElementVisible(successMessageLocator);
 			if (!successMessageLocator.isVisible()
 					|| !successMessageLocator.textContent().trim().equalsIgnoreCase(successMessage)) {
 				logger.error("Success message is not visible");
@@ -1078,7 +1067,7 @@ public class NotebookPageUtils {
 		public static void checkNotebookPresence(Page page, String notebookName) {
 			logger.info("Starting: checkNotebookPresence with notebookName '{}'", notebookName);
 			Locator notebookLocator = page.locator(NOTEBOOK_LIST_XPATH.replace("{NotebookName}", notebookName));
-			AICorePageUtils.waitFor(notebookLocator);
+			Waits.waitForElementVisible(notebookLocator);
 			if (!notebookLocator.isVisible()) {
 				logger.error("Notebook '{}' is not present in the notebook list", notebookName);
 				throw new AssertionError("Notebook '" + notebookName + "' is not present in the notebook list");
@@ -1088,11 +1077,12 @@ public class NotebookPageUtils {
 
 		public static void SearchForNotebook(Page page, String notebookName) {
 			logger.info("Starting: SearchForNotebook with notebookName '{}'", notebookName);
-			Locator searchLocator = page.getByPlaceholder(NOTEBOOK_SEARCH_TEXT);
-			AICorePageUtils.waitFor(searchLocator);
+			Locator searchLocator = AppWorkbenchUtils.getPanel(page, AppWorkbenchUtils.NOTEBOOKS_PANEL)
+					.getByPlaceholder(NOTEBOOK_SEARCH_TEXT);
+			Waits.waitForElementVisible(searchLocator);
 			searchLocator.fill(notebookName);
 			Locator notebookLocator = page.locator(NOTEBOOK_LIST_XPATH.replace("{NotebookName}", notebookName)).first();
-			AICorePageUtils.waitFor(notebookLocator);
+			Waits.waitForElementVisible(notebookLocator);
 			if (!notebookLocator.isVisible()) {
 				logger.error("Notebook '{}' is not present in the notebook search result list", notebookName);
 				throw new AssertionError(
@@ -1104,15 +1094,15 @@ public class NotebookPageUtils {
 		public static void duplicateNotebook(Page page, String notebookName) {
 			logger.info("Starting: duplicateNotebook with notebookName '{}'", notebookName);
 			Locator notebookDuplicateButton = page
-					.locator(NOTEBOOK_MENU_DUPLICATE_BUTTON_XPATH.replace("{notebookName}", notebookName)).first();
-			AICorePageUtils.waitFor(notebookDuplicateButton);
+					.locator(NOTEBOOK_MENU_DUPLICATE_BUTTON_XPATH.replace("{notebookName}", notebookName));
+			Waits.waitForElementVisible(notebookDuplicateButton);
 			if (!notebookDuplicateButton.isVisible()) {
 				logger.error("Duplicate button is not present in the notebook Menu list");
 				throw new AssertionError("Duplicate button is not present in the notebook Menu list");
 			}
 			notebookDuplicateButton.click();
 			Locator confirmDuplicate = page.locator(CONFIRM_DUPLICATE_NOTEBOOK_XPATH);
-			AICorePageUtils.waitFor(confirmDuplicate);
+			Waits.waitForElementClickable(confirmDuplicate);
 			confirmDuplicate.click();
 			logger.info("Completed: duplicateNotebook");
 		}
@@ -1121,21 +1111,21 @@ public class NotebookPageUtils {
 			logger.info("Starting: deleteNotebook with notebookName '{}'", notebookName);
 			Locator notebookDeleteButton = page
 					.locator(NOTEBOOK_MENU_DELETE_BUTTON_XPATH.replace("{notebookName}", notebookName)).first();
-			AICorePageUtils.waitFor(notebookDeleteButton);
+			Waits.waitForElementVisible(notebookDeleteButton);
 			if (!notebookDeleteButton.isVisible()) {
 				logger.error("Delete button is not present in the notebook Menu list");
 				throw new AssertionError("Delete button is not present in the notebook Menu list");
 			}
 			notebookDeleteButton.click();
 			Locator deleteDialogBoxMessage = page.locator(DELETE_DIALOG_BOX_XPATH);
-			AICorePageUtils.waitFor(deleteDialogBoxMessage);
+			Waits.waitForElementVisible(deleteDialogBoxMessage);
 			String dialogBoxText = deleteDialogBoxMessage.textContent().trim();
 			if (dialogBoxText.isEmpty() || !dialogBoxText.contains(notebookName)) {
 				logger.error("Delete confirmation dialog box message is not as expected");
 				throw new AssertionError("Delete confirmation dialog box message is not as expected");
 			}
 			Locator deleteButton = page.locator(DELETE_DIALOG_BOX_DELETE_BUTTON_XPATH);
-			AICorePageUtils.waitFor(deleteButton);
+			Waits.waitForElementVisible(deleteButton);
 			if (!deleteButton.isVisible()) {
 				logger.error("Delete button is not present in the delete confirmation dialog box");
 				throw new AssertionError("Delete button is not present in the delete confirmation dialog box");
@@ -1144,124 +1134,25 @@ public class NotebookPageUtils {
 			logger.info("Completed: deleteNotebook");
 		}
 
-		public static void runCurrentCell(Page page) {
-	        logger.info("Running current cell (this cell and below)");
-	        Locator currentCell = getCurrentCell(page);
-
-	        Locator runBtn = currentCell.locator(
-	                "button[title='Run this cell and below'], " +
-	                "button[title*='Run this cell']"
-	        ).first();
-
-	        AICorePageUtils.waitFor(runBtn, 8000);
-	        runBtn.click();
-	        page.waitForTimeout(1000);
-	        logger.info("Current cell run triggered");
-	    }
 
 
-	    public static void runCurrentCellAndAbove(Page page) {
-	        logger.info("Running current cell + above");
-	        Locator currentCell = getCurrentCell(page);
-
-	        Locator runBtn = currentCell.locator(
-	                "button[title='Run the cells above and this cell']"
-	        ).first();
-
-	        AICorePageUtils.waitFor(runBtn, 8000);
-	        runBtn.click();
-	        page.waitForTimeout(1000);
-	        logger.info("Run current cell + above triggered");
-	    }
 
 
-	    public static void duplicateCurrentCell(Page page) {
-	        logger.info("Duplicating current cell");
-	        Locator currentCell = getCurrentCell(page);
-
-	        Locator btn = currentCell.locator("button[title='Duplicate cell']");
-	        AICorePageUtils.waitFor(btn, 8000);
-	        btn.click();
-	        page.waitForTimeout(800);
-	        logger.info("Current cell duplicated");
-	    }
 
 
-	    public static void deleteCurrentCell(Page page) {
-	        logger.info("Deleting current cell");
-	        Locator currentCell = getCurrentCell(page);
-
-	        Locator btn = currentCell.locator("button[title='Delete cell']");
-	        AICorePageUtils.waitFor(btn, 8000);
-	        btn.click();
-	        page.waitForTimeout(800);
-	        logger.info("Current cell deleted");
-	    }
 
 
-	    public static void renameCurrentCell(Page page) {
-	        logger.info("Opening rename for current cell");
-	        Locator currentCell = getCurrentCell(page);
 
-	        Locator btn = currentCell.locator("button[title='Rename variable']");
-	        AICorePageUtils.waitFor(btn, 8000);
-	        btn.click();
-	        page.waitForTimeout(500);
-	        logger.info("Rename opened");
-	    }
 
-	    public static void copyCurrentCellVariable(Page page) {
-	        logger.info("Copying variable name of current cell");
-	        Locator currentCell = getCurrentCell(page);
 
-	        Locator btn = currentCell.locator("button[title^='Copy']");
-	        AICorePageUtils.waitFor(btn, 8000);
-	        btn.click();
-	        page.waitForTimeout(500);
-	        logger.info("Variable name copied");
-	    }
 
-	    public static void clickShowColumnsOnCurrentCell(Page page) {
-	        logger.info("Clicking 'Show columns' on current cell");
-	        Locator currentCell = getCurrentCell(page);
-
-	        Locator btn = currentCell.locator("button:has-text('Show columns')");
-	        AICorePageUtils.waitFor(btn, 8000);
-	        btn.click();
-	        page.waitForTimeout(800);
-	        logger.info("'Show columns' clicked");
-	    }
-
-	    public static String getCurrentCellVariableName(Page page) {
-	        logger.info("Getting variable name of current cell");
-	        Locator currentCell = getCurrentCell(page);
-
-	        Locator input = currentCell.locator("input[title='Set frame variable name']");
-	        AICorePageUtils.waitFor(input, 8000);
-	        
-	        String value = input.inputValue();
-	        logger.info("Current cell variable name = {}", value);
-	        return value;
-	    }
-
-	    public static String getCurrentCellType(Page page) {
-	        logger.info("Getting type of current cell");
-	        Locator currentCell = getCurrentCell(page);
-
-	        Locator typeSpan = currentCell.locator("span.uppercase.tracking-wider");
-	        AICorePageUtils.waitFor(typeSpan, 8000);
-	        
-	        String type = typeSpan.innerText().trim();
-	        logger.info("Current cell type = {}", type);
-	        return type;
-	    }
 	
 		public static void mouseHoverAboveNotebookHiddenOptions(Page page) {
 			logger.info("Starting: mouseHoverAboveNotebookHiddenOptions");
 			Locator dataKeyPair = page.getByTestId("data-key-pair");
-			AICorePageUtils.waitFor(dataKeyPair);
+			Waits.waitForElementVisible(dataKeyPair);
 			Locator cell = page.locator(NOTEBOOK_MOUSE_HOVER_ABOVE_THE_CELL_XPATH);
-			AICorePageUtils.waitFor(cell);
+			Waits.waitForElementVisible(cell);
 			CommonUtils.moveMouseToCenterWithMargin(page, cell, -70, 20);
 			logger.info("Completed: mouseHoverAboveNotebookHiddenOptions");
 		}
@@ -1269,7 +1160,7 @@ public class NotebookPageUtils {
 		public static void mouseHoverOnBlankCell(Page page) {
 			logger.info("Starting: mouseHoverOnBlankCell");
 			Locator cell = page.locator(CODE_ENTER_TEXTAREA).first();
-			AICorePageUtils.waitFor(cell);
+			Waits.waitForElementVisible(cell);
 			CommonUtils.moveMouseToCenterWithMargin(page, cell, 60, 20);
 			logger.info("Completed: mouseHoverOnBlankCell");
 		}
@@ -1279,7 +1170,7 @@ public class NotebookPageUtils {
 		public static void clickOnRunAllButton(Page page) {
 			logger.info("Starting: clickOnRunAllButton");
 			Locator runAllButton = page.getByTestId("ArrowDownwardIcon");
-			AICorePageUtils.waitFor(runAllButton);
+			Waits.waitForElementClickable(runAllButton);
 			runAllButton.click();
 			logger.info("Completed: clickOnRunAllButton");
 		}
@@ -1287,7 +1178,7 @@ public class NotebookPageUtils {
 		public static String getCodeOutput(Page page, String codeOutput) {
 			logger.info("Starting: getCodeOutput with codeOutput '{}'", codeOutput);
 			Locator outputResult = page.locator(QUERY_CODE_RUN_OUTPUT_XPATH.replace("{codeOutput}", codeOutput));
-			AICorePageUtils.waitFor(outputResult);
+			Waits.waitForElementVisible(outputResult);
 			String result = outputResult.textContent().trim();
 			logger.info("Completed: getCodeOutput");
 			return result;
@@ -1297,32 +1188,37 @@ public class NotebookPageUtils {
 		public static List<String> checkColumnNamesOnUI(Page page) {
 			logger.info("Starting: checkColumnNamesOnUI");
 			Locator columnNames = page.locator(LIST_OF_COLUMN_NAMES_XPATH);
-			AICorePageUtils.waitFor(columnNames.first());
-			List<String> result = columnNames.allTextContents();
+			Waits.waitForElementVisible(columnNames.first());
+			List<String> result = sortedColumnNames(columnNames.allTextContents());
 			logger.info("Completed: checkColumnNamesOnUI");
 			return result;
+		}
+
+		/**
+		 * Column names in case-insensitive alphabetical order, the order checkColumnNamesOnUI returns
+		 * (the UI's own order is not meaningful), for comparing with an expected list
+		 */
+		public static List<String> sortedColumnNames(java.util.Collection<String> columnNames) {
+			List<String> sorted = new ArrayList<>(columnNames);
+			sorted.sort(String.CASE_INSENSITIVE_ORDER);
+			return sorted;
 		}
 		
 		public static void clickOnImportDropdown(Page page) {
 			logger.info("Starting: clickOnImportDropdown");
 			Locator selectDatabaseDropdown = page.locator(SELECT_DATABASE_DROPDOWN_XPATH);
-			AICorePageUtils.waitFor(selectDatabaseDropdown);
+			Waits.waitForElementClickable(selectDatabaseDropdown);
 			selectDatabaseDropdown.click();
 			logger.info("Completed: clickOnImportDropdown");
 		}
 
-        public static boolean isNotebookPresentInList(Page page, String notebookName) {
-                try {
-                        AICorePageUtils.waitFor(page.locator(NOTEBOOK_LIST_XPATH.replace("{NotebookName}", notebookName)).first(), 10000);
-                        return true;
-                } catch (RuntimeException e) {
-                        return false;
-                }
+	        public static int countNotebooksContaining(Page page, String text) {
+                return page.locator("//li//span[contains(text(),'" + text + "')]").count();
         }
 
-        public static boolean isNotebookAbsentFromList(Page page, String notebookName) {
+	        public static boolean isNotebookAbsentFromList(Page page, String notebookName) {
                 try {
-                        AICorePageUtils.waitFor(page.locator(NOTEBOOK_LIST_XPATH.replace("{NotebookName}", notebookName)).first(),
+                        AICorePageUtils.waitFor(page.locator(NOTEBOOK_LIST_XPATH_MAIN.replace("{NotebookName}", notebookName)).first(),
                                         WaitForSelectorState.HIDDEN, 10000);
                         return true;
                 } catch (RuntimeException e) {
@@ -1330,14 +1226,20 @@ public class NotebookPageUtils {
                 }
         }
 
-        public static int countNotebooksContaining(Page page, String text) {
-                return page.locator("//li//span[contains(text(),'" + text + "')]").count();
-        }
-
-        public static boolean isQuerySubmitButtonEnabled(Page page) {
-                Locator submitButton = page.locator(QUERY_SUBMIT_BUTTON_XPATH).first();
+	        public static boolean isQuerySubmitButtonEnabled(Page page) {
+                Locator submitButton = page.locator(QUERY_SUBMIT_BUTTON_XPATH_MAIN).first();
                 AICorePageUtils.waitFor(submitButton);
                 return submitButton.isEnabled();
         }
 
+	public static void openNotebooksPanelIfClosed(Page page) {
+		logger.info("Starting: openNotebooksPanelIfClosed");
+		Locator createButton = page.getByTitle(CREATE_NEW_NOTEBOOK_TEXT);
+		try {
+			AICorePageUtils.waitFor(createButton, 5000);
+		} catch (TimeoutError e) {
+			clickOnNotebooksOption(page);
+		}
+		logger.info("Completed: openNotebooksPanelIfClosed");
+	}
 }

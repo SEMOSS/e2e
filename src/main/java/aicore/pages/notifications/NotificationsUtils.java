@@ -1,13 +1,14 @@
 package aicore.pages.notifications;
 
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.Locator;
 
 public class NotificationsUtils {
 	public static final String NOTIFICATION_BELL_ICON_XPATH_ = "//button[@aria-label='Notifications']";
-	public static final String NOTIFICATION_XPATH = "//div[@data-testid='notification-item']//div[span[contains(text(),'{NotificationMessage}')]]";
+	/** A notification by its full text (the message is split over several spans) */
+	public static final String NOTIFICATION_XPATH = "//div[@data-testid='notification-item'][contains(normalize-space(.),'{NotificationMessage}')]";
 	public static final String NO_NOTIFICATION_MESSAGE_XPATH = "//div//p[text()='No notifications yet.']";
-	public static final String READ_SECTION_XPATH = "//div[span[contains(text(),'{notificationMessage}')]]";
 	public static final String NOTIFICATION_UNREAD_SECTION_XPATH = "//button[text()='Unread']";
 	public static final String NOTIFICATION_READ_SECTION_XPATH = "//button[text()='Read']";
 	public static final String NOTIFICATION_CLEAR_ALL_SECTION_XPATH = "//button[text()='Clear All']";
@@ -73,16 +74,24 @@ public class NotificationsUtils {
 	}
 
 	public static boolean isNotificationMessagePresentInReadSection(Page page, String notificationMessage) {
-		page.waitForTimeout(1500); // Wait for the notification message to appear in the Read section
-		return page.locator(READ_SECTION_XPATH.replace("{notificationMessage}", notificationMessage)).isVisible();
+		// wait for the notification message to appear in the Read section
+		Locator notification = page.locator(NOTIFICATION_XPATH.replace("{NotificationMessage}", notificationMessage))
+				.first();
+		PlaywrightAssertions.assertThat(notification).isVisible();
+		return true;
 	}
 
-	public static boolean isUnreadSectionBlank(Page page) {
-		return page.locator(NO_NOTIFICATION_MESSAGE_XPATH).isVisible();
+	/** Whether the open notification list no longer shows the message */
+	public static boolean isNotificationMessageGone(Page page, String notificationMessage) {
+		Locator notification = page.locator(NOTIFICATION_XPATH.replace("{NotificationMessage}", notificationMessage));
+		PlaywrightAssertions.assertThat(notification).hasCount(0);
+		return true;
 	}
+
 
 	public static boolean isReadSectionBlank(Page page) {
-		return page.locator(NO_NOTIFICATION_MESSAGE_XPATH).isVisible();
+		PlaywrightAssertions.assertThat(page.locator(NO_NOTIFICATION_MESSAGE_XPATH)).isVisible();
+		return true;
 	}
 
 	public static String validateActionPerformOnRequestAccessNotificationMessage(Page page, String accessType,

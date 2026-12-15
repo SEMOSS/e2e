@@ -10,14 +10,22 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 
+import aicore.catalog.impl.AbstractEngineCatalogPage;
+import aicore.pages.base.CommonSelectors;
+import aicore.pages.base.EditMetadataPageUtils;
+
 public class GuardrailPageUtils {
-	private static final String ADD_GUARDRAIL_BUTTON_DATA_TESTID = "engineIndex-add-Guardrail-btn";
-	private static final String EXPORT_BUTTON_DATA_TESTID = "engineHeader-Guardrail-export-btn";
-	private static final String GUARDRAIL_TOAST_MESSAGE_XPATH = "//div[text()='{toastMessage}']";
+	private static final String GUARDRAIL_TOAST_MESSAGE_XPATH = CommonSelectors.TOAST_MESSAGE_XPATH;
 	private static final String SELECT_GUARDRAIL_CATALOG_XPATH = "//p[text()='{catalogName}']";
 
+	/** On the guardrail catalog page: deletes the guardrail with this name if there is one */
+	public static void deleteGuardrailIfExists(Page page, String guardrailName) {
+		AbstractEngineCatalogPage.deleteCatalogIfExists(page, AbstractEngineCatalogPage.CATALOG_TYPE.GUARDRAIL,
+				guardrailName);
+	}
+
 	public static void clickOnAddGuardrailButton(Page page) {
-		page.getByTestId(ADD_GUARDRAIL_BUTTON_DATA_TESTID).click();
+		CatalogPageUtils.clickAddCatalogButton(page, "Guardrail");
 	}
 
 	public static String verifyGuardrailTitle(Page page, String guardrailTitle) {
@@ -33,8 +41,9 @@ public class GuardrailPageUtils {
 	}
 
 	public static Path downloadCatalog(Page page) {
+		EditMetadataPageUtils.openExportSection(page);
 		Download download = page.waitForDownload(() -> {
-			page.getByTestId(EXPORT_BUTTON_DATA_TESTID).click();
+			page.getByTestId(CommonSelectors.ENGINE_EXPORT_BUTTON_TEST_ID).click();
 		});
 		Path downloadPath = Paths.get("downloads", download.suggestedFilename());
 		try {
@@ -49,8 +58,8 @@ public class GuardrailPageUtils {
 	public static void searchGuardrailCatalog(Page page, String searchText) {
 		Locator searchBox = page.getByTestId("search-bar");
 		searchBox.click();
-		searchBox.fill(searchText);
-		page.waitForTimeout(300);
+		// waits for the list request with this search (the box is debounced)
+		CatalogPageUtils.fillCatalogSearch(page, searchBox, searchText);
 	}
 
 	public static boolean verifySearchedGuardrailCatalogTitle(Page page, String guardrailTitle) {

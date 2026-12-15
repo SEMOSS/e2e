@@ -1,6 +1,7 @@
 package aicore.unit.model;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import aicore.utils.TestTags;
+import org.junit.jupiter.api.Tag;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,11 +15,11 @@ import aicore.pages.model.ModelChatPageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.ModelTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
 
+@Tag(TestTags.NEEDS_LLM)
 public class ModelChatFunctionalityTests extends AbstractPlaywrightTestBase{
 
 	// model catalog and model name
@@ -40,7 +41,7 @@ public class ModelChatFunctionalityTests extends AbstractPlaywrightTestBase{
 	void teardown(@PWPage Page page) {
 		loginNativeAdmin(page);
 		// Clean up: delete the test model catalog
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelName));
+		CommonUtils.deleteCatalogForCleanup(page, modelName); // failures are logged; a test's result isn't replaced by its cleanup's
         logout(page);
 	}
 

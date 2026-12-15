@@ -1,73 +1,54 @@
 package aicore.unit.playground;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.options.AriaRole;
+
 import aicore.pages.home.HomePageUtils;
-import aicore.utils.AbstractE2ETest;
+import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.PlaygroundPageUtils;
-import io.qameta.allure.Step;
+import aicore.utils.annotations.PWPage;
 
-public class PlaygroundTourTests extends AbstractE2ETest {
+public class PlaygroundTourTests extends AbstractPlaywrightTestBase {
 
-    private static final Logger logger = LogManager.getLogger(PlaygroundTourTests.class);
-
-    @BeforeEach
-    void loginBeforeTest() {
-        login(page, UserType.NATIVE);
-    }
+	@AfterEach
+	void tearDown(@PWPage Page page) {
+		// the playground is a separate app: log out from the main app
+		HomePageUtils.navigateToHomePage(page);
+		logout(page);
+	}
 
     @Test
-    void testPlaygroundTour() {
-        openPlayground();
-        verifyTourWithNextButton();
-        openPlayground();
-        verifyTourWithSkipButton();
-    }
-
-    @Step("Open the Playground app")
-    private void openPlayground() {
-        logger.info("Opening Playground");
+    void testPlaygroundTour(@PWPage Page page) {
+		//post login, navigate to playground app and verify the tour steps using next button
+        loginNativeAdmin(page);
         HomePageUtils.navigateToHomePage(page);
-        PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
-    }
-
-    @Step("Walk through every tour step with 'Next'")
-    private void verifyTourWithNextButton() {
-        logger.info("Closing the tour that opens automatically");
-        PlaygroundPageUtils.closeTourButton(page);
-        logger.info("Opening the tour with the 'Take a Tour' button");
-        PlaygroundPageUtils.launchTour(page);
-        int totalSteps = PlaygroundPageUtils.getTotalSteps(page);
-        Assertions.assertTrue(totalSteps > 0, "Total steps in the tour should be greater than 0.");
-        PlaygroundPageUtils.assertTourStep(page, 1, totalSteps);
-        for (int i = 1; i < totalSteps; i++) {
-            logger.info("Clicking next tour button, step {} of {}", i, totalSteps);
-            PlaygroundPageUtils.nextTourButton(page);
-            PlaygroundPageUtils.assertTourStep(page, i + 1, totalSteps);
-        }
-    }
-
-    @Step("Open the tour from the sidebar and skip it")
-    private void verifyTourWithSkipButton() {
-        logger.info("Opening sidebar");
-        PlaygroundPageUtils.openSideBar(page);
-        logger.info("Launching tour");
-        PlaygroundPageUtils.launchTour(page);
-        int totalSteps = PlaygroundPageUtils.getTotalSteps(page);
-        Assertions.assertTrue(totalSteps > 0, "Total steps in the tour should be greater than 0.");
-        logger.info("Skipping tour");
-        PlaygroundPageUtils.skipTourButton(page);
-    }
-
-    @AfterEach
-    void logoutAfterTest() {
-        HomePageUtils.navigateToHomePage(page);
-        logout(page);
+		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
+		int totalSteps = PlaygroundPageUtils.getTotalSteps(page);
+		Assertions.assertTrue(totalSteps > 0, "Total steps in the tour should be greater than 0.");
+		for (int i = 1; i < totalSteps; i++) {
+			// the tour card shows step i before clicking Next
+			PlaywrightAssertions.assertThat(page.getByRole(AriaRole.DIALOG)
+					.getByText(i + " / " + totalSteps, new Locator.GetByTextOptions().setExact(true))).isVisible();
+			PlaygroundPageUtils.nextTourButton(page);
+		}
+		//navigate to playground app and verify the tour steps using skip button
+		HomePageUtils.navigateToHomePage(page);
+		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
+		// launchTour waits for the user menu to be visible
+		PlaygroundPageUtils.openSideBar(page);
+		PlaygroundPageUtils.launchTour(page);
+		int totalStep = PlaygroundPageUtils.getTotalSteps(page);
+		Assertions.assertTrue(totalStep > 0, "Total steps in the tour should be greater than 0.");
+		PlaygroundPageUtils.skipTourButton(page);
     }
 
 }

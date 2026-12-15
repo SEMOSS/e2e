@@ -12,15 +12,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
-import aicore.pages.database.AddDatabaseFormUtils;
-import aicore.pages.home.HomePageUtils;
-import aicore.pages.home.MainMenuUtils;
-import aicore.utils.AbstractPlaywrightTestBase;
-import aicore.utils.AddDatabasePageUtils;
-import aicore.utils.CatalogCreationFromZipUtil;
-import aicore.utils.CatalogPageUtils;
 import aicore.utils.DatabaseTestUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.pages.home.HomePageUtils;
+import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.CatalogPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
@@ -33,18 +28,18 @@ import aicore.utils.TestResources;
 public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 	private static final Logger logger = LogManager.getLogger(NotebookDBOperationsTests.class);
     SoftAssertions softAssert = new SoftAssertions();
-	private static final String CATALOG_TYPE = "Database";
 	private String appName = "";
 	private String frameID = "";
 	private static final String TEST_DATABASE_NAME = "TestDatabase"; 
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
-                softAssert = new SoftAssertions();
 		logger.info("BEFORE ALL: creating DataBase");
 	    loginAdmin(page);
 	    HomePageUtils.navigateToHomePage(page);
+	    // TestDatabase is setup here, not under test: upload it through the API
 	    DatabaseTestUtils.uploadDatabaseZip(page, TEST_DATABASE_NAME, TestResources.TEST_DATABASE_ZIP);
+
 	    CatalogPageUtils.clickOnMetadataTab(page);
 
 	    logger.info("BEFORE ALL: creating App");
@@ -76,8 +71,7 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 	    NotebookPageUtils.selectHiddenOptionDropdown(page, "Query Builder");
 	    NotebookPageUtils.selectDatabaseFromDropdown(page, TEST_DATABASE_NAME);
 
-		List<String> expectedFieldColumns = Arrays.asList("Age", "BloodPressure", "BMI", "DiabetesPedigreeFunction", "DIABETES_UNIQUE_ROW_ID", "End_Date", "Glucose", "Insulin", "Milestone", "Outcome", "Pregnancies",
-				"SkinThickness", "Start_Date", "Task_Group", "Task_Name", "Tooltip");
+		List<String> expectedFieldColumns = NotebookPageUtils.sortedColumnNames(TestResources.TEST_DATABASE_COLUMNS);
 		List<String> actualFieldColumns = NotebookPageUtils.checkColumnNamesOnUI(page);
 
 		
@@ -116,8 +110,8 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("AFTER ALL: Deleting App and Catalog");
-		CommonUtils.navigateAndDeleteApp(page, appName);
-		CommonUtils.navigateAndDeleteCatalog(page, CATALOG_TYPE,  TEST_DATABASE_NAME );
+		CommonUtils.deleteAppForCleanup(page, appName);
+		CommonUtils.deleteCatalogForCleanup(page, TEST_DATABASE_NAME );
 		logout(page);
 		softAssert.assertAll();
 	}
@@ -138,7 +132,7 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		NotebookPageUtils.clickOnRuleButton(page, isNestedRule ? "Add Nested Rule" : "Add Rule");
 		NotebookPageUtils.getDefaultOperator(page, "AND");
 		NotebookPageUtils.selectColumnFromDropdown(page, column);
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
+		// the operator is left at its default, Equals
 		NotebookPageUtils.enterValueInInput(page, value);
 	}
 
@@ -183,7 +177,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
 		
 		
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		
 		NotebookPageUtils.enterValueInInput(page, "30");
 		NotebookPageUtils.deleteFirstCell(page);
@@ -200,7 +193,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		openNotebookAndStartDataFilter(page, "Filter Data");
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "30");
 
 		addNestedRule(page, false, "BloodPressure", "92");
@@ -215,7 +207,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		openNotebookAndStartDataFilter(page, "Filter Data");
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "30");
 
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
@@ -223,7 +214,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		
 		NotebookPageUtils.changeOperatorTo(page, "OR");
 		NotebookPageUtils.selectColumnFromDropdown(page, "BloodPressure");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "92");
 
 		runFilterAndAssert(page, Arrays.asList("Age", "BloodPressure"), Arrays.asList("30", "92"), "OR");
@@ -236,7 +226,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		openNotebookAndStartDataFilter(page, "Filter Data");
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "30");
 
 		addNestedRule(page, true, "BloodPressure", "92");
@@ -253,7 +242,6 @@ public class NotebookDataFiltersTests extends AbstractPlaywrightTestBase {
 		openNotebookAndStartDataFilter(page, "Filter Data");
 		NotebookPageUtils.clickOnRuleButton(page, "Add Rule");
 		NotebookPageUtils.selectColumnFromDropdown(page, "Age");
-		//NotebookPageUtils.selectOperatorFromDropdown(page, "Equals");
 		NotebookPageUtils.enterValueInInput(page, "30");
 
 		addNestedRule(page, true, "BloodPressure", "92");

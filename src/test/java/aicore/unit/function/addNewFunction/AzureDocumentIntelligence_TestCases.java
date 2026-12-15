@@ -12,7 +12,7 @@ import aicore.pages.function.AddFunctionFormUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.FunctionTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
@@ -46,7 +46,7 @@ public class AzureDocumentIntelligence_TestCases extends AbstractPlaywrightTestB
 		Assertions.assertTrue(isConnectEnabled, "'Connect' button is not enabled after filling all required fields");
 		AddFunctionFormUtils.clickOnConnectButton(page);
 
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		CatalogAccessPageUtility.getCatalogAndCopyId(page);
 		FunctionTestUtils.verifyUserSeesSuccessToastMessage(page, "Successfully added function database to catalog");
 
 		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION, catalogName + timestamp);

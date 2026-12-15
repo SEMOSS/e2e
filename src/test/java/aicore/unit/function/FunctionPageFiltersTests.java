@@ -13,19 +13,18 @@ import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
 
 import aicore.pages.function.AddFunctionFormUtils;
-import aicore.pages.function.GeneralFunctionPage;
+import aicore.pages.function.GeneralFunctionPageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatalogCreationFromZipUtil;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
-import aicore.utils.FunctionTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.annotations.ResourceUploadLock;
 import aicore.utils.page.app.AppPageUtils;
+import aicore.utils.CatalogSetupUtils;
 
 public class FunctionPageFiltersTests extends AbstractPlaywrightTestBase {
 	private static final Logger logger = LogManager.getLogger(FunctionPageFiltersTests.class);
@@ -49,8 +48,8 @@ public class FunctionPageFiltersTests extends AbstractPlaywrightTestBase {
 		// check for and delete functions to be tested
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenFunction(page);
-		GeneralFunctionPage.deleteFunctionIfExists(page, testFunctionName);
-		GeneralFunctionPage.deleteFunctionIfExists(page, TestResources.WEATHER_FUNC_NAME);
+		GeneralFunctionPageUtils.deleteFunctionIfExists(page, testFunctionName);
+		GeneralFunctionPageUtils.deleteFunctionIfExists(page, TestResources.WEATHER_FUNC_NAME);
 		// add REST function
 		MainMenuUtils.openMainMenu(page);
 		MainMenuUtils.clickOnOpenFunction(page);
@@ -66,24 +65,18 @@ public class FunctionPageFiltersTests extends AbstractPlaywrightTestBase {
 		AddFunctionFormUtils.enterFunctionDescription(page, functionDescription);
 		AddFunctionFormUtils.checkCreateFunctionButton(page);
 		AddFunctionFormUtils.clickOnConnectButton(page);
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
-		// upload zip function
-		MainMenuUtils.openMainMenu(page);
-		MainMenuUtils.clickOnOpenFunction(page);
-		AddFunctionPageUtils.clickOnAddFunctionButton(page);
-		CatalogCreationFromZipUtil.clickOnFileUploadIcon(page);
-		FunctionTestUtils.userUploadsFile(page, TestResources.WEATHER_FUNC_ZIP);
-		CatalogCreationFromZipUtil.clickOnUploadButton(page, "Upload");
-		CatlogAccessPageUtility.getCatalogAndCopyId(page);
+		CatalogAccessPageUtility.getCatalogAndCopyId(page);
+		// zip function, through the API (setup, not under test)
+		CatalogSetupUtils.uploadCatalogZip(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION,
+				TestResources.WEATHER_FUNC_NAME, TestResources.WEATHER_FUNC_ZIP);
 	}
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("Tear Down: deleting functions");
 		// delete catalogs
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION, testFunctionName);
-		CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_FUNCTION,
-				TestResources.WEATHER_FUNC_NAME);
+		CommonUtils.deleteCatalogForCleanup(page, testFunctionName);
+		CommonUtils.deleteCatalogForCleanup(page, TestResources.WEATHER_FUNC_NAME);
 
 		logout(page);
 	}
@@ -105,10 +98,10 @@ public class FunctionPageFiltersTests extends AbstractPlaywrightTestBase {
 		MainMenuUtils.clickOnOpenFunction(page);
 		AppPageUtils.selectSortByOption(page, "Date Created");
 		AppPageUtils.clickOnFilterButton(page, "Ascending");
-		isSortedInAscendingOrder = AppPageUtils.verifySortedInAscendingOrder(page);
-		Assertions.assertTrue(isSortedInAscendingOrder, "Not sorted in ascending order");
+		isSortedInAscendingOrder = AppPageUtils.verifySortedByDateCreated(page, true);
+		Assertions.assertTrue(isSortedInAscendingOrder, "Not sorted by date created in ascending order");
 		AppPageUtils.clickOnFilterButton(page, "Descending");
-		isSortedInDescendingOrder = AppPageUtils.verifySortedInDescendingOrder(page);
-		Assertions.assertTrue(isSortedInDescendingOrder, "Not sorted in descending order");
+		isSortedInDescendingOrder = AppPageUtils.verifySortedByDateCreated(page, false);
+		Assertions.assertTrue(isSortedInDescendingOrder, "Not sorted by date created in descending order");
 	}
 }

@@ -2,6 +2,7 @@ package aicore.utils;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 
 public class AgentBuilderAppsUtils {
 
@@ -13,8 +14,9 @@ public class AgentBuilderAppsUtils {
 	private static final String PREVIEW_BUTTON_XPATH = "//button[normalize-space()='Preview']";
 	private static final String INPUT_TYPE_XPATH = "//span[text()='Select Input Type']/parent::button";
 	private static final String CREATE_APP_BUTTON_XPATH = "//button[normalize-space(.)='Create App']";
-	private static final String INPUT_TYPE_FOR_INPUT_XPATH = "//span[text()='{INPUT_TEXT}']/ancestor::div[contains(@class,'MuiGrid-item')]/following-sibling::div//label[text()='Input Type']/ancestor::div[contains(@class,'MuiFormControl-root')]//input";
-	private static final String USER_FETCH_APP_NAME_XPATH = "//div[@id='navbar--left']//div//div";
+	// row of the "Define Input Types" step: the input's token chip next to its "Input Type" select
+	private static final String INPUT_TYPE_FOR_INPUT_XPATH = "//button[normalize-space()='{INPUT_TEXT}']/ancestor::div[.//label[text()='Input Type']][1]//button[@role='combobox']";
+	private static final String USER_FETCH_APP_NAME_XPATH = "//nav[@aria-label='breadcrumb']//span[@data-slot='breadcrumb-page']";
 
 	public static void enterName(Page page, String appName, String timestamp) {
 		if (timestamp != null && !timestamp.isEmpty()) {
@@ -47,7 +49,6 @@ public class AgentBuilderAppsUtils {
 		Locator selectInputTypeButton = page.locator(INPUT_TYPE_XPATH);
 		selectInputTypeButton.click();
 		page.getByText(inputType).click();
-		page.waitForTimeout(200);
 	}
 
 	public static void clickOnPreviewButton(Page page) {
@@ -102,9 +103,7 @@ public class AgentBuilderAppsUtils {
 		String inputText = "{ } " + cleanedSetInput;
 		Locator selectInputType = page.locator(INPUT_TYPE_FOR_INPUT_XPATH.replace("{INPUT_TEXT}", inputText));
 		selectInputType.click();
-		selectInputType.pressSequentially(inputType);
-		selectInputType.press("ArrowDown");
-		selectInputType.press("Enter");
+		page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(inputType).setExact(true)).click();
 	}
 
 }

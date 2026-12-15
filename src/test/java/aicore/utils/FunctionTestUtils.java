@@ -53,16 +53,11 @@ public class FunctionTestUtils {
 		}
 	}
 	
+	/** Chooses the file in the form's "Upload Service Account File" field and checks it is shown */
 	public static void verifyUploadedFunctionFile(Page page, String fileName){
-		String uploadedFileName = CatalogCreationFromZipUtil.uploadFile(page, fileName);
-		if (fileName.contains("/")) {
-			String[] ActualFileName = fileName.split("/");
-			int fileNameIndex = ActualFileName.length - 1;
-			Assertions.assertEquals(ActualFileName[fileNameIndex], uploadedFileName,
-					"file is not uploaded successfully");
-		} else {
-			Assertions.assertEquals(fileName, uploadedFileName, "file is not uploaded successfully");
-		}
+		String uploadedFileName = AddFunctionFormUtils.uploadServiceAccountFile(page, fileName);
+		String[] pathParts = fileName.split("/");
+		Assertions.assertEquals(pathParts[pathParts.length - 1], uploadedFileName, "file is not uploaded successfully");
 	}
 	
 	public static void verifyAsteriskOnRequiredFields(Page page, String requiredFields){
@@ -132,12 +127,6 @@ public class FunctionTestUtils {
 		assertTrue(canSee, "The folder " + folderName + " was expected to be visible but was not");
 	}
 	
-//	public static void verifyUserCanSeeFile(Page page, String fileName) {
-//		CodeAppPageUtils.userCanSeeFile(page, fileName);
-//		boolean isFileVisible = CodeAppPageUtils.userCanSeeFile(page, fileName);
-//		Assertions.assertTrue(isFileVisible, "Default file is not visible");
-//	}
-	
 	public static void validateSearchBar(Page page) {
 		boolean isSearchBarVisible = AddCatalogPageBaseUtils.isSearchBarPresent(page);
 		Assertions.assertTrue(isSearchBarVisible, "Search bar not visible");
@@ -157,7 +146,7 @@ public class FunctionTestUtils {
 			// verify icon is not broken
 			String iconUrl = AddFunctionPageUtils.getIconURL(page, option);
 			// for 'Local File System' storage & 'FAISS' vector options getting broken image
-			if (isIconVisible && !option.matches(".*(Local File System||FAISS).*")) {
+			if (isIconVisible && !option.matches(".*(Local File System|FAISS).*")) {
 				boolean isIconValid = CommonUtils.isIconValid(iconUrl);
 				Assertions.assertTrue(isIconValid, option + " icon src is broken: " + iconUrl);
 			}

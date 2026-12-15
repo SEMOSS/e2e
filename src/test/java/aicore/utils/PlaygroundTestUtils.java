@@ -2,7 +2,7 @@ package aicore.utils;
 
 import com.microsoft.playwright.Page;
 
-import aicore.pages.OpenVectorPage;
+import aicore.utils.CatalogPageUtils;
 import aicore.pages.base.EditMetadataPageUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
@@ -32,7 +32,7 @@ public class PlaygroundTestUtils {
 	@Step("Add faiss vector '{vectorName}' '{tag}'")
 	public static void addFaissVector(Page page, String vectorName, String tag, String embedderModelName) {
 		MainMenuUtils.clickOnOpenVector(page);
-		new OpenVectorPage(page).clickOnAddVectorButton();
+		CatalogPageUtils.clickAddCatalogButton(page, "Vector");
 		AddVectorFormUtils.selectConnections(page, "FAISS");
 		AddVectorFormUtils.enterVectorCatalogName(page, vectorName);
 		AddVectorFormUtils.enterVectorTag(page, tag);

@@ -8,16 +8,16 @@ import aicore.framework.AICoreTestConstants;
 import aicore.framework.ConfigUtils;
 
 public class AddVectorFormUtils {
-	private static final String CATALOG_NAME_TEXTBOX_ID = "//input[@data-testid='vector-form-input-NAME']";
+	private static final String CATALOG_NAME_TEXTBOX_ID = "//input[@data-testid='vector-form-input-CATALOG_NAME']";
 	private static final String VECTOR_TAGS_FIELD_DATA_TESTID = "vector-form-input-TAGS";
 
 	// credentials
 	private static final String HOST_NAME_ID = "//*[@data-testid='vector-form-input-HOSTNAME']//input";
-	private static final String API_KEY_ID = "//*[@data-testid='vector-form-input-API_KEY']//input";
-	private static final String NAME_SPACE_ID = "//*[@data-testid='vector-form-input-NAMESPACE']//input";
 
 	// setting options
-	private static final String EMBEDDER_DROPDOWN_DATATESTID = "vector-form-input-EMBEDDER_ENGINE_ID";
+	// engine picker: a combobox (id = field key) opening a searchable list of engines
+	private static final String EMBEDDER_DROPDOWN_CSS = "button#EMBEDDER_ENGINE_ID[role='combobox']";
+	private static final String ENGINE_PICKER_SEARCH_PLACEHOLDER = "Search";
 	private static final String CHUNKING_STRATEGY_DROPDOWN_DATATESTID = "vector-form-input-CHUNKING_STRATEGY";
 	private static final String CONTENT_LENGTH_ID = "//input[@data-testid='vector-form-input-CONTENT_LENGTH']";
 	private static final String CONTENT_OVERLAP_ID = "//input[@data-testid='vector-form-input-CONTENT_OVERLAP']";
@@ -46,21 +46,15 @@ public class AddVectorFormUtils {
 		page.locator(HOST_NAME_ID).fill(hostName);
 	}
 
-	public static void enterApiKey(Page page) {
-		String apiKey = ConfigUtils.getValue(AICoreTestConstants.PINECONE_API_KEY);
-		page.locator(API_KEY_ID).isVisible();
-		page.locator(API_KEY_ID).fill(apiKey);
-	}
 
-	public static void enterNameSpace(Page page, String namespace) {
-		page.locator(NAME_SPACE_ID).isVisible();
-		page.locator(NAME_SPACE_ID).fill(namespace);
-	}
 
 	/////////////////////////// Settings
 	public static void selectModelfromEmbedderDropdown(Page page, String modelName) {
-		page.getByTestId(EMBEDDER_DROPDOWN_DATATESTID).click();
-		page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(modelName)).click();
+		page.locator(EMBEDDER_DROPDOWN_CSS).click();
+		page.getByPlaceholder(ENGINE_PICKER_SEARCH_PLACEHOLDER, new Page.GetByPlaceholderOptions().setExact(true))
+				.last().fill(modelName);
+		// options show the engine name and id
+		page.getByRole(AriaRole.OPTION).filter(new Locator.FilterOptions().setHasText(modelName)).first().click();
 	}
 
 	public static void selectStrategyfromChunkingStrategyDropdown(Page page, String strategyName) {

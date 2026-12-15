@@ -28,7 +28,8 @@ public class ModelChatPageUtils {
 		Locator chatTab = page.locator(CHAT_TAB_XPATH);
 		AICorePageUtils.waitFor(chatTab);
 		chatTab.click();
-		page.waitForTimeout(2000);
+		// the chat panel has loaded once its prompt box shows
+		AICorePageUtils.waitFor(page.locator(CHAT_INPUT_XPATH));
 	}
 
 	public static void verifyChatSectionDisplayed(Page page, String title) {
@@ -109,7 +110,6 @@ public class ModelChatPageUtils {
 	}
 
 	public static void verifyLoaderDisplayed(Page page) {
-		page.waitForTimeout(2000); // wait for response to be generated
 		Locator response = page.locator(CHAT_RESPONSE_XPATH);
 		AICorePageUtils.waitFor(response);
 		if (!response.isVisible()) {
