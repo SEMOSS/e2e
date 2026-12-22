@@ -48,6 +48,7 @@ import aicore.framework.ConfigUtils;
 import aicore.framework.HttpLogger;
 import aicore.framework.UrlUtils;
 import aicore.framework.SemossApi;
+import aicore.framework.UiCoverage;
 import aicore.utils.annotations.PWPage;
 
 /*
@@ -218,6 +219,7 @@ public class PlaywrightExtension implements BeforeAllCallback, AfterAllCallback,
 				.setTimezoneId("America/New_York"); // ensures DPI/zoom consistency;
 		BrowserContext browserContext = browser.newContext(newContextOptions);
 		browserContext.grantPermissions(Arrays.asList("clipboard-read", "clipboard-write"));
+		UiCoverage.install(browserContext);
 
 		if (useTrace) {
 			browserContext.tracing().start(getStartOptions());
@@ -298,6 +300,10 @@ public class PlaywrightExtension implements BeforeAllCallback, AfterAllCallback,
 			Allure.addAttachment("Test Logs - " + testName, "text/plain", logs, ".log");
 		}
 
+		if (ctx != null) {
+			// tabs the test opened stay in the context; save their UI coverage before they close
+			ctx.pages().forEach(UiCoverage::save);
+		}
 		if (page != null)
 			page.close();
 		if (ctx != null)

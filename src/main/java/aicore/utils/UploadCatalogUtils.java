@@ -2,6 +2,8 @@ package aicore.utils;
 
 import java.nio.file.Paths;
 
+import aicore.framework.UiCoverage;
+
 import com.microsoft.playwright.FrameLocator;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -217,6 +219,7 @@ public class UploadCatalogUtils {
 
 	public static void moveToMainPage(Page page) {
 		if (NEW_TAB.get() != null && !NEW_TAB.get().isClosed()) {
+			UiCoverage.save(NEW_TAB.get());
 			NEW_TAB.get().close();
 			NEW_TAB.remove();
 		}

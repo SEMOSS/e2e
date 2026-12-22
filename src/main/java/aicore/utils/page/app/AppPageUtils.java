@@ -1,5 +1,6 @@
 package aicore.utils.page.app;
 
+import aicore.framework.UiCoverage;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -337,6 +338,7 @@ public class AppPageUtils {
 		AICorePageUtils.waitFor(infoButton);
 		Page detailsTab = page.waitForPopup(() -> infoButton.click());
 		String detailsUrl = detailsTab.url();
+		UiCoverage.save(detailsTab);
 		detailsTab.close();
 		page.navigate(detailsUrl);
 		page.waitForLoadState(LoadState.NETWORKIDLE);
@@ -429,6 +431,7 @@ public class AppPageUtils {
 		Page appTab = page.waitForPopup(() -> systemApp.click());
 		appTab.waitForLoadState();
 		String appUrl = appTab.url();
+		UiCoverage.save(appTab);
 		appTab.close();
 		page.navigate(appUrl);
 		page.waitForLoadState(LoadState.NETWORKIDLE);
