@@ -9,7 +9,6 @@ public class AICoreTestConstants {
 	public static final String API_ENDPOINT = "API_ENDPOINT";
 	public static final String FRONTEND = "FRONTEND";
 
-	public static final String PARALLEL_COUNT = "PARALLEL_COUNT";
 
 	public static final String BROWSER_TYPE = "browserType";
 	public static final String SLOMO = "slowmo";
@@ -34,7 +33,6 @@ public class AICoreTestConstants {
 	public static final String REST_FUNCTION_URL = "rest_function_url";
 
 	// boolean flag settings
-	public static final String USE_DOCKER = "use_docker";
 	public static final String USE_VIDEO = "use_video";
 	public static final String USE_TRACE = "use_trace";
 	public static final String USE_STATE = "use_state";

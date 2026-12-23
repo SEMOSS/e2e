@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.microsoft.playwright.Page;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
@@ -38,7 +39,7 @@ public class CustomeFrameToVisualizationTemplateTests extends AbstractPlaywright
 	}	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 	    logout(page);
 	}
 	
@@ -50,6 +51,7 @@ public class CustomeFrameToVisualizationTemplateTests extends AbstractPlaywright
     @Test
     public void customFrameToVisualizationTemplate_test(@PWPage Page page) {
     	
+		TestEnvironment.assumeTemplateAvailable(page, TEMPLATE_NAME);
 		appName = TemplateCreationUtils.createAppFromTemplate(page, TEMPLATE_NAME);
 		verifyAppCreated(page);	
 		

@@ -1,190 +1,178 @@
 package aicore.unit.playground;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import aicore.utils.TestTags;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
+import aicore.framework.SemossApi;
+import aicore.pages.home.HomePageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
-import aicore.utils.ModelTestUtils;
 import aicore.utils.PlaygroundPageUtils;
-import aicore.utils.PlaygroundTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
-import aicore.utils.TestResources;
-import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
-import aicore.utils.annotations.ResourceUploadLock;
-import io.qameta.allure.Step;
 
+/**
+ * Converted from Features/playground/PlaygroundWorkspace.feature.
+ *
+ * One test on its own workspace (unique name), created through the UI; teardown deletes whatever the test created.
+ */
+@Tag(TestTags.REGRESSION)
 public class PlaygroundWorkspaceTests extends AbstractPlaywrightTestBase {
 
 	private static final Logger logger = LogManager.getLogger(PlaygroundWorkspaceTests.class);
-	private static final String WORKSPACE_DESCRIPTION = "Workspace created by automation script";
 
-	private final String modelName = TestResources.LLAMA3_70B_INSTRUCT_NAME;
-	private String workspaceName;
+	private static final String PROMPT_PLACEHOLDER = "How can I help you today?";
+	private static final String WORKSPACE_DESCRIPTION = "Workspace created by automation script";
+	private static final String UPDATED_WORKSPACE_DESCRIPTION = "Workspace updated by automation script";
+	private static final Pattern UUID = Pattern
+			.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+
+	/** This test's workspace names (fresh instance per test) */
+	private final String workspaceName = "PlaygroundWorkspace" + CommonUtils.getTimeStampName();
+	private final String updatedWorkspaceName = workspaceName + " Updated";
+	/** Workspaces this test created, deleted in teardown */
+	private final List<String> createdWorkspaceIds = new ArrayList<>();
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
-		logger.info("BEFORE EACH: logging in as native admin");
-		loginNativeAdmin(page);
-		logger.info("BEFORE EACH: uploading model {}", modelName);
-		ModelTestUtils.uploadModelZip(page, modelName, TestResources.LLAMA3_70B_INSTRUCT_ZIP);
-		logger.info("BEFORE EACH: model {} uploaded", modelName);
+		loginAdmin(page);
+		// The feature's Background also uploaded the Llama3 model, but no scenario chats or picks a model, so the
+		// upload (and its global upload lock) is not needed for these workspace checks
+		HomePageUtils.navigateToHomePage(page);
 	}
 
 	@AfterEach
-	void teardown(@PWPage Page page) {
-		logger.info("AFTER EACH: logging in as native admin");
-		loginNativeAdmin(page);
-		if (workspaceName != null) {
-			logger.info("AFTER EACH: deleting workspace '{}'", workspaceName);
+	void tearDown(@PWPage Page page) {
+		for (String id : createdWorkspaceIds) {
 			try {
-				PlaygroundTestUtils.deleteWorkspace(page, workspaceName);
-			} catch (Exception e) {
-				logger.warn("Failed to delete workspace '{}'", workspaceName, e);
+				SemossApi.runPixel(page, "DeleteWorkspace(workspaceId=[\"" + id + "\"]);");
+			} catch (RuntimeException e) {
+				// already deleted by the test (delete workspace) or never fully created
+				logger.debug("Workspace {} not deleted: {}", id, e.getMessage());
 			}
-			workspaceName = null;
 		}
-		logger.info("AFTER EACH: deleting model {}", modelName);
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelName));
-		logger.info("AFTER EACH: logging out");
+		// No catalog cleanup: the tests create no catalog. The feature's "@DeleteCreatedTestApp." tag (trailing
+		// period) never matched the app-delete hook, and these scenarios create no app, so there is no app cleanup.
+		// the playground is a separate app: log out from the main app
+		HomePageUtils.navigateToHomePage(page);
 		logout(page);
 	}
 
-	private static String uniqueName(String base) {
-		return base + CommonUtils.getTimeStampName();
-	}
-
-	@Step("Create workspace '{name}'")
-	private void createWorkspace(Page page, String name) {
-		logger.info("Creating workspace '{}'", name);
-		PlaygroundTestUtils.createWorkspace(page, name, WORKSPACE_DESCRIPTION);
-		workspaceName = name;
-	}
-
+	/**
+	 * The workspace scenarios on one workspace after one login (replaces addWorkspace, switchWorkspace, editWorkspace,
+	 * searchWorkspace and deleteWorkspace, which each created their own workspace). The workspace is added through
+	 * the UI, then switched to, searched and edited, each from a freshly opened playground; the delete scenario
+	 * deletes a second workspace created through the API. One check per scenario, in order; the first failure ends
+	 * the test.
+	 */
 	@Test
-	@Tag(TestTags.REGRESSION)
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	void testAddWorkspace(@PWPage Page page) {
-		String name = uniqueName("PlaygroundWorkspaceAdd");
-		createWorkspace(page, name);
-		logger.info("Verifying workspace '{}' is created with its description", name);
-		PlaygroundPageUtils.verifyWorkspaceCreatedWithDescription(page, name, WORKSPACE_DESCRIPTION);
-
-		logger.info("Opening Playground");
-		PlaygroundTestUtils.openPlayground(page);
-		logger.info("Verifying the prompt placeholder");
-		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PlaygroundTestUtils.PROMPT_PLACEHOLDER);
-		logger.info("Clicking the workspace button");
-		PlaygroundPageUtils.clickOnWorkspaceButton(page);
-		logger.info("Selecting workspace '{}' from the list", name);
-		PlaygroundPageUtils.selectWorkspaceFromList(page, name);
-		logger.info("Verifying workspace '{}' is selected in the list", name);
-		PlaygroundPageUtils.verifyWorkspaceSelectedInList(page, name);
+	@DisplayName("Validate Playground workspace validations - add, switch, search, edit and delete workspace")
+	void workspaceScenarios(@PWPage Page page) {
+		addWorkspace(page);
+		switchWorkspace(page);
+		searchWorkspace(page);
+		editWorkspace(page);
+		deleteWorkspace(page);
 	}
 
-	@Test
-	@Tag(TestTags.REGRESSION)
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	void testSwitchWorkspace(@PWPage Page page) {
-		String name = uniqueName("PlaygroundWorkspaceSwitch");
-		createWorkspace(page, name);
-
-		logger.info("Opening Playground");
-		PlaygroundTestUtils.openPlayground(page);
-		logger.info("Verifying the prompt placeholder");
-		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PlaygroundTestUtils.PROMPT_PLACEHOLDER);
-		logger.info("Clicking the workspace button");
-		PlaygroundPageUtils.clickOnWorkspaceButton(page);
-		logger.info("Selecting the chat of workspace '{}'", name);
-		PlaygroundPageUtils.selectWorkspaceChatFromList(page, name);
-		logger.info("Verifying a new chat opens with workspace '{}' selected", name);
-		PlaygroundPageUtils.verifyWorkspaceSelectedInNewChat(page, name);
+	/** Opens the playground from the home page (closing the welcome tour) and checks the prompt box */
+	private void openPlayground(Page page) {
+		HomePageUtils.navigateToHomePage(page);
+		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
+		// the welcome tour opens on the first visit
+		PlaygroundPageUtils.closeTourButton(page);
+		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PROMPT_PLACEHOLDER);
 	}
 
-	@Test
-	@Tag(TestTags.REGRESSION)
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	void testEditWorkspace(@PWPage Page page) {
-		String updatedName = uniqueName("PlaygroundWorkspaceUpdated");
-		String updatedDescription = "Workspace updated by automation script";
-		createWorkspace(page, uniqueName("PlaygroundWorkspaceEdit"));
-
-		logger.info("Opening Playground");
-		PlaygroundTestUtils.openPlayground(page);
-		logger.info("Verifying the prompt placeholder");
-		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PlaygroundTestUtils.PROMPT_PLACEHOLDER);
-		logger.info("Clicking the workspace button");
+	/** Validate Playground workspace validatinos - add workspace */
+	private void addWorkspace(Page page) {
+		HomePageUtils.navigateToHomePage(page);
+		HomePageUtils.clickOnBuildButton(page);
+		PlaygroundPageUtils.clickOnPlaygroundAppButton(page);
+		// the welcome tour opens on the first visit
+		PlaygroundPageUtils.closeTourButton(page);
+		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PROMPT_PLACEHOLDER);
 		PlaygroundPageUtils.clickOnWorkspaceButton(page);
-		logger.info("Selecting workspace '{}' from the list", workspaceName);
-		PlaygroundPageUtils.selectWorkspaceFromList(page, workspaceName);
-		logger.info("Clicking the edit workspace button");
-		PlaygroundPageUtils.clickOnEditWorkspaceButton(page);
-		logger.info("Entering the updated name '{}'", updatedName);
-		PlaygroundPageUtils.enterWorkspaceName(page, updatedName);
-		logger.info("Entering the updated description");
-		PlaygroundPageUtils.enterWorkspaceDescription(page, updatedDescription);
-		logger.info("Saving the updated workspace");
+		PlaygroundPageUtils.clickOnCreateNewWorkspaceButton(page);
+		PlaygroundPageUtils.enterWorkspaceName(page, workspaceName);
+		PlaygroundPageUtils.enterWorkspaceDescription(page, WORKSPACE_DESCRIPTION);
 		PlaygroundPageUtils.clickOnNewCreateWorkspaceButton(page);
-		logger.info("Verifying workspace '{}' shows the updated description", updatedName);
-		PlaygroundPageUtils.verifyWorkspaceCreatedWithDescription(page, updatedName, updatedDescription);
-
-		logger.info("Reopening the Agents list to verify the changes were saved");
-		PlaygroundTestUtils.openPlayground(page);
+		PlaygroundPageUtils.verifyWorkspaceCreatedWithDescription(page, workspaceName, WORKSPACE_DESCRIPTION);
 		PlaygroundPageUtils.clickOnWorkspaceButton(page);
-		// the list still shows the original name after a rename, so the agent is opened by it
-		logger.info("Selecting workspace '{}' from the list", workspaceName);
 		PlaygroundPageUtils.selectWorkspaceFromList(page, workspaceName);
-		logger.info("Verifying workspace '{}' kept the updated description", updatedName);
-		PlaygroundPageUtils.verifyWorkspaceCreatedWithDescription(page, updatedName, updatedDescription);
+		PlaygroundPageUtils.verifyWorkspaceSelectedInList(page, workspaceName);
+		// the selected workspace's page url carries its id; keep it for cleanup
+		Matcher id = UUID.matcher(page.url());
+		if (id.find()) {
+			createdWorkspaceIds.add(id.group());
+		} else {
+			logger.warn("Could not read the id of workspace {} from {}; it will not be cleaned up", workspaceName,
+					page.url());
+		}
 	}
 
-	@Test
-	@Tag(TestTags.REGRESSION)
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	void testSearchWorkspace(@PWPage Page page) {
-		String name = uniqueName("PlaygroundWorkspaceSearch");
-		createWorkspace(page, name);
-
-		logger.info("Opening Playground");
-		PlaygroundTestUtils.openPlayground(page);
-		logger.info("Verifying the prompt placeholder");
-		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PlaygroundTestUtils.PROMPT_PLACEHOLDER);
-		logger.info("Clicking the workspace button");
+	/** Validate Playground workspace validatinos - switch workspace */
+	private void switchWorkspace(Page page) {
+		openPlayground(page);
 		PlaygroundPageUtils.clickOnWorkspaceButton(page);
-		logger.info("Searching for workspace '{}'", name);
-		PlaygroundPageUtils.searchWorkspace(page, name);
-		logger.info("Verifying workspace '{}' is displayed in the search results", name);
-		PlaygroundPageUtils.verifyWorkspaceDisplayedInSearchResults(page, name);
+		PlaygroundPageUtils.selectWorkspaceChatFromList(page, workspaceName);
+		PlaygroundPageUtils.verifyWorkspaceSelectionInMenu(page, workspaceName, "Add to your chat");
 	}
 
-	@Test
-	@Tag(TestTags.REGRESSION)
-	@ResourceUploadLock(TestResources.LLAMA3_70B_INSTRUCT_ZIP)
-	void testDeleteWorkspace(@PWPage Page page) {
-		String name = uniqueName("PlaygroundWorkspaceDelete");
-		createWorkspace(page, name);
-
-		logger.info("Opening Playground");
-		PlaygroundTestUtils.openPlayground(page);
-		logger.info("Verifying the prompt placeholder");
-		PlaygroundPageUtils.verifyTextareaPlaceholder(page, PlaygroundTestUtils.PROMPT_PLACEHOLDER);
-		logger.info("Clicking the workspace button");
+	/** Validate Playground workspace validatinos - search workspace */
+	private void searchWorkspace(Page page) {
+		openPlayground(page);
 		PlaygroundPageUtils.clickOnWorkspaceButton(page);
-		logger.info("Selecting workspace '{}' from the list", name);
-		PlaygroundPageUtils.selectWorkspaceFromList(page, name);
-		logger.info("Clicking the delete workspace button");
+		PlaygroundPageUtils.searchWorkspace(page, workspaceName);
+		PlaygroundPageUtils.verifyWorkspaceDisplayedInSearchResults(page, workspaceName);
+	}
+
+	/** Validate Playground workspace validatinos - edit workspace; the workspace has the updated name afterwards */
+	private void editWorkspace(Page page) {
+		openPlayground(page);
+		PlaygroundPageUtils.clickOnWorkspaceButton(page);
+		PlaygroundPageUtils.selectWorkspaceFromList(page, workspaceName);
+		PlaygroundPageUtils.clickOnEditWorkspaceButton(page);
+		PlaygroundPageUtils.enterWorkspaceName(page, updatedWorkspaceName);
+		PlaygroundPageUtils.enterWorkspaceDescription(page, UPDATED_WORKSPACE_DESCRIPTION);
+		// "Save button to save workspace changes" maps to the same create/save button in PlaygroundPage
+		PlaygroundPageUtils.clickOnNewCreateWorkspaceButton(page);
+		PlaygroundPageUtils.verifyWorkspaceCreatedWithDescription(page, updatedWorkspaceName,
+				UPDATED_WORKSPACE_DESCRIPTION);
+		PlaygroundPageUtils.selectWorkspaceFromList(page, updatedWorkspaceName);
+		PlaygroundPageUtils.verifyWorkspaceSelectedInList(page, updatedWorkspaceName);
+	}
+
+	/**
+	 * Validate Playground workspace validatinos - delete workspace: on a workspace created through the API for it (as
+	 * the former deleteWorkspace did; the edited workspace is not reliably listed by its new name right away)
+	 */
+	private void deleteWorkspace(Page page) {
+		String toDelete = workspaceName + " Delete";
+		createWorkspace(page, toDelete);
+		openPlayground(page);
+		PlaygroundPageUtils.clickOnWorkspaceButton(page);
+		PlaygroundPageUtils.selectWorkspaceFromList(page, toDelete);
 		PlaygroundPageUtils.clickOnDeleteWorkspaceButton(page);
-		workspaceName = null;
-		logger.info("Verifying workspace '{}' is deleted", name);
-		PlaygroundPageUtils.verifyWorkspaceDeleted(page, name);
+		PlaygroundPageUtils.verifyWorkspaceDeleted(page, toDelete);
+	}
+
+	/** Precondition for the tests that use an existing workspace: create it through the API */
+	private void createWorkspace(Page page, String name) {
+		String id = SemossApi.runPixel(page, "AddWorkspace(name=[\"" + name + "\"], description=[\""
+				+ WORKSPACE_DESCRIPTION + "\"]);").getAsString();
+		createdWorkspaceIds.add(id);
 	}
 }

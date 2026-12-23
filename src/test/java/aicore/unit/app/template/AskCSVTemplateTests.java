@@ -14,9 +14,10 @@ import com.microsoft.playwright.Page;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CatalogPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.DatabaseTestUtils;
 import aicore.utils.TestResources;
@@ -52,11 +53,16 @@ public class AskCSVTemplateTests extends AbstractPlaywrightTestBase {
 
 	private boolean appDeleted;
 	private String clonedAppName;
+	/** False when the server has no Ask CSV template: the test is skipped and there is nothing to clean up */
+	private boolean templateAvailable;
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
 		logger.info(" BEFORE EACH : creating App and ");
 		loginNativeAdmin(page);
+		templateAvailable = false;
+		TestEnvironment.assumeTemplateAvailable(page, "Ask CSV");
+		templateAvailable = true;
 		HomePageUtils.navigateToHomePage(page);
 		DatabaseTestUtils.uploadDatabaseZip(page, TestResources.TEST_DATABASE_NAME, TestResources.TEST_DATABASE_ZIP);
 		CatalogPageUtils.clickOnMetadataTab(page);
@@ -64,6 +70,10 @@ public class AskCSVTemplateTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("AFTER ALL: Deleting App and Catalog");
+		if (!templateAvailable) {
+			logout(page);
+			return;
+		}
 		if (!appDeleted) {
 			CommonUtils.navigateAndDeleteApp(page, appName);
 		}
@@ -124,7 +134,7 @@ public class AskCSVTemplateTests extends AbstractPlaywrightTestBase {
 	}
 
 	private void assertSectionVisible(Page page, String sectionName) {
-		Assertions.assertTrue(CatlogAccessPageUtility.userCanSeeSectionUnderSetting(page, sectionName),
+		Assertions.assertTrue(CatalogAccessPageUtility.userCanSeeSectionUnderSetting(page, sectionName),
 				sectionName + " section is not visible");
 	}
 
@@ -183,6 +193,7 @@ public class AskCSVTemplateTests extends AbstractPlaywrightTestBase {
 	@Test
 	@Tag(TestTags.REGRESSION)
 	@DisplayName("NEG-APP-TPL-01_Reject invalid Ask CSV App creation")
+	@ResourceUploadLock(TestResources.TEST_DATABASE_ZIP)
 	public void askCSVtemplateInvalidCreation_negative(@PWPage Page page) {
 		appDeleted = true;
 
@@ -520,14 +531,14 @@ public class AskCSVTemplateTests extends AbstractPlaywrightTestBase {
 	public void askCSVtemplateManage_regression(@PWPage Page page) {
 		createAskCsvApp(page);
 
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		assertSectionVisible(page, "Access Settings");
 		assertSectionVisible(page, "Pending Requests");
-		CatlogAccessPageUtility.clickOnTab(page, "Settings");
+		CatalogAccessPageUtility.clickOnTab(page, "Settings");
 		assertSectionVisible(page, "Portals");
 		assertSectionVisible(page, "Reactors");
-		CatlogAccessPageUtility.clickOnTab(page, "MCP Usage");
+		CatalogAccessPageUtility.clickOnTab(page, "MCP Usage");
 		assertSectionVisible(page, "Available Tools");
 
 		openAppLibrary(page);

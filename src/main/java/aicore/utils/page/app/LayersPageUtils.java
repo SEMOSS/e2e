@@ -6,20 +6,21 @@ import org.apache.logging.log4j.Logger;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.TimeoutError;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
 import aicore.utils.AICorePageUtils;
 import aicore.utils.CommonUtils;
+import aicore.utils.waitLayer.Waits;
 
 
 public class LayersPageUtils {
 	private static final Logger logger = LogManager.getLogger(DragAndDropBlocksPageUtils.class);
 
-	private static final String LEFT_PANEL_TAB_DATATESTID = "workspace-{tabName}-image";
 	private static final String ADD_NEW_PAGE_ICON_XPATH = "//button[contains(@class,'layers-menu__add-layer-button')]";
-	private static final String LEFT_PANE_PAGE_XPATH = "//div[text()='page-1']";
+	private static final String LEFT_PANE_PAGE_XPATH = "//button//span[normalize-space()='{pageName}']";
 	private static final String SELECTED_PAGE_XPATH = "//div[@id='{pageName}']";
 	private static final String LAYER_DROPDOWN_BLOCK_XPATH = "//li[@role='treeitem']//div//div//span//*";
 	private static final String LAYER_BLOCK_INSIDE_XPATH = " //li[@role='treeitem']//*[normalize-space(.)='{layerName}']";
@@ -27,17 +28,17 @@ public class LayersPageUtils {
 	private static final String LAYER_BLOCK_XPATH = "//div[contains(@data-id,'{layerName}')]//div[@role='button']";
 	private static final String LAYER_BLOCK_ABOVE_XPATH = "//div[contains(@data-id,'{baseLayer}')]/preceding-sibling::div[contains(@data-id,'{reorderedLayer}')]";
 	private static final String LAYER_BLOCK_BELOW_XPATH = "//div[contains(@data-id,'{baseLayer}')]/following-sibling::div[contains(@data-id,'{reorderedLayer}')]";
-	private static final String LAYER_ITEM_XPATH = "//div[contains(@data-id,'{layerName}')]";
-	private static final String COLLAPSED_LAYER_XPATH = "//button[@aria-label='Expand']";
-	private static final String LAYER_MORE_VERT_ICON_XPATH = "//div[contains(@data-id,'{layerName}')]//button[@aria-label='more']";
-	private static final String DUPLICATE_LAYER_XPATH = "//div[text()='Duplicate']";
+	private static final String LAYER_MORE_VERT_ICON_XPATH = "//div[contains(@data-id,'{layerName}')]//button[@aria-label='Layer actions']";
+	private static final String DUPLICATE_LAYER_XPATH = "//*[@role='menuitem' and normalize-space()='Duplicate']";
 	private static final String DELETE_LAYER_MENU_ITEM_XPATH =
 	        "//*[@role='menuitem' and contains(.,'Delete')]";
+	private static final String COLLAPSED_LAYER_XPATH = "//button[@aria-label='Expand']";
 	
 	
 	
+	/** Opens a left-rail panel of the app editor by its name ("Blocks", "Layers", "Variables", "Notebooks", "Files"). */
 	public static void clickOnTabInLeftPanel(Page page, String tabName) {
-		page.getByTestId(LEFT_PANEL_TAB_DATATESTID.replace("{tabName}", tabName)).first().click();
+		AppWorkbenchUtils.openPanel(page, AppWorkbenchUtils.panelIdForName(tabName));
 	}
 
 	public static void clickOnAddNewPageIcon(Page page) {
@@ -45,11 +46,14 @@ public class LayersPageUtils {
 	}
 
 	public static boolean isPagePresent(Page page, String pageName) {
-		return page.locator(LEFT_PANE_PAGE_XPATH.replace("{pageName}", pageName)).first().isVisible();
+		PlaywrightAssertions.assertThat(page.locator(LEFT_PANE_PAGE_XPATH.replace("{pageName}", pageName)).first())
+				.isVisible();
+		return true;
 	}
 
 	public static boolean isUserOnPage(Page page, String pageName) {
-		return page.locator(SELECTED_PAGE_XPATH.replace("{pageName}", pageName)).isVisible();
+		PlaywrightAssertions.assertThat(page.locator(SELECTED_PAGE_XPATH.replace("{pageName}", pageName))).isVisible();
+		return true;
 	}
 
 	public static void clickOnPageInLeftPane(Page page, String pageName) {
@@ -99,7 +103,9 @@ public class LayersPageUtils {
 
 	 if (sourceLayerName.equalsIgnoreCase("Text") && expandArrow.isVisible()) {
 	     expandArrow.click(new Locator.ClickOptions().setForce(true));
-	     page.waitForTimeout(1000);
+	     // the tree's chevron is relabelled "Collapse" once the container is expanded
+	     AICorePageUtils.waitFor(page.locator(
+	    	    "//div[@data-id='container--1']//button[@aria-label='Collapse']").first());
 	 }
 	 
 		 AICorePageUtils.waitFor(sourceLayer);
@@ -126,7 +132,7 @@ public class LayersPageUtils {
 
 	    page.mouse().down();
 
-	    page.waitForTimeout(200);
+	    // no pause needed: the layers tree's MouseSensor activates on a 5px move, not after a delay
 
 	    double dropY;
 	    switch (position.toLowerCase()) {
@@ -153,10 +159,14 @@ public class LayersPageUtils {
 	            dropY,
 	            new Mouse.MoveOptions().setSteps(40));
 
+	    // kept: dnd-kit works out the drop position from the last pointer move asynchronously, with nothing
+	    // in the DOM to wait on; let it settle before releasing
 	    page.waitForTimeout(300);
 
 	    page.mouse().up();
 
+	    // kept: lets the tree settle after the drop (layer rows animate back into place) before callers
+	    // take screenshots; the new position itself is waited for in verifyLayerPosition
 	    page.waitForTimeout(500);
 	}
 
@@ -183,37 +193,56 @@ public class LayersPageUtils {
 	}
 
 	public static void deleteLayer(Page page, String layerName) {
-		expandCollapsedLayers(page);
-		Locator moreButton = page.locator(LAYER_MORE_VERT_ICON_XPATH.replace("{layerName}", layerName.toLowerCase())).first();
-		AICorePageUtils.waitFor(moreButton);
-		moreButton.click();
-		Locator deleteButton = page.locator(DELETE_LAYER_MENU_ITEM_XPATH);
-		AICorePageUtils.waitFor(deleteButton);
-		deleteButton.click();
+
+	    Locator moreButton = page.locator(
+	            LAYER_MORE_VERT_ICON_XPATH.replace("{layerName}", layerName.toLowerCase())
+	    ).first();
+
+	    AICorePageUtils.waitFor(moreButton);
+
+	    moreButton.click();
+
+	    Locator deleteButton = page.locator(DELETE_LAYER_MENU_ITEM_XPATH);
+
+	    AICorePageUtils.waitFor(deleteButton);
+
+	    deleteButton.click();
 	}
 
 	public static void duplicateLayer(Page page, String layerName) {
-		expandCollapsedLayers(page);
-		Locator moreVertIcon = page.locator(LAYER_MORE_VERT_ICON_XPATH.replace("{layerName}", layerName.toLowerCase())).first();
+		Locator moreVertIcon = page.locator(LAYER_MORE_VERT_ICON_XPATH.replace("{layerName}", layerName.toLowerCase()))
+				.first();
 		AICorePageUtils.waitFor(moreVertIcon);
-		moreVertIcon.click();
-		page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName("Duplicate")).click();
-	}
-
-	public static boolean isLayerDeleted(Page page, String layerName) {
-		expandCollapsedLayers(page);
-		try {
-			AICorePageUtils.waitFor(page.locator("//div[@data-id='" + layerName.toLowerCase() + "']").first(),
-					WaitForSelectorState.DETACHED, 5000);
-			return true;
-		} catch (RuntimeException e) {
-			return false;
+		for (int i = 1; i <= 5; i++) {
+			moreVertIcon.click();
+			Locator duplicate = page.locator(DUPLICATE_LAYER_XPATH);
+			AICorePageUtils.waitFor(duplicate);
+			if (duplicate.isVisible()) {
+				duplicate.click();
+				break;
+			}
 		}
 	}
 
+	/** Despite its name, returns whether the layer is still shown (callers assert false after deleting it). */
+	public static boolean isLayerDeleted(Page page, String layerName) {
+		Locator layerActions = page.locator(LAYER_MORE_VERT_ICON_XPATH.replace("{layerName}", layerName.toLowerCase()))
+				.first();
+		// the layer row goes away once the delete is applied: wait (bounded) for that, then report what is shown
+		try {
+			layerActions.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN)
+					.setTimeout(Waits.SHORT_TIMEOUT));
+		} catch (TimeoutError e) {
+			// still shown: reported below
+		}
+		return layerActions.isVisible();
+	}
+
 	public static boolean isLayerDuplicated(Page page, String layerName) {
-		expandCollapsedLayers(page);
-		return page.locator(LAYER_ITEM_XPATH.replace("{layerName}", layerName.toLowerCase())).count() > 1;
+		// duplicated: at least two layers match, i.e. a second one is attached
+		PlaywrightAssertions.assertThat(page.locator(LAYER_BLOCK_XPATH.replace("{layerName}", layerName.toLowerCase())).nth(1))
+				.isAttached();
+		return true;
 	}
 
 	public static Locator layerItems(Page page) {
@@ -227,5 +256,4 @@ public class LayersPageUtils {
 			collapsed.first().click();
 		}
 	}
-
 }

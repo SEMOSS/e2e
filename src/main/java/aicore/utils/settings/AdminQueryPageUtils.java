@@ -6,51 +6,59 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 
+import aicore.utils.AICorePageUtils;
+import aicore.utils.AddDatabasePageUtils;
+
+/**
+ * Settings > Admin Query: a Database select and, once a database is selected, the database query workbench
+ * (Monaco query editor, Run, results panel) shared with the database catalog's Query page, whose selectors
+ * {@link AddDatabasePageUtils} owns.
+ */
 public class AdminQueryPageUtils {
 
 	///// SETTING ADMIN QUERY PAGE
-	private static final String DATABASE_DROPDOWN_XPATH = "//label[text()='Database']/parent::div//button";
-	private static final String QUERY_TEXTBOX_PLACEHOLDER_TEXT = "SELECT * FROM engine";
+	private static final String DATABASE_DROPDOWN_LABEL = "Database";
 	private static final String QUERY_EXECUTED_TOAST_MESSAGE = "Successfully submitted query";
 	private static final String TOAST_MESSAGE_ClOSE_DATA_XPATH = "//button[@aria-label='Close']";
-	private static final String EXECUTE_QUERY_BUTTON_TEXT = "Run";
-	private static final String TOTAL_TABLE_ROWS_XPATH = "//table/tbody/tr";
+	private static final String RESULTS_PANEL_DATA_TESTID = "query-results-panel";
+	private static final String RESULTS_TABLE_HEADER_CSS = "thead th";
+	private static final String RESULTS_TABLE_ROWS_CSS = "tbody tr";
 	private static final String MAX_ROW_COUNT_XPATH = "//input[@type='number']";
 
 	public static void clickOnSelectDatabase(Page page) {
-		Locator databaseDropdown = page.locator(DATABASE_DROPDOWN_XPATH);
-		databaseDropdown.isVisible();
+		Locator databaseDropdown = page.getByLabel(DATABASE_DROPDOWN_LABEL, new Page.GetByLabelOptions().setExact(true));
+		AICorePageUtils.waitFor(databaseDropdown);
 		databaseDropdown.click();
 	}
 
+	/** System database, e.g. "Security" or "Local Master Database" (case insensitive) */
 	public static void selectDatabase(Page page, String databaseName) {
 		Locator databaseDropdownListOptions = page.getByRole(AriaRole.OPTION,
 				new Page.GetByRoleOptions().setName(databaseName));
+		AICorePageUtils.waitFor(databaseDropdownListOptions);
 		databaseDropdownListOptions.click();
 	}
 
 	public static void enterQuery(Page page, String query) {
-		// page.locator(QUERY_TEXTBOX_PLACEHOLDER_TEXT).fill(query);
-		Locator textbox = page.getByPlaceholder(QUERY_TEXTBOX_PLACEHOLDER_TEXT);
-		textbox.fill(query);
-
+		AddDatabasePageUtils.enterQuery(page, query);
 	}
 
 	public static void clickOnExecuteQueryButton(Page page) {
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(EXECUTE_QUERY_BUTTON_TEXT)).click();
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(EXECUTE_QUERY_BUTTON_TEXT)).click();
+		AddDatabasePageUtils.clickOnRunQueryButton(page);
+	}
+
+	private static Locator getResultHeaders(Page page) {
+		Locator headers = page.getByTestId(RESULTS_PANEL_DATA_TESTID).locator(RESULTS_TABLE_HEADER_CSS);
+		AICorePageUtils.waitFor(headers.first());
+		return headers;
 	}
 
 	public static int getTableHeaderCount(Page page) {
-		//TODO page is missing data-testid
-		Locator headers = page.locator("thead th");
-		return headers.count();
+		return getResultHeaders(page).count();
 	}
 
 	public static List<String> getTableHeaderNames(Page page) {
-		//TODO page is missing data-testid
-		Locator headers = page.locator("thead th");
-		return headers.allInnerTexts();
+		return getResultHeaders(page).allInnerTexts();
 	}
 
 	public static String verifyQueryExecutedToastMessage(Page page) {
@@ -70,7 +78,6 @@ public class AdminQueryPageUtils {
 	}
 
 	public static int totalCountOfRows(Page page) {
-		Locator tableRows = page.locator(TOTAL_TABLE_ROWS_XPATH);
-		return tableRows.count();
+		return page.getByTestId(RESULTS_PANEL_DATA_TESTID).locator(RESULTS_TABLE_ROWS_CSS).count();
 	}
 }

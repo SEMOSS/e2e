@@ -13,12 +13,12 @@ import org.junit.jupiter.api.Test;
 
 import com.microsoft.playwright.Page;
 
-import aicore.base.GenericSetupUtils;
 import aicore.pages.model.SettingsModelPageUtils;
+import aicore.pages.app.AppSettingsPageUtils;
+import aicore.utils.page.app.AppWorkbenchUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatalogCreationFromZipUtil;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.DragAndDropBlocksPageUtils;
@@ -42,8 +42,6 @@ public class DragAndDropAppSettingsTests extends AbstractPlaywrightTestBase {
 		Assertions.assertEquals("Welcome to the UI Builder! Drag and drop blocks to use in your app.",
 				DragAndDropBlocksPageUtils.verifyWelcomeText(page), "Mismatch between the expected and actual message");
 
-		// BlockSettingsUtils.closeBlockSettings(page);
-
 		
 		DragAndDropBlocksPageUtils.clickOnBlockSettingsOption(page);
 
@@ -52,24 +50,24 @@ public class DragAndDropAppSettingsTests extends AbstractPlaywrightTestBase {
 	@AfterEach
 	void tearDown(@PWPage Page page) {
 		logger.info("After ALL: Delete App");
-		CommonUtils.navigateAndDeleteApp(page, appName);
+		CommonUtils.deleteAppForCleanup(page, appName);
 		logout(page);
 	}
 	
 	private void assertSectionVisible(Page page, String sectionName) {
-		Assertions.assertTrue(CatlogAccessPageUtility.userCanSeeSectionUnderSetting(page, sectionName),
+		Assertions.assertTrue(CatalogAccessPageUtility.userCanSeeSectionUnderSetting(page, sectionName),
 				sectionName + " section is not visible");
 	}
 
 	private void assertToastMessage(Page page, String expectedToast) {
-		Assertions.assertEquals(expectedToast, CatlogAccessPageUtility.getToastMessage(page, expectedToast),
+		Assertions.assertEquals(expectedToast, CatalogAccessPageUtility.getToastMessage(page, expectedToast),
 				"Toaster is not matching with expected");
 	}
 
 	private void addThenRemoveMember(Page page, String role) {
 		SettingsModelPageUtils.clickOnAddMembersButton(page);
-		SettingsModelPageUtils.addMember(page, role, GenericSetupUtils.useDocker());
-		CatlogAccessPageUtility.searchUserBasedOnRole(page, role);
+		SettingsModelPageUtils.addMember(page, role);
+		CatalogAccessPageUtility.searchUserBasedOnRole(page, role);
 		SettingsModelPageUtils.deleteAddedMember(page, role);
 	}
 	
@@ -77,84 +75,25 @@ public class DragAndDropAppSettingsTests extends AbstractPlaywrightTestBase {
 
 	private void assertToggleToastMatches(Page page, Runnable toggleAction, String expectedWord) {
 		toggleAction.run();
-		String message = CatlogAccessPageUtility.getToasterMessage(page);
+		String message = CatalogAccessPageUtility.getToasterMessage(page);
 		Assertions.assertTrue(message.toLowerCase().matches("successfully made .* " + expectedWord),
 				"Expected pattern: Successfully made .* " + expectedWord + ", but got: " + message);
 	}
 
+	/**
+	 * One drag and drop app through every project-settings check. Replaces four tests that each created their own
+	 * app: TC01 (Access Control members), TC02 (Settings tab apps options), TC03 (Access Control general options)
+	 * and TC04 (MCP tab sections and copy buttons).
+	 */
 	@Test
-	@DisplayName("TC01_Setting page - Access Control Tab - validate the Member option for drag and drop app")
-	void testMemberOptionForDragAndDropApp(@PWPage Page page) {
-		
-		CatlogAccessPageUtility.clickOnSettings(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
+	@DisplayName("TC01-TC04_Drag and drop app settings: MCP tab sections and copy buttons, Access Control members and "
+			+ "visibility toggles, publish portal / compile reactors / update app, Delete App section")
+	void testDragAndDropAppSettings(@PWPage Page page) {
+		CatalogAccessPageUtility.clickOnSettings(page);
 
-		assertSectionVisible(page, "Access Settings");
-		assertSectionVisible(page, "Pending Requests");
-
-		addThenRemoveMember(page, "Editor");
-		addThenRemoveMember(page, "Read");
-	}
-	
-	
-
-	@Test
-	@DisplayName("TC02_Settings page - Setting Tab validate the Apps option for drag and drop app")
-	void testAppsOptionForDragAndDropApp(@PWPage Page page) {
-		CatlogAccessPageUtility.clickOnSettings(page);
-		CatlogAccessPageUtility.clickOnTab(page, "Settings");
-
-		assertSectionVisible(page, "Portals");
-		Assertions.assertTrue(CatlogAccessPageUtility.isPortalToggleInExpectedState(page, "enable"),
-				"Failed to enable the Publish Portal toggle");
-		Assertions.assertTrue(CatlogAccessPageUtility.clickOnPublishPortalButton(page),
-				"Publish Portal button is not enabled");
-		assertToastMessage(page, "Successfully published");
-
-		assertSectionVisible(page, "Reactors");
-		CatlogAccessPageUtility.clickOnAppSettingsOption(page, "Compile Changes on This Instance");
-		assertToastMessage(page, "Successfully compiled");
-
-		CatlogAccessPageUtility.clickOnAppSettingsOption(page, "Deploy and Persist Changes");
-		assertToastMessage(page, "Successfully compiled and deployed");
-
-		assertSectionVisible(page, "Update Project");
-		//review and add to test data 
-		CatalogCreationFromZipUtil.uploadFile(page, "dummy-pdf.pdf");
-		CatlogAccessPageUtility.clickOnAppSettingsOption(page, "Update");
-	}
-
-	@Test
-	@DisplayName("TC03_Setting page - Access Control Tab - validate the General option for drag and drop app")
-	void testGeneralOptionForDragAndDropApp(@PWPage Page page) {
-		CatlogAccessPageUtility.clickOnSettings(page);
-		AddFunctionPageUtils.clickOnAccessControl(page);
-
-		assertToggleToastMatches(page, () -> CatlogAccessPageUtility.setToggleStateForPrivate(page), "public");
-		assertToggleToastMatches(page, () -> CatlogAccessPageUtility.setToggleStateForPrivate(page), "private");
-		assertToggleToastMatches(page, () -> CatlogAccessPageUtility.setToggleStateForNonDiscovrable(page),
-				"discoverable");
-		assertToggleToastMatches(page, () -> CatlogAccessPageUtility.setToggleStateForNonDiscovrable(page),
-				"undiscoverable");
-
-		Assertions.assertTrue(CatlogAccessPageUtility.userCanSeeSectionUnderGeneralSetting(page, "Delete Project"),
-				"Delete Project section is not visible on General setting page");
-
-		// Is Already in aftermethod
-		//ModelAccessSettingsUtils.clickOnDeleteButton(page);
-		//Assertions.assertTrue(SettingsModelPageUtils.isDeleteSuccessful(page),
-				//"Admin should be able to delete the catalog, but permission error appeared.");
-	}
-
-	@Test
-	@DisplayName("TC04_Verify the all section are display in MCP Tab along with their code and copy option for drag and drop app")
-	void testMcpTabSectionsForDragAndDropApp(@PWPage Page page) {
-		CatlogAccessPageUtility.clickOnSettings(page);
-		CatlogAccessPageUtility.clickOnTab(page, "MCP Usage");
-
+		// TC04: MCP tab, every section shows and its copy button copies
+		AppWorkbenchUtils.openProjectSettingsTab(page, "MCP");
 		assertSectionVisible(page, "Available Tools");
-
-		String expectedToast = "Successfully copied to clipboard";
 		List<String> sectionNames = Arrays.asList(
 				"VS Code (MCP Integration)",
 				"Claude Desktop (MCP Server Connection)",
@@ -164,16 +103,53 @@ public class DragAndDropAppSettingsTests extends AbstractPlaywrightTestBase {
 				"cURL Command (Manual MCP JSON-RPC Request)",
 				"JavaScript (Node.js — fetch / axios)",
 				"Python (requests)");
-
 		for (String section : sectionNames) {
 			assertSectionVisible(page, section);
-			CatlogAccessPageUtility.clickOnCopyButtonForSection(page, section);
-			String actualMessage = AddFunctionPageUtils.verifySuccessToastMessage(page, expectedToast);
-			Assertions.assertEquals(expectedToast, actualMessage, "Toast message mismatch for section: " + section
-					+ " | Expected: '" + expectedToast + "' but found: '" + actualMessage + "'");
-			AddFunctionPageUtils.closeToastMessage(page);
+			// the copy button confirms with "Copied" (no toast anymore)
+			AppSettingsPageUtils.clickOnMcpCopyButton(page, section);
+			Assertions.assertTrue(AppSettingsPageUtils.isMcpCodeCopied(page, section),
+					"Code was not copied for section: " + section);
 		}
+
+		// TC01: Access Control tab, members
+		AddFunctionPageUtils.clickOnAccessControl(page);
+		assertSectionVisible(page, "Access Settings");
+		assertSectionVisible(page, "Pending Requests");
+		addThenRemoveMember(page, "Editor");
+		addThenRemoveMember(page, "Read");
+
+		// TC03: Access Control tab, visibility toggles
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "public");
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForPrivate(page), "private");
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
+				"discoverable");
+		assertToggleToastMatches(page, () -> CatalogAccessPageUtility.setToggleStateForNonDiscovrable(page),
+				"undiscoverable");
+
+		// TC02: Settings tab; the portal is published from the Portal section (no "enable publishing" toggle)
+		AppSettingsPageUtils.openSection(page, AppSettingsPageUtils.PORTAL_SECTION);
+		Assertions.assertTrue(AppSettingsPageUtils.isCardVisible(page, "Portal"), "Portal section is not visible");
+		Assertions.assertTrue(AppSettingsPageUtils.clickOnPublishPortalButton(page),
+				"Publish Portal button is not enabled");
+		assertToastMessage(page, "Published the portal");
+
+		// reactors are compiled and deployed in one step
+		AppSettingsPageUtils.openSection(page, AppSettingsPageUtils.REACTORS_SECTION);
+		Assertions.assertTrue(AppSettingsPageUtils.isCardVisible(page, "Reactors"), "Reactors section is not visible");
+		AppSettingsPageUtils.clickOnCompileAndDeployReactors(page);
+		assertToastMessage(page, "Compiled and deployed the reactors to every server");
+
+		AppSettingsPageUtils.openSection(page, AppSettingsPageUtils.IMPORT_EXPORT_SECTION);
+		Assertions.assertTrue(AppSettingsPageUtils.isCardVisible(page, "Update App"),
+				"Update App section is not visible");
+		AppSettingsPageUtils.selectFileToUpdateApp(page, "dummy-pdf.pdf");
+		Assertions.assertTrue(AppSettingsPageUtils.isUpdateAppButtonEnabled(page),
+				"Update button is not enabled after selecting a file");
+
+		// TC03: deleting the app moved from Access Control to the Settings tab's Dangerous section (the app itself
+		// is deleted by the cleanup)
+		AppSettingsPageUtils.openSection(page, AppSettingsPageUtils.DANGEROUS_SECTION);
+		Assertions.assertTrue(AppSettingsPageUtils.isCardVisible(page, "Delete App"),
+				"Delete App section is not visible on the Settings page");
 	}
-
-
 }

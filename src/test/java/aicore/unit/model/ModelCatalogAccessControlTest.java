@@ -3,10 +3,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitForSelectorState;
-import aicore.base.GenericSetupUtils;
 import aicore.pages.function.FunctionAccessSettingsUtils;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
@@ -17,7 +14,6 @@ import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.AddFunctionPageUtils;
 import aicore.utils.CommonUtils;
 import aicore.utils.RequestAccessPopupUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.model.ModelPageUtils;
 
@@ -29,14 +25,14 @@ public class ModelCatalogAccessControlTest extends AbstractPlaywrightTestBase {
 	void setup(@PWPage Page page) {
 		loginNativeAdmin(page);	
 		openModelPage(page);
-	    clickAddModelButton(page);
+	    ModelPageUtils.clickAddModelButton(page);
 	    AddModelFormUtils.selectModelType(page, "OpenAI");
 	    AddModelFormUtils.selectModel(page, "GPT-4.1");	
 		modelCatalogName = "GPT Model" + CommonUtils.getTimeStampName();
 		AddModelFormUtils.enterCatalogName(page, modelCatalogName);
 		AddModelFormUtils.enterOpenAIKey(page, "Test@1234");
 		AddModelFormUtils.clickOnCreateModelButton(page);
-		clickOnCopyCatalogId(page);
+		ModelPageUtils.clickCopyModelId(page);
 		verifyModelTitle(page, modelCatalogName);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		FunctionAccessSettingsUtils.clickOnMakeDiscoverableButton(page, "Model");
@@ -62,7 +58,7 @@ public class ModelCatalogAccessControlTest extends AbstractPlaywrightTestBase {
 	
 	@AfterEach
 	void tearDown(@PWPage Page page) {
-	    CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelCatalogName);
+	    CommonUtils.deleteCatalogForCleanup(page, modelCatalogName);
 	    logout(page);
 	}
 	
@@ -74,21 +70,7 @@ public class ModelCatalogAccessControlTest extends AbstractPlaywrightTestBase {
 	}
 	
 	
-	private void clickAddModelButton(Page page) {
-	    Locator addModelButton = page.getByTestId("engineIndex-add-Model-btn");
-
-	    addModelButton.waitFor(
-	            new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-	    addModelButton.click();
-	}
 	
-    private void clickOnCopyCatalogId(Page page) {
-	        Locator copyCatalogIdButton = page.getByTestId("engineHeader-copy-Model-id-btn");
-
-	        copyCatalogIdButton.waitFor(
-	                new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-	        copyCatalogIdButton.click();
-	    }
 	
 	
 	private void verifyModelTitle(Page page, String modelTitle) {
@@ -104,14 +86,14 @@ public class ModelCatalogAccessControlTest extends AbstractPlaywrightTestBase {
 	
 	private void verifyUserDisplayedInMembersList(Page page, String role, String permissionGranted) {
 	    boolean isUserDisplayed = SettingsModelPageUtils.isUserDisplayedInListAfterRequestAction(page, role,
-	            permissionGranted, GenericSetupUtils.useDocker());
+	            permissionGranted);
 	    Assertions.assertTrue(isUserDisplayed, "User is not displayed in the members list with the provided permission");
 	}
 	
 	
 	private void verifyUserNotDisplayedInMembersList(Page page, String role, String permissionGranted) {
 	    boolean isUserDisplayed = SettingsModelPageUtils.isUserDisplayedInListAfterRequestAction(page, role,
-	            permissionGranted, GenericSetupUtils.useDocker());
+	            permissionGranted);
 	    Assertions.assertFalse(isUserDisplayed, "User is displayed in the members list with the requested permission");
 	}
 	

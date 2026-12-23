@@ -12,8 +12,9 @@ import com.microsoft.playwright.Page;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.TestEnvironment;
 import aicore.utils.AddFunctionPageUtils;
-import aicore.utils.CatlogAccessPageUtility;
+import aicore.utils.CatalogAccessPageUtility;
 import aicore.utils.CommonUtils;
 import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
@@ -42,14 +43,23 @@ public class AskLLMTemplateTests extends AbstractPlaywrightTestBase {
 
 	private boolean appDeleted;
 	private String clonedAppName;
+	/** False when the server has no Ask LLM template: the test is skipped and there is nothing to clean up */
+	private boolean templateAvailable;
 
 	@BeforeEach
 	void setup(@PWPage Page page) {
 		loginNativeAdmin(page);
+		templateAvailable = false;
+		TestEnvironment.assumeTemplateAvailable(page, "Ask LLM");
+		templateAvailable = true;
 	}
 
 	@AfterEach
 	void tearDown(@PWPage Page page) {
+		if (!templateAvailable) {
+			logout(page);
+			return;
+		}
 		if (!appDeleted) {
 			CommonUtils.navigateAndDeleteApp(page, appName);
 		}
@@ -111,7 +121,7 @@ public class AskLLMTemplateTests extends AbstractPlaywrightTestBase {
 	}
 
 	private void assertSectionVisible(Page page, String sectionName) {
-		Assertions.assertTrue(CatlogAccessPageUtility.userCanSeeSectionUnderSetting(page, sectionName),
+		Assertions.assertTrue(CatalogAccessPageUtility.userCanSeeSectionUnderSetting(page, sectionName),
 				sectionName + " section is not visible");
 	}
 
@@ -481,14 +491,14 @@ public class AskLLMTemplateTests extends AbstractPlaywrightTestBase {
 	public void askLLMtemplateManage_regression(@PWPage Page page) {
 		createAskLlmApp(page);
 
-		CatlogAccessPageUtility.clickOnSettings(page);
+		CatalogAccessPageUtility.clickOnSettings(page);
 		AddFunctionPageUtils.clickOnAccessControl(page);
 		assertSectionVisible(page, "Access Settings");
 		assertSectionVisible(page, "Pending Requests");
-		CatlogAccessPageUtility.clickOnTab(page, "Settings");
+		CatalogAccessPageUtility.clickOnTab(page, "Settings");
 		assertSectionVisible(page, "Portals");
 		assertSectionVisible(page, "Reactors");
-		CatlogAccessPageUtility.clickOnTab(page, "MCP Usage");
+		CatalogAccessPageUtility.clickOnTab(page, "MCP Usage");
 		assertSectionVisible(page, "Available Tools");
 
 		openAppLibrary(page);

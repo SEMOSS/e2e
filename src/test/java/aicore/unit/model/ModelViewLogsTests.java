@@ -17,7 +17,6 @@ import aicore.pages.model.ModelViewLogsDashboardPageUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
 import aicore.utils.CommonUtils;
 import aicore.utils.ModelTestUtils;
-import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
 import aicore.utils.annotations.PWPage;
 
@@ -42,7 +41,7 @@ public class ModelViewLogsTests extends AbstractPlaywrightTestBase {
 	void teardown(@PWPage Page page) {
 		loginNativeAdmin(page);
 		// Clean up: delete the test model catalog
-		assertTrue(CommonUtils.navigateAndDeleteCatalog(page, TestResourceTrackerHelper.CATALOG_TYPE_MODEL, modelName));
+		CommonUtils.deleteCatalogForCleanup(page, modelName); // failures are logged; a test's result isn't replaced by its cleanup's
         logout(page);
 	}
     
@@ -50,7 +49,7 @@ public class ModelViewLogsTests extends AbstractPlaywrightTestBase {
     public void testLogs(@PWPage Page page) {
 
         EditModelPageUtils.searchModelCatalog(page, modelName);
-		// EditModelPageUtils.selectModelFromSearchOptions(page, modelName);
+		EditModelPageUtils.selectModelFromSearchOptions(page, modelName);
 
         // TODO: this part of the test fails because of Token limit exceeded for user level : You have used 0 tokens, 
 	    // but the limit is -1
@@ -72,10 +71,15 @@ public class ModelViewLogsTests extends AbstractPlaywrightTestBase {
         assertTrue(ModelViewLogsDashboardPageUtils.verifyRefreshButton(page));
         assertTrue(ModelViewLogsDashboardPageUtils.verifyEventHistorySection(page));
         assertTrue(ModelViewLogsDashboardPageUtils.verifyPromptResponseTimelineSection(page));
-        assertTrue(ModelViewLogsDashboardPageUtils.verifyTableExists(page));
-        String columnNames = "User Id, Session Id, Request, Response, Engine Type, Engine Name, Latency, Tokens, Timestamp, Status";
-        List<String> expectedColumns = Arrays.asList(columnNames.split("\\s*,\\s*"));
-        assertTrue(ModelViewLogsDashboardPageUtils.verifyTableColumnsExist(page, expectedColumns));
+        // the table is only shown once the model has logs; with the chat steps above disabled a new model has none
+        if (ModelViewLogsDashboardPageUtils.hasLogs(page)) {
+            assertTrue(ModelViewLogsDashboardPageUtils.verifyTableExists(page));
+            String columnNames = "User, Session Id, Request, Response, Engine Type, Engine Name, Latency, Total Tokens, Timestamp, Status";
+            List<String> expectedColumns = Arrays.asList(columnNames.split("\\s*,\\s*"));
+            assertTrue(ModelViewLogsDashboardPageUtils.verifyTableColumnsExist(page, expectedColumns));
+        } else {
+            assertTrue(ModelViewLogsDashboardPageUtils.isNoLogsMessageVisible(page), "Neither logs nor the no-logs message is shown");
+        }
 
 
     }

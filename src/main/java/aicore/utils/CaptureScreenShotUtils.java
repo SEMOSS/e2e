@@ -48,6 +48,7 @@ public class CaptureScreenShotUtils {
 	}
 
 	public static void captureScreenshot(Page page, List<Locator> elements, Path path) throws IOException {
+		// time-based on purpose: let animations/transitions settle so the screenshot is stable
 		page.waitForTimeout(1000);
 		// Scroll the first element into view for screenshot context
 		if (!elements.isEmpty()) {
@@ -203,12 +204,14 @@ public class CaptureScreenShotUtils {
 	}
 
 	public static void captureScreenshot(Page page, Path path) {
+		// time-based on purpose: let animations/transitions settle so the screenshot is stable
 		page.waitForTimeout(1000);
 		Path screenshotPath = Paths.get(path.toString());
 		page.screenshot(new Page.ScreenshotOptions().setPath(screenshotPath).setFullPage(true));
 	}
 
 	public static void captureFormScreenshot(Page page, Path path) throws IOException {
+		// time-based on purpose: let animations/transitions settle so the screenshot is stable
 		page.waitForTimeout(1000);
 		Path screenshotPath = Paths.get(path.toString());
 		page.setViewportSize(2560, 1440);
@@ -221,6 +224,7 @@ public class CaptureScreenShotUtils {
 		int width = 1920;
 		page.setViewportSize(width, contentHeight);
 		page.waitForLoadState(LoadState.NETWORKIDLE);
+		// time-based on purpose: let the layout re-render at the new viewport size before the screenshot
 		page.waitForTimeout(500);
 		page.screenshot(new Page.ScreenshotOptions().setPath(path));
 	}

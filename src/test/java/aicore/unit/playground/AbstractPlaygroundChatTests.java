@@ -10,6 +10,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 
 import com.microsoft.playwright.Page;
 
@@ -22,10 +23,13 @@ import aicore.utils.PlaygroundChatTestUtils.ChatKind;
 import aicore.utils.PlaygroundTestUtils;
 import aicore.utils.TestResourceTrackerHelper;
 import aicore.utils.TestResources;
+import aicore.utils.TestTags;
 import aicore.utils.annotations.PWPage;
 import io.qameta.allure.Step;
 
 
+// every subclass chats with the Llama model; @Tag is inherited, so excluding needsLlm skips them all
+@Tag(TestTags.NEEDS_LLM)
 public abstract class AbstractPlaygroundChatTests extends AbstractPlaywrightTestBase {
 
 	private static final Logger logger = LogManager.getLogger(AbstractPlaygroundChatTests.class);

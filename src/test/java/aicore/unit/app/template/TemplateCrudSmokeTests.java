@@ -11,6 +11,7 @@ import com.microsoft.playwright.Page;
 import aicore.pages.home.HomePageUtils;
 import aicore.pages.home.MainMenuUtils;
 import aicore.utils.AbstractPlaywrightTestBase;
+import aicore.utils.TestEnvironment;
 import aicore.utils.CommonUtils;
 import aicore.utils.annotations.PWPage;
 import aicore.utils.page.app.AppPageUtils;
@@ -41,6 +42,7 @@ public class TemplateCrudSmokeTests extends AbstractPlaywrightTestBase {
         }
 
         private void createAppFromTemplate(Page page, String templateName) {
+                TestEnvironment.assumeTemplateAvailable(page, templateName);
                 appName = TemplateCreationUtils.createAppFromTemplate(page, templateName);
                 Assertions.assertEquals(appName, CreateAppPopupUtils.userFetchAppName(page),
                                 "Created app name does not match the entered name");
